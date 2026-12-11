@@ -360,7 +360,7 @@
     appearance:none; border:0; cursor:pointer; background:none; padding:0; width:94px; height:94px; flex:none;
     filter:drop-shadow(0 10px 22px rgba(227,38,27,.45)); transition:transform .08s;
   }
-  .spin:active{ transform:scale(.94); }
+  .spin:active, .spin.pressed{ transform:scale(.94); }
   .spin:disabled{ filter:grayscale(.6) brightness(.65) drop-shadow(0 6px 14px rgba(0,0,0,.5)); cursor:default; }
   .spin svg{ width:100%; height:100%; display:block; }
   .spin .md-label{ font-family:"Noto Sans JP",sans-serif; font-weight:900; font-size:34px; letter-spacing:.18em; }
@@ -916,7 +916,7 @@ const IMG_PRELOAD = Object.values(IMG).map(u => { const i = new Image(); i.src =
             <div class="mini-pitch" id="miniPitch" role="group" aria-label="ポジション選択"></div>
             <p class="pos-summary" id="posSummary"></p>
           </div>
-          <div class="form-select"><span>フォーメーション（スタメンは自動選出）</span><div class="chips form-chips" id="formChips"></div></div>
+          <div class="form-select"><span>フォーメーション（配置は適正優先）</span><div class="chips form-chips" id="formChips"></div></div>
           <div class="pitch" id="pitch"></div>
           <div class="bench" id="benchBox"></div>
           <p class="pool-note" id="poolNote"></p>
@@ -997,7 +997,7 @@ const IMG_PRELOAD = Object.values(IMG).map(u => { const i = new Image(); i.src =
           <span class="k">総合</span>
           <b class="total-num"><span id="totalNum">0</span><i class="total-delta" id="totalDelta"></i></b>
         </div>
-        <button class="spin" id="spinBtn" type="button" aria-label="回す">
+        <button class="spin" id="spinBtn" type="button" aria-label="回す" aria-keyshortcuts="Space">
           <svg viewBox="0 0 200 200" aria-hidden="true">
             <defs>
               <linearGradient id="mdRim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9a78"/><stop offset=".42" stop-color="#e3261b"/><stop offset="1" stop-color="#8c0c11"/></linearGradient>
@@ -2540,19 +2540,28 @@ box.appendChild(b);
 });
 }
 /* 選出済みスタメンをフォーメーションの各スロットへ割り当て(表示時に計算、保存形式は不変)。
-   ラインごとに、スロットのタイプと登録ポジションが一致する選手を優先(同タイプ内は総合の高い順)、
-   一致がいないスロットには同じラインの残り選手(総合の高い順)を配置する */
+   配置のみ適正化: スタメンの顔ぶれは starterIdx のライン内総合順選出のままで、ここでは
+   選ばれた選手だけを割り当てる(適正のせいで総合が上の選手がベンチになることはなく、
+   チーム力=スタメン総合合計も不変)。ラインごとに二段階で割り当てる:
+   第1段階: 各枠へ、枠のタイプと登録ポジションが一致するスタメンを総合の高い順に配置する。
+   タイプごとに min(枠数, 適正スタメン数) 人が一致するので、適正一致数は最大になる。
+   第2段階: 残りの枠へ残りのスタメンを総合の高い順に、より前(yが小さい)枠から配置する。
+   フォーメーション切替時は新しい枠構成で再割り当てされる(formation を読んで毎回計算するため) */
 function assignSlots() {
 const defs = FORM_SLOTS[formation] || FORM_SLOTS["4-4-2"];
 const out = new Array(defs.length).fill(null);
 ["GK", "DF", "MF", "FW"].forEach(line => {
 const st = startersOf(line); /* 総合の高い順 */
 const used = new Array(st.length).fill(false);
-defs.forEach((s, si) => {
-if (LINE_OF_TYPE[s[0]] !== line) return;
+const slotIdx = defs.map((s, si) => si).filter(si => LINE_OF_TYPE[defs[si][0]] === line);
+slotIdx.forEach(si => {
 let pick = -1;
-for (let i = 0; i < st.length; i++) { if (!used[i] && POS_ABBR[st[i].pos] === s[0]) { pick = i; break; } }
-if (pick < 0) for (let i = 0; i < st.length; i++) { if (!used[i]) { pick = i; break; } }
+for (let i = 0; i < st.length; i++) { if (!used[i] && POS_ABBR[st[i].pos] === defs[si][0]) { pick = i; break; } }
+if (pick >= 0) { used[pick] = true; out[si] = st[pick]; }
+});
+slotIdx.filter(si => !out[si]).sort((a, b) => defs[a][2] - defs[b][2] || a - b).forEach(si => {
+let pick = -1;
+for (let i = 0; i < st.length; i++) { if (!used[i]) { pick = i; break; } }
 if (pick >= 0) { used[pick] = true; out[si] = st[pick]; }
 });
 });
@@ -2602,7 +2611,7 @@ bb.appendChild(b);
 else { bb.classList.remove("on"); bb.innerHTML = ""; }
 }
 const pn = $("poolNote");
-if (pn) pn.textContent = `登録プール ${poolCount()}/18人（GK ${team.GK.length}/${POOL_CAPS.GK}・DF ${team.DF.length}/${POOL_CAPS.DF}・MF ${team.MF.length}/${POOL_CAPS.MF}・FW ${team.FW.length}/${POOL_CAPS.FW}）／ スタメンは ${formation} に合わせて総合の高い順に自動選出 ／ 登録選手をタップすると、登録時の最終カードが見られます`;
+if (pn) pn.textContent = `登録プール ${poolCount()}/18人（GK ${team.GK.length}/${POOL_CAPS.GK}・DF ${team.DF.length}/${POOL_CAPS.DF}・MF ${team.MF.length}/${POOL_CAPS.MF}・FW ${team.FW.length}/${POOL_CAPS.FW}）／ スタメンは ${formation} に合わせてライン内の総合順に自動選出、配置は適正ポジション優先 ／ 登録選手をタップすると、登録時の最終カードが見られます`;
 const cnt = teamCount(), pw = teamPower();
 $("teamCount").textContent = cnt + "/11";
 $("teamPower").textContent = pw;
@@ -5334,6 +5343,35 @@ targets.forEach(id => { const el = $(id); if (el) mo.observe(el, { attributes: t
 refreshTitleBtn();
 })();
 $("spinBtn").addEventListener("click", () => { if (!U.busy) spinYear();});
+/* スペースキーでも「回す」を押せる(キーボードプレイ用)。
+   有効なのはスロット画面だけ: 他画面のボタンや名前入力・バックアップ欄の
+   スペース入力は奪わない(音量スライダーにフォーカスがあるときは回す側を優先)。
+   回転中に押したら筐体タップと同じ演出スキップ。長押しのキーリピートは無視し、
+   1回の押下で1年だけ進む。フォーカス中のボタン(音の切替・タイトル等)が
+   スペースの既定動作で誤発動したり、離したときに二重に回ったりしないよう
+   keydown / keyup とも既定動作を止める */
+function spaceSpinKey(ev) {
+if (!(ev.code === "Space" || ev.key === " " || ev.key === "Spacebar")) return false;
+if (ev.metaKey || ev.ctrlKey || ev.altKey) return false;
+const t = ev.target;
+if (t && (t.isContentEditable || (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || "") && t.type !== "range"))) return false;
+if (!$("sheet").hidden || !$("cardSheet").hidden) return false;
+return $("scrSlot").classList.contains("is-on");
+}
+document.addEventListener("keydown", ev => {
+if (!spaceSpinKey(ev)) return;
+ev.preventDefault();
+if (ev.repeat) return;
+$("spinBtn").classList.add("pressed");
+if (U.busy) { U.skip = true; return; }
+if (!$("spinBtn").disabled) spinYear();
+});
+document.addEventListener("keyup", ev => {
+if (!spaceSpinKey(ev)) return;
+ev.preventDefault();
+$("spinBtn").classList.remove("pressed");
+});
+window.addEventListener("blur", () => $("spinBtn").classList.remove("pressed"));
 $("cab").addEventListener("click", () => { if (U.busy) U.skip = true;});
 /* イベントテキストは筐体の外へ移したので、タップで演出スキップできる範囲も合わせて広げる */
 $("yearComment").addEventListener("click", () => { if (U.busy) U.skip = true;});
@@ -5477,7 +5515,7 @@ const SHEET_HTML = `
 <p>相殺コストとして、継承が効いた二代目は「父と比較される重圧」で、大会の全回戦の通過ラインが+0.02上がります(出身地の補正やライバルの壁の加算とは別の項です。隠し補正にはしていません)。</p>
 <p>この仕様は実装前に実コードを複製したペアードシミュレーションで実測しました(フィールダー各ルート40万人生×条件別、GK各10万人生、父世代の分布確認に各15万人生。2026年12月10日)。継承だけだと二代目コホート内のプロ到達率の変化は強豪+0.013ポイント・公立+0.018ポイントで設計ゲート(±0.03ポイント)の内側でしたが、選手権出場率は+2.54〜+2.78ポイントとゲート(±1ポイント)を超過しました。分解すると効果はほぼ「初期+4」が運んでいて、「★一致+成長タイプ継承」だけなら数値効果はほぼゼロ(プロ率-0.007ポイント/選手権+0.01ポイント)でした。そこで相殺の+0.02を付けると選手権出場率はベースライン比-0.32ポイントまで戻ってゲート内に入ります(+0.03は-1.73ポイントと過剰でした)。結婚率約3.5%を掛けた全人生ベースへの影響は、プロ率で+0.0005ポイント程度と無視できる水準です。</p>
 <h3>遊び方</h3>
-<p>名前と出身地、ポジションを決めて「はじめる」。あとは毎年「回す」を押すだけです。小学6年と中学3年の終わりには大会があり、成績が良ければユースや強豪校からスカウトが来ます。高校卒業後は、評価次第でプロ内定・大学・社会人へ進路が分かれます。</p>
+<p>名前と出身地、ポジションを決めて「はじめる」。あとは毎年「回す」を押すだけです(スペースキーでも回せます。回転中に押すと演出をスキップします)。小学6年と中学3年の終わりには大会があり、成績が良ければユースや強豪校からスカウトが来ます。高校卒業後は、評価次第でプロ内定・大学・社会人へ進路が分かれます。</p>
 <p>人生の途中でも、画面左上の「タイトル」ボタンから保存してタイトルに戻れます(タイトルの「つづきから」で、戻る前とまったく同じ場面から再開できます。破棄ではありません)。回転中・大会中・演出中は戻れません。</p>`;
 $("sheetBody").innerHTML = SHEET_HTML;
 document.querySelectorAll("[data-sheet]").forEach(b => b.addEventListener("click", () => { Sound.ensure(); Sound.click("select"); $("sheet").hidden = false;}));
