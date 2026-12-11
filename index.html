@@ -227,6 +227,8 @@
   .snd.muted .snd-off{ display:block; }
   /* 学年レール: 終えた年の区切りはその年のティア色で塗る(色の履歴。paintHUD が履歴から導出して
      インラインで色を指定する)。現在年は金パルス、未来は灰色のまま */
+  .league-chip{ border-color:rgba(160,180,230,.45); color:#c9d6f2; }
+  .league-chip.jfl{ border-color:rgba(190,160,120,.75); color:#f0e2c4; background:rgba(80,62,28,.55); letter-spacing:.08em; }
   .rail{ display:flex; gap:5px; margin:10px 0 2px; }
   .rail i{ flex:1; height:8px; border-radius:4px; background:rgba(150,170,220,.18); position:relative; overflow:hidden; }
   .rail i.done{ background:#5f7099; }
@@ -593,7 +595,7 @@
   .card-abil li{ grid-template-columns:64px 24px 1fr 30px; }
   .card-hist{ list-style:none; margin:14px 0 0; padding:12px 2px 0; border-top:1px solid rgba(160,180,230,.16); display:flex; flex-direction:column; gap:6px; max-height:238px; overflow-y:auto; }
   .card-hist li{ display:flex; gap:9px; font-size:12px; line-height:1.55; color:#c2cfee; align-items:baseline; }
-  .card-hist .hy{ flex:none; width:52px; font-weight:900; color:#8fa5cf; font-size:11px; letter-spacing:.02em; }
+  .card-hist .hy{ flex:none; width:66px; font-weight:900; color:#8fa5cf; font-size:11px; letter-spacing:.02em; }
   .card-hist .dot{ flex:none; width:8px; height:8px; border-radius:50%; align-self:center; }
   .card-stat{ margin-top:12px; font-size:12.5px; color:#dbe6ff; background:rgba(3,6,18,.55); border:1px solid rgba(160,180,230,.18); border-radius:11px; padding:9px 12px; line-height:1.65; display:none; }
   .card-stat.on{ display:block; }
@@ -969,7 +971,7 @@ const IMG_PRELOAD = Object.values(IMG).map(u => { const i = new Image(); i.src =
         <div class="hud-top">
           <div class="year">
             <span class="year-main" id="yearMain">小学1年</span>
-            <span class="year-sub"><span class="year-team" id="yearTeam">少年サッカークラブ</span><span class="pref-chip" id="prefChip" hidden></span><span class="pref-chip gen-chip" id="genChip" hidden></span></span>
+            <span class="year-sub"><span class="year-team" id="yearTeam">少年サッカークラブ</span><span class="pref-chip" id="prefChip" hidden></span><span class="pref-chip league-chip" id="leagueChip" hidden></span><span class="pref-chip gen-chip" id="genChip" hidden></span></span>
           </div>
           <div class="hud-right">
             <span class="role num-chip" id="numChip" data-kind="rookie" title="背番号">29番</span>
@@ -1351,6 +1353,11 @@ const MEI = ["陽翔", "蓮", "湊", "悠真", "大和", "颯太", "樹", "陸",
    プロクラブは内定のタイミングで「地名核 × 接尾」を生成する(入団クラブは固定。プロ編では移籍で変わる) */
 const NAME_CORES = ["若葉", "東雲", "青葉", "星川", "蒼浜", "白鷺", "千早", "朝凪", "夕凪", "瑞穂", "常盤", "柏原", "浅葱", "雪代", "風早", "鳴瀬", "汐見", "翠嵐", "陽向", "望月", "神楽", "茜", "蛍川", "月島", "羽衣", "千歳", "小春", "七瀬"];
 function pickCore(excl) { const pool = NAME_CORES.filter(c => (excl || []).indexOf(c) < 0); return pick(pool.length? pool: NAME_CORES); }
+/* JFLクラブ名: 企業チーム型とクラブ型を混ぜ、地域リーグ所属(地元核)とは別の地名核で生成する */
+function genJflClub(exclCore) {
+const c = pickCore(exclCore? [exclCore]: []);
+return pick([c + "製作所サッカー部", c + "電工サッカー部", c + "商事サッカー部", "FC" + c, c + "ユナイテッド", "SC" + c, c + "シティ"]);
+}
 function genAffil() {
 const core = pick(NAME_CORES);
 const hsCore = pickCore([core]);
@@ -1366,15 +1373,18 @@ hsElite: hsCore + pick(["学園", "高校"]),
 hsYouth: clubBase + " U-18",
 college: core + "大学",
 collegeElite: hsCore + "大学",
-corp: pick([core + "製作所サッカー部", core + "電工サッカー部", core + "商事サッカー部", "FC" + core + "（社会人）"])
+corp: pick([core + "製作所サッカー部", core + "電工サッカー部", core + "商事サッカー部", "FC" + core + "（社会人）"]),
+jfl: genJflClub(core)
 };
 }
 const AFFIL_KEYS = ["core", "elem", "jh", "jhElite", "hs", "hsElite", "hsYouth", "college", "collegeElite", "corp"];
-/* 保存データの所属名の検証: 形の正しいものだけを通す(1つでも欠けたら null を返し、呼び出し側で生成し直す) */
+/* 保存データの所属名の検証: 必須キーは形の正しいものだけを通す(1つでも欠けたら null を返し、呼び出し側で生成し直す)。
+   jfl(JFLクラブ名)は任意キー: JFL2段階化より前のセーブには無いので、全体を無効化せずその場で生成して補う */
 function validAffil(a) {
 if (!a || typeof a !== "object") return null;
 const out = {};
 for (const k of AFFIL_KEYS) { const v = a[k]; if (typeof v !== "string" || !v || v.length > 40) return null; out[k] = v; }
+out.jfl = (typeof a.jfl === "string" && a.jfl && a.jfl.length <= 40)? a.jfl: genJflClub(out.core);
 return out;
 }
 const PRO_CLUB_STYLE = [
@@ -1439,7 +1449,7 @@ function genOverseasClub() { return pick(OV_CLUB_STYLE)(pick(OV_CORES)); }
    入団リーグはプロ成否の判定が終わった後にだけ割り振るので、プロ到達率そのものは動かない。
    高校経由: S>=905 で J1 / S>=856 で J2 / それ以外 J3(実測の到達者分布で 15/40/45 を狙う帯)
    大学経由: S>=923 で J1 / S>=901 で J2 / それ以外 J3(30/40/30 を狙う帯。帯が狭く感度が高い)
-   社会人経由: 帯では割らず固定抽選(J3 85% / J2 15% / J1 なし)。到達者の S が最も高いルートなので、
+   JFL経由(大学→社会人→JFL): 帯では割らず固定抽選(J3 85% / J2 15% / J1 なし)。到達者の S が最も高いルートなので、
    帯で割ると現実の経路と逆転してしまうための措置(能力ではなく経路で決める) */
 const LEAGUE_NAMES = { 0: "海外", 1: "J1", 2: "J2", 3: "J3" };
 function leagueName(n) { return LEAGUE_NAMES[n] || "J2"; }
@@ -1449,7 +1459,7 @@ function validSeasonLeague(v, fallback) { if (typeof v !== "number" || !isFinite
 function entryLeagueFor(from, S) {
 if (from === "hs") return S >= 905? 1: S >= 856? 2: 3;
 if (from === "college") return S >= 923? 1: S >= 901? 2: 3;
-return Math.random() < 0.15? 2: 3; /* 社会人経由の固定抽選 */
+return Math.random() < 0.15? 2: 3; /* JFL経由の固定抽選 */
 }
 /* 旧データ互換: 入団リーグが無い人生は、従来の proTier(1=J1 / 2=下位)から J1/J2 として復元する */
 function entryLeagueOf(Lref) {
@@ -1900,6 +1910,14 @@ if (path === "college") { this.arp([523, 659, 784, 988], 0.1, 0.34, 0.048, "tria
 else if (path === "corp") { this.kick(0.14, 0, 0.92); this.chord([392, 494, 587], 0.05, 0.8, 0.042, "triangle"); this.arp([587, 740, 880], 0.12, 0.3, 0.04, "triangle", 0.3); this.clap(0.018, 0.15, 5); }
 else { this.arp([659, 587, 523, 440], 0.17, 0.42, 0.042, "triangle", 0, 0.5); this.applause(0.018, 1.2, 0.3); this.chord([349, 440, 523], 0.7, 1.0, 0.034, "triangle"); }
 },
+/* JFL到達(プロ入りより一段下の格。プチュンは使わず、銀〜青系の短いファンファーレに抑える) */
+jflCue() {
+this.kick(0.14, 0, 0.98);
+this.cheer(1, 1.0, 0.03); this.clap(0.018, 0.14, 5);
+this.arp([523, 659, 784], 0.09, 0.3, 0.046, "triangle", 0.04, 0.45);
+this.chord([392, 523, 659], 0.34, 0.75, 0.04, "triangle");
+this.duck(1.2, 0.45);
+},
 /* プロ内定(プチュンの沈黙が明けた後にだけ鳴らす)。海外直接内定は一段希少に */
 proOfferCue(direct) {
 this.kick(0.22, 0, direct ? 1.12 : 1.05);
@@ -2153,7 +2171,7 @@ for (const [k] of ABIL[role]) { const v = c.abils[k]; if (typeof v !== "number" 
 const title = str(c.title, 40);
 if (!title) return null;
 const num = (v, d) => (typeof v === "number" && isFinite(v)? v: d);
-const hist = Array.isArray(c.hist)? c.hist.filter(h => h && typeof h.year === "string" && typeof h.text === "string").slice(0, 40).map(h => {
+const hist = Array.isArray(c.hist)? c.hist.filter(h => h && typeof h.year === "string" && typeof h.text === "string").slice(0, 48).map(h => {
 const o = { year: h.year.slice(0, 20), text: h.text.slice(0, 300), tier: clamp(Math.round(num(h.tier, 0)), 0, 6) };
 if (typeof h.appsText === "string") o.appsText = h.appsText.slice(0, 60);
 if (h.rel) o.rel = true;
@@ -2305,6 +2323,49 @@ return (seiOverride || pick(SEI)) + " " + mei;
 
 /* ---------- 進行中の人生の自動保存・再開(sls_life_v1 / 既存キーとは別) ---------- */
 const LIFE_KEY = "sls_life_v1";
+/* ---------- 社会人→JFL 2段階化の状態ヘルパー ----------
+   stage は "corp" のまま維持し、corpTier("regional"=地域リーグ / "jfl")で階層を表す。
+   corpYears=地域リーグで終えた年数、corpJflYears=JFLで終えた年数(前段JFL。プロ契約終了後の
+   JFL降下 pro.jfl とは別物)。yearIdx は社会人開始からの通算で終えた年数と一致する
+   (スロット開始時点では corpYears+corpJflYears === yearIdx)。
+   大学経由: JFL昇格判定は社会人最大3年の各年末(中心875)、プロ判定は昇格後JFL最大2年の各年末(中心947)。
+   判定の窓が閉じても強制引退はせず、その時点の所属(地域リーグ/JFL)のまま引退までプレーを続ける。
+   引退判定は窓が閉じた年末から(25歳〜・35歳上限、JFL在籍中は0.7倍)で、窓が開いている間は
+   引退判定を行わないためプロ到達率は従来どおり。窓の外では昇格・プロ判定も行わない。
+   高校直接経由: プロ判定は明示的に閉じ、JFL昇格だけ認めて引退判定(25歳〜・35歳上限)まで続ける。
+   JFLはプロ到達に数えない(プロはJ1/J2/J3+海外のみ)。判定はすべて scoutScore のロジスティック */
+const CORP_JFL_CENTER = 875, CORP_PRO_CENTER = 947, CORP_JUDGE_K = 7.2;
+const CORP_RETIRE_P = { 25: 0.03, 26: 0.06, 27: 0.10, 28: 0.15, 29: 0.22, 30: 0.30, 31: 0.40, 32: 0.52, 33: 0.65, 34: 0.80, 35: 1 };
+function corpStartAgeOf(st) { return (st || L) && (st || L).corpFrom === "college"? 22: 18; }
+function corpTotalYearsOf(st) { const o = st || L || {}; return (o.corpYears || 0) + (o.corpJflYears || 0); }
+/* いまプレーする年の短いラベル(履歴・レール用。社会人○年目 / JFL○年目) */
+function corpCurrentLabelOf(st) {
+const o = st || L || {};
+return o.corpTier === "jfl"? "JFL" + ((o.corpJflYears || 0) + 1) + "年目": "社会人" + ((o.corpYears || 0) + 1) + "年目";
+}
+/* 終えた最後の年のラベル(進路画面の再開ラベル用。未発表の結果を漏らさない中立表記) */
+function corpCompletedLabelOf(st) {
+const o = st || L || {};
+if ((o.corpJflYears || 0) > 0) return "JFL" + o.corpJflYears + "年目";
+return "社会人" + Math.max(1, o.corpYears || 0) + "年目";
+}
+/* HUDに出す年齢はそのシーズン中の年齢(開始年齢+通算年)。引退・入団年齢はシーズン終了時で数える */
+function corpDisplayAgeOf(st) { const o = st || L || {}; return corpStartAgeOf(o) + (o.yearIdx || 0); }
+function corpRetireAgeOf() { return (L && L.corpRetireAge)? L.corpRetireAge: corpStartAgeOf() + corpTotalYearsOf(); }
+/* 結果カード・登録カード・共有文で共通に使う社会人/JFL経歴の1行。社会人に入っていない人生は "" */
+function corpStatLine() {
+if (!L || (L.stage !== "corp" && L.path !== "corp" && L.path !== "jfl")) return "";
+const ry = L.corpYears || 0, jy = L.corpJflYears || 0, tot = ry + jy;
+if (!tot && !L.jflReached) return "";
+if (L.path === "pro") return L.jflReached? "JFL到達（社会人" + ry + "年→JFL" + jy + "年）": "";
+const age = corpRetireAgeOf();
+if (L.corpFrom === "college") {
+return L.jflReached? "JFL到達（社会人" + ry + "年・JFL" + jy + "年在籍）。プロ契約には届かず、" + age + "歳で引退"
+: "社会人" + ry + "年（地域リーグ）。JFL昇格には届かず、" + age + "歳で引退";
+}
+return L.jflReached? "JFL到達。社会人サッカーを" + tot + "年続け、JFLで" + jy + "年プレーして" + age + "歳で引退"
+: "地域リーグで" + tot + "年プレーし、" + age + "歳で引退";
+}
 /* タイトルの再開ラベルは中立化する: 保留中の具体名(海外オファーの返答前・大一番前・分かれ道・
    進路の発表前など、未発表の状態を漏らす表現)は出さず、プレイヤーが既に知っている
    学年・段階と名前・総合だけにする(ネタバレ監査の所見対応) */
@@ -2313,10 +2374,10 @@ if (!L) return "";
 const ov = "（総合" + total() + "）";
 if (phase === "cup") return (CUP_DEF[extra]? CUP_DEF[extra].stage: "") + " ・ " + L.name + ov;
 if (phase === "fork") return (extra === "jh"? "小学6年": "中学3年") + " ・ " + L.name + ov;
-if (phase === "path") return (extra === "hs"? "高校3年": extra === "college"? "大学4年": "社会人3年目") + " ・ " + L.name + ov;
+if (phase === "path") return (extra === "hs"? "高校3年": extra === "college"? "大学4年": corpCompletedLabelOf()) + " ・ " + L.name + ov;
 if (phase === "pro") return "プロ編 ・ " + L.name + ov;
 const yrs = yearsOfStage();
-return (yrs[L.yearIdx] || "") + " ・ " + L.name + ov;
+return (yrs[L.yearIdx] || "") + (L.stage === "corp"? "（" + corpDisplayAgeOf() + "歳）": "") + " ・ " + L.name + ov;
 }
 /* 直近の途中セーブの引数。タイトルへ戻るとき、同じフェーズ・同じ保留内容で保存し直すために保持する
    (保存形式そのものには何も足さない) */
@@ -2328,7 +2389,7 @@ lastLifeSave = { phase, extra, pathHtml };
 let snap;
 try {
 snap = {};
-["role", "pos", "name", "talent", "type", "abils", "good", "stage", "yearIdx", "envJH", "envHS", "env", "rush", "hist", "tourBest", "senshuken", "champ", "schoolApps", "schoolGoals", "schoolCS", "num", "path", "proTeam", "proTier", "proLeague", "proDirectOverseas", "pro", "proEntryAge", "corpFrom", "forkJH", "forkHS", "collegeEnv", "captain", "aceCollege", "teamHandled", "people", "relNet", "married", "pref", "rival", "rivalTech", "affil", "gen2"].forEach(k => { snap[k] = L[k];});
+["role", "pos", "name", "talent", "type", "abils", "good", "stage", "yearIdx", "envJH", "envHS", "env", "rush", "hist", "tourBest", "senshuken", "champ", "schoolApps", "schoolGoals", "schoolCS", "num", "path", "proTeam", "proTier", "proLeague", "proDirectOverseas", "pro", "proEntryAge", "corpFrom", "corpTier", "corpYears", "corpJflYears", "jflReached", "corpRetireAge", "forkJH", "forkHS", "collegeEnv", "captain", "aceCollege", "teamHandled", "people", "relNet", "married", "pref", "rival", "rivalTech", "affil", "gen2"].forEach(k => { snap[k] = L[k];});
 snap.v = 2; snap.phase = phase;
 if (phase === "cup") snap.cupKind = extra;
 if (phase === "fork") snap.forkKind = extra;
@@ -2359,9 +2420,9 @@ const num = (v, d) => (typeof v === "number" && isFinite(v)? v: d);
 const env = v => (v === "elite"? "elite": "public");
 const talent = Math.round(num(p.talent, 0)); if (talent < 1 || talent > 6) return null;
 const type = Math.round(num(p.type, -1)); if (type < 0 || type > 2) return null;
-const yearIdx = Math.round(num(p.yearIdx, -1)); if (yearIdx < 0 || yearIdx > 12) return null;
+const yearIdx = Math.round(num(p.yearIdx, -1)); if (yearIdx < 0 || yearIdx > 17) return null;
 if (p.phase === "slot") {
-const maxY = p.stage === "school"? 11: p.stage === "college"? 3: 2;
+const maxY = p.stage === "school"? 11: p.stage === "college"? 3: 16; /* 社会人は高校直接で最大17年目(yearIdx16)、大学経由で最大13年目(yearIdx12)まで */
 if (yearIdx > maxY) return null;
 }
 if (!p.abils || typeof p.abils !== "object") return null;
@@ -2389,6 +2450,22 @@ const rivalTech = { peer: clamp(Math.round(num(p.rivalTech && p.rivalTech.peer, 
 const gen2 = (GEN2_ENABLED && p.gen2 && typeof p.gen2 === "object" && typeof p.gen2.fatherName === "string" && p.gen2.fatherName && p.gen2.fatherName.length <= 20)
 ? { fatherName: p.gen2.fatherName, gen: clamp(Math.round(num(p.gen2.gen, 1)), 1, 99), bestKey: (typeof p.gen2.bestKey === "string" && ABIL[p.role].some(d => d[0] === p.gen2.bestKey))? p.gen2.bestKey: null, applied: !!p.gen2.applied }
 : null;
+/* 社会人→JFLの状態: 新フィールドが無い旧途中セーブは地域リーグ在籍として移行する
+   (高校経由はそのまま長期編へ、大学経由は残りの窓で昇格・プロ判定を受け、窓を過ぎていれば
+   その所属のまま引退まで続ける。大学経由の通算は35歳までの最大13年で、既存の上限内に収まる)。
+   旧仕様で強制引退の進路判定画面にいるセーブは、保存済みの結果(path/pathHtml)を尊重し判定し直さない */
+let corpTier = p.corpTier === "jfl"? "jfl": "regional";
+let corpYears = clamp(Math.round(num(p.corpYears, -1)), -1, 17);
+let corpJflYears = clamp(Math.round(num(p.corpJflYears, 0)), 0, 17);
+let jflReached = !!p.jflReached || corpTier === "jfl" || corpJflYears > 0;
+const corpRetireAge = clamp(Math.round(num(p.corpRetireAge, 0)), 0, 35);
+if (corpYears < 0) { corpYears = p.stage === "corp"? Math.min(yearIdx, 17): 0; corpJflYears = 0; corpTier = "regional"; jflReached = false; }
+if (p.stage === "corp" && corpYears + corpJflYears !== yearIdx) {
+/* 通算と合わない壊れた値は、JFL在籍の実体がある場合だけ内訳を保ってそろえ、それ以外は地域リーグとして復元する */
+if (jflReached && corpJflYears > 0 && corpJflYears <= yearIdx) { corpYears = yearIdx - corpJflYears; corpTier = "jfl"; }
+else { corpYears = yearIdx; corpJflYears = 0; corpTier = "regional"; jflReached = false; }
+}
+if (corpTier === "jfl") jflReached = true;
 const out = {
 role: p.role, pos: p.pos, name: p.name, talent, type, abils,
 good: clamp(Math.round(num(p.good, 0)), 0, ABIL[p.role].length - 1),
@@ -2401,7 +2478,7 @@ schoolApps: Math.max(0, Math.round(num(p.schoolApps, 0))),
 schoolGoals: Math.max(0, Math.round(num(p.schoolGoals, 0))),
 schoolCS: Math.max(0, Math.round(num(p.schoolCS, 0))),
 num: (typeof p.num === "number" && isFinite(p.num))? p.num: null,
-path: ["pro", "college", "corp", "retire"].indexOf(p.path) >= 0? p.path: null,
+path: ["pro", "college", "corp", "jfl", "retire"].indexOf(p.path) >= 0? p.path: null,
 proTeam: typeof p.proTeam === "string"? p.proTeam: null,
 proTier: Math.round(num(p.proTier, 0)),
 proLeague: validLeague(p.proLeague, 0) || 0,
@@ -2409,7 +2486,9 @@ proLeague: validLeague(p.proLeague, 0) || 0,
 proDirectOverseas: !!p.proDirectOverseas,
 pro: null,
 proEntryAge: Math.round(num(p.proEntryAge, 18)),
-corpFrom: (p.corpFrom === "hs" || p.corpFrom === "college")? p.corpFrom: null,
+/* 社会人ステージなのに経路が無い壊れた値は、プロ判定を開かない高校直接として安全側に倒す */
+corpFrom: (p.corpFrom === "hs" || p.corpFrom === "college")? p.corpFrom: (p.stage === "corp"? "hs": null),
+corpTier, corpYears, corpJflYears, jflReached, corpRetireAge,
 forkJH: (p.forkJH === "elite" || p.forkJH === "public")? p.forkJH: null,
 forkHS: (p.forkHS === "elite" || p.forkHS === "public")? p.forkHS: null,
 collegeEnv: env(p.collegeEnv), captain: !!p.captain, aceCollege: !!p.aceCollege,
@@ -2424,6 +2503,10 @@ rival, rivalTech, gen2,
    表示は従来の「県」・難易度は標準のまま壊さない */
 pref: (typeof p.pref === "string" && PREF_MAP[p.pref])? p.pref: null
 };
+/* 旧セーブ補正: 高校→社会人経由の入団年齢は18+3=21歳(旧版の23歳は2歳ずれ)。
+   進行中の人生だけを21歳にそろえ、プロ編のシーズン年齢・引退年齢も同じ2歳分だけ戻す */
+const fixEntryAge = out.corpFrom === "hs" && out.proEntryAge === 23;
+if (fixEntryAge) out.proEntryAge = 21;
 if (p.phase === "cup") { if (["e", "j", "h"].indexOf(p.cupKind) < 0) return null; out._phase = "cup"; out._cupKind = p.cupKind;}
 else if (p.phase === "fork") { if (["jh", "hs"].indexOf(p.forkKind) < 0) return null; out._phase = "fork"; out._forkKind = p.forkKind;}
 else if (p.phase === "path") {
@@ -2439,6 +2522,11 @@ if (!p.pro || typeof p.pro !== "object" || !Array.isArray(p.pro.seasons)) return
 const fallbackLg = out.proLeague || (out.proTier === 1? 1: 2);
 const np = normalizePro(p.pro, fallbackLg, out.proTeam);
 if (!np) return null;
+if (fixEntryAge) {
+np.seasons.forEach(s => { if (s.age > 0) s.age -= 2; });
+if (np.retireAge > 0) np.retireAge -= 2;
+np.finalRetireAge = np.retireAge + (np.jfl? np.jfl.years: 0);
+}
 out.pro = np; out.proLeague = np.entryLeague; out.proTier = np.entryLeague === 1? 1: 2; out.proDirectOverseas = !!np.directOverseas;
 out._phase = "pro";
 }
@@ -2463,11 +2551,12 @@ const ov = Object.keys(s.abils).reduce((a, k) => a + s.abils[k], 0);
 let when = "";
 if (s._phase === "cup") when = CUP_DEF[s._cupKind]? CUP_DEF[s._cupKind].stage: "";
 else if (s._phase === "fork") when = s._forkKind === "jh"? "小学6年": "中学3年";
-else if (s._phase === "path") when = s._pathFrom === "hs"? "高校3年": s._pathFrom === "college"? "大学4年": "社会人3年目";
+else if (s._phase === "path") when = s._pathFrom === "hs"? "高校3年": s._pathFrom === "college"? "大学4年": corpCompletedLabelOf(s);
 else if (s._phase === "pro") when = "プロ編";
 else {
-const yrs = s.stage === "school"? YEARS_SCHOOL: s.stage === "college"? ["大学1年", "大学2年", "大学3年", "大学4年"]: ["社会人1年目", "社会人2年目", "社会人3年目"];
-when = yrs[s.yearIdx] || "";
+when = s.stage === "school"? (YEARS_SCHOOL[s.yearIdx] || "")
+: s.stage === "college"? (["大学1年", "大学2年", "大学3年", "大学4年"][s.yearIdx] || "")
+: corpCurrentLabelOf(s) + "（" + corpDisplayAgeOf(s) + "歳）";
 }
 return (when? when + " ・ ": "") + s.name + "（総合" + ov + "）" + (s.pref? " ・ " + s.pref + "出身": "");
 }
@@ -2495,7 +2584,7 @@ else if (phase === "fork") { openFork(forkKind);}
 else if (phase === "path") {
 $("pathK").textContent = pathFrom === "hs"? "高校卒業後の進路": pathFrom === "college"? "大学卒業後の進路": "その後の進路";
 $("pathBody").innerHTML = pathHtml;
-pathNext = L.path === "pro"? () => startPro(): L.path === "college"? () => startStage("college"): L.path === "corp"? () => startStage("corp"): () => finishLife();
+pathNext = L.path === "pro"? () => startPro(): L.path === "college"? () => startStage("college"): L.path === "jfl"? () => continueCorpAfterPath(): L.path === "corp"? () => startStage("corp"): () => finishLife();
 show("scrPath");
 }
 else if (phase === "pro") { startPro();}
@@ -2636,6 +2725,7 @@ stat = proStatText("\n")
 const parts = [];
 if (L.num) parts.push(`高校での背番号 ${L.num} / ${L.champ? "選手権優勝": L.senshuken? "選手権出場": "選手権は" + prefFull() + "予選まで"}`);
 if (schoolLine) parts.push(schoolLine);
+const corpLine = corpStatLine(); if (corpLine) parts.push(corpLine);
 stat = (parts.length? parts.join(" ・ ") + "\n": "") + "所属 " + affilLine();
 }
 return sanitizeCard({
@@ -2912,6 +3002,7 @@ stage: "school", yearIdx: 0, envJH: "public", envHS: "public",
 env: "public", rush: 0, hist: [], tourBest: 0, senshuken: false, champ: false,
 schoolApps: 0, schoolGoals: 0, schoolCS: 0,
 num: null, path: null, proTeam: null, proTier: 0, proLeague: 0, proDirectOverseas: false, pro: null, proEntryAge: 18, corpFrom: null,
+corpTier: "regional", corpYears: 0, corpJflYears: 0, jflReached: false, corpRetireAge: 0,
 forkJH: null, forkHS: null, collegeEnv: "public", captain: false, aceCollege: false,
 people: [], relNet: 0, married: null, gen2: null,
 affil: genAffil(),
@@ -2925,14 +3016,17 @@ const total = () => abilList().reduce((a, [k]) => a + L.abils[k], 0);
 const bestAbil = () => abilList().reduce((a, [k, n]) => (L.abils[k] > a.v? { k, n, v: L.abils[k]}: a), { k: null, n: "", v: -1});
 /* 同学年の中での順位(総合から推定)。mu/sd は学年進行で変化。
    物差しは全ステージ・全学年で統一: 学校は小1〜高3の12学年分のみ(学年名のない13番目の分布は廃止)、
-   大学・社会人も学年別の分布を持つ。各ステージ最終学年の mu/sd は従来の固定値(大学336/51・社会人348/48)と一致 */
+   大学は学年別、社会人は通算年数別(高校直接の長期編に合わせて17年目まで拡張。平均は20代後半で
+   ピークアウトして緩やかに下がる形で、長期社会人の順位が極端に出ないようにする)。
+   大学最終学年336/51・社会人3年目348/48は従来値と一致し、スカウト評価の立場判定は
+   校正維持のため社会人3年目の物差しで評価し続ける(scoutScore) */
 const LAST_YEAR = { school: 11, college: 3, corp: 2 };
 function rankOf(ov, stage, yearIdx) {
 let mu, sd;
 /* mu/sd は合計スケール(平均スケール時代の値を6倍した等価変換) */
 if (stage === "school") { const i = clamp(yearIdx, 0, 11); mu = [54, 69.6, 84.6, 99.6, 115.2, 131.4, 147.6, 171, 195, 219, 241.2, 262.8][i]; sd = [12, 13.2, 18, 22.2, 26.4, 30, 33.6, 41.4, 48, 53.4, 59.4, 64.2][i]; }
 else if (stage === "college") { const i = clamp(yearIdx, 0, 3); mu = [300, 312, 324, 336][i]; sd = [45, 47, 49, 51][i]; }
-else if (stage === "corp") { const i = clamp(yearIdx, 0, 2); mu = [324, 336, 348][i]; sd = [44, 46, 48][i]; }
+else if (stage === "corp") { const i = clamp(yearIdx, 0, 16); mu = [324, 336, 348, 365, 382, 398, 414, 430, 443, 455, 458, 460, 458, 455, 450, 445, 440][i]; sd = i <= 2? [44, 46, 48][i]: 50; }
 else { mu = 276; sd = 51;}
 const p = 1 - normCdf((ov - mu) / sd);
 return { rank: clamp(Math.round(COHORT * p), 1, COHORT), pct: p};
@@ -2945,14 +3039,17 @@ const pctOf = (stage, yearIdx) => 1 - rankOf(total(), stage || L.stage, yearIdx 
    専用の別分布は廃止し、プレイ中の最後の表示と必ず一致させる */
 function finalRankOf(ov) {
 const st = L.stage === "college" || L.stage === "corp" ? L.stage : "school";
+/* 社会人は「最後にプレーした年」の物差しで出す(通算年数-1)。プレイ中の最後の表示と一致させる */
+if (st === "corp") return rankOf(ov, st, clamp((L.yearIdx || 1) - 1, 0, 16));
 return rankOf(ov, st, LAST_YEAR[st]);
 }
 
 /* チーム内の立場。stage/yearIdx を渡すとその学年の物差しで判定する(進路判定用) */
 function roleOf(stage, yearIdx) {
 const st = stage || L.stage;
-const yi = clamp(yearIdx == null ? L.yearIdx : yearIdx, 0, LAST_YEAR[st] == null ? 99 : LAST_YEAR[st]);
+const yi = clamp(yearIdx == null ? L.yearIdx : yearIdx, 0, st === "corp"? 16: LAST_YEAR[st] == null ? 99 : LAST_YEAR[st]);
 const s = pctOf(st, yi);
+/* 社会人は通算3年目以降、エース圏なら主将(ベテランのリーダー像)。最終年が事前に分からない長期編でも同じ */
 const top = (st === "school" && (yi === 5 || yi === 8 || yi === 11)) ||
 (st === "college" && yi >= 3) || (st === "corp" && yi >= 2);
 let env = L.env;
@@ -2967,7 +3064,7 @@ if (s >= th.bench) return "bench";
 return "rookie";
 }
 /* 所属名へのアクセス(万一無い人生でも、その場で生成して固定する) */
-function affil() { if (!L.affil) L.affil = genAffil(); return L.affil; }
+function affil() { if (!L.affil) L.affil = genAffil(); if (!L.affil.jfl) L.affil.jfl = genJflClub(L.affil.core); return L.affil; }
 function teamName() {
 const a = affil();
 if (L.stage === "school") {
@@ -2976,7 +3073,7 @@ if (L.yearIdx <= 8) return L.envJH === "elite"? a.jhElite: a.jh;
 return L.envHS === "elite"? (L.envJH === "elite"? a.hsYouth: a.hsElite): a.hs;
 }
 if (L.stage === "college") return (L.collegeEnv === "elite"? a.collegeElite: a.college) + "サッカー部";
-if (L.stage === "corp") return a.corp;
+if (L.stage === "corp") return L.corpTier === "jfl"? a.jfl: a.corp;
 return "";
 }
 /* 結果カード・共有文に出す経歴行: 実際にたどった所属だけを並べる(プロは呼び出し側で proTeam を続ける) */
@@ -2984,13 +3081,32 @@ function affilLine() {
 const a = affil();
 const parts = [a.elem, L.envJH === "elite"? a.jhElite: a.jh, L.envHS === "elite"? (L.envJH === "elite"? a.hsYouth: a.hsElite): a.hs];
 if (L.path === "college" || L.stage === "college" || L.corpFrom === "college") parts.push(L.collegeEnv === "elite"? a.collegeElite: a.college);
-if (L.path === "corp" || L.stage === "corp") parts.push(a.corp);
+if (L.path === "corp" || L.path === "jfl" || L.stage === "corp") parts.push(a.corp);
+if (L.jflReached) parts.push(a.jfl + "（JFL）");
 return parts.join(" → ");
 }
 function yearsOfStage() {
 if (L.stage === "school") return YEARS_SCHOOL;
 if (L.stage === "college") return ["大学1年", "大学2年", "大学3年", "大学4年"];
-return ["社会人1年目", "社会人2年目", "社会人3年目"];
+/* 社会人: 終えた年(地域リーグ→JFLの順)+今年+到達し得る未来の年。レールの区切り数になる。
+   大学経由は判定の窓(社会人3年+JFL2年)を過ぎても引退まで続くため35歳までの最大13年、
+   高校直接は35歳までの最大17年で、昇格すると未来の内訳が変わる。
+   大学経由で昇格判定の窓が閉じた後は地域リーグのまま、JFL到達者はJFLのまま未来が続く */
+const labels = [];
+for (let i = 1; i <= (L.corpYears || 0); i++) labels.push("社会人" + i + "年目");
+for (let i = 1; i <= (L.corpJflYears || 0); i++) labels.push("JFL" + i + "年目");
+if (L.corpFrom === "college") {
+if (L.corpTier === "jfl") { for (let i = (L.corpJflYears || 0) + 1; labels.length < 13; i++) labels.push("JFL" + i + "年目"); }
+else if ((L.corpYears || 0) < 3) {
+for (let i = (L.corpYears || 0) + 1; i <= 3; i++) labels.push("社会人" + i + "年目");
+for (let i = 1; labels.length < 13; i++) labels.push("JFL" + i + "年目");
+} else { for (let i = (L.corpYears || 0) + 1; labels.length < 13; i++) labels.push("社会人" + i + "年目"); }
+} else {
+const tierName = L.corpTier === "jfl"? "JFL": "社会人";
+const base = L.corpTier === "jfl"? (L.corpJflYears || 0): (L.corpYears || 0);
+for (let n = base + 1; labels.length < 17; n++) labels.push(tierName + n + "年目");
+}
+return labels;
 }
 function envMult() {
 if (L.stage === "school") {
@@ -3009,9 +3125,36 @@ if (L.stage === "college") return 0.78;
 return 0.68;
 }
 
+/* ---------- 年齢による衰え(ハイブリッド型・社会人/JFLステージのみ) ----------
+   27歳(シーズン終了時)まで通常成長、28歳から成長係数を下げ、29歳から身体系を中心に直接減衰する。
+   メンタル・判断力は衰えない。GKはピークを2歳遅らせる(係数・減衰開始を+2歳。プロ編の長寿設定と整合)。
+   大学経由の判定の窓は最大27歳で閉じるため校正(中心875/947)には触れず、窓を過ぎて引退まで
+   続ける大学経由と、高校直接の長期人生に効く。
+   プロ編には適用しない(年齢カーブと引退判定で既に年齢を表現しているため二重に効かせない) */
+const AGE_GROWTH_F = { 28: 0.75, 29: 0.55, 30: 0.40, 31: 0.25, 32: 0.15, 33: 0.05 };
+const AGE_DECAY = { shoot: 0.75, pass: 0.25, dribble: 0.75, speed: 1.50, defense: 0.75, mental: 0,
+saving: 0.75, reflex: 1.50, kick: 0.25, decision: 0, aerial: 0.75 };
+function ageDecayOf() {
+if (!L || L.stage !== "corp") return { coef: 1, decay: {}, ageEnd: 0, total: 0 };
+const ageEnd = corpStartAgeOf() + L.yearIdx + 1; /* このシーズンの終了時の年齢 */
+const eff = ageEnd - (L.role === "gk"? 2: 0);
+const coef = eff <= 27? 1: AGE_GROWTH_F[Math.min(eff, 33)] == null? 0.05: AGE_GROWTH_F[Math.min(eff, 33)];
+const decay = {}; let total = 0;
+if (eff >= 29) {
+const mult = eff >= 34? 2: eff >= 32? 1.5: 1;
+abilList().forEach(([k]) => {
+const d = (AGE_DECAY[k] || 0) * mult;
+/* 小数の減衰は確率的丸めで整数化する(表示は整数のまま、期待値は候補値どおり) */
+const v = Math.floor(d) + (Math.random() < d - Math.floor(d)? 1: 0);
+decay[k] = v; total += v;
+});
+}
+return { coef, decay, ageEnd, total };
+}
+
 /* ---------- 1年の抽選 ---------- */
 function rollYear() {
-const o = { tier: 0, gains: {}, freeze: false, rushStart: false, totalGain: 0};
+const o = { tier: 0, gains: {}, freeze: false, rushStart: false, totalGain: 0, decayTotal: 0, ageEnd: 0};
 /* 成長期RUSH判定(学校ステージのみ) */
 if (L.stage === "school") {
 if (L.rush > 0) L.rush--;
@@ -3026,11 +3169,15 @@ o.tier = pickW(w);
    ティア自体は引き上げないので、ハズレや通常の目でも覚醒する年があり得る */
 if (Math.random() < 0.016) o.freeze = true;
 const mult = stageFactor() * TAL_M[L.talent - 1] * envMult();
+const aging = ageDecayOf();
+o.ageEnd = aging.ageEnd; o.decayTotal = aging.total;
 abilList().forEach(([k], i) => {
 let g = rnd(LO[o.tier], HI[o.tier]);
 if (i === L.good) g = Math.round(g * 1.35);
 g = Math.round(g * mult);
 if (o.freeze && i === L.good) g += rnd(10, 16);
+if (aging.coef < 1) g = Math.round(g * aging.coef); /* 覚醒分も含め、その年の伸び全体に年齢係数を掛ける */
+g -= aging.decay[k] || 0; /* 身体系中心の直接減衰。伸び表示と実際の能力変化はこの合算で一致する */
 o.gains[k] = g; o.totalGain += g;
 });
 return o;
@@ -3066,6 +3213,14 @@ const pool = {
 let txt = pick(pool[o.tier]);
 if (o.freeze) txt = "覚醒――" + best + "が爆発的に伸びた";
 else if (o.rushStart) txt = "成長期RUSH突入! 体も技術も一気に伸びる時期が来た";
+else if (L.stage === "corp" && o.decayTotal > 0 && o.tier <= 3) txt = pick([
+"脚の衰えを感じる場面が増えた。それでも経験で読み切って、ピッチに立ち続けた",
+"若手のスピードに置いていかれる瞬間があった。ポジショニングで勝負する年になった",
+"体は正直だ。それでも、ボールを追う気持ちは衰えていない"]);
+else if (L.stage === "corp" && o.ageEnd >= 30 && o.tier >= 2) txt = pick([
+"ベテランとして後輩を引っ張りながら、自分のプレーでも結果を残した",
+"仕事と家庭とサッカー。その全部を抱えて、まだピッチで輝いた",
+"年齢を重ねても衰えない技術で、観客を沸かせた"]);
 return { year: yr, text: txt, tier: o.tier, freeze: o.freeze};
 }
 
@@ -3113,6 +3268,10 @@ else if (cat === "care") spec.push(p.job + "の" + n + "に体のケアをして
 else if (cat === "media") { spec.push(p.job + "の" + n + "の取材を受けた。記事が大きな励みになった"); if (p.job === "アナウンサー" || p.job === "スポーツキャスター") spec.push(n + "が実況で自分のプレーを褒めてくれた。力が湧いた"); }
 else if (p.job === "看護師") spec.push("看護師の" + n + "に体調を気遣ってもらった。無理をしすぎないよう釘を刺された");
 if (spec.length && Math.random() < 0.55) return pick(spec);
+if (married && L.stage === "corp" && corpDisplayAgeOf() >= 30 && Math.random() < 0.5) return pick([
+n + "と家庭を築きながら、週末はピッチへ。その両立が誇りになっている",
+"家族の応援席から聞こえる声が、何よりの力になった",
+n + "に「まだやるの?」と笑われながら、今日もスパイクを履いた"]);
 return married? pick([n + "との穏やかな日々が、心の支えになっている", n + "の支えがあって、サッカーに集中できている", n + "の手料理で英気を養った"])
 : pick(["彼女の" + n + "が応援に来てくれた。いつも以上の力が出た", n + "の手作り弁当で、午後の練習も乗り切れた", n + "の「絶対プロになれるよ」の一言が支えになった", n + "と電話で話して、心が落ち着いた"]);
 }
@@ -3540,8 +3699,13 @@ rail.setAttribute("aria-label", past.length? "過去の年の色: " + past.join(
 /* freezeRR=true の間は順位・立場・背番号を書き換えない(確定表示の据え置き用) */
 function paintHUD(delta, freezeRR) {
 const yrs = yearsOfStage();
-$("yearMain").textContent = yrs[L.yearIdx];
+$("yearMain").textContent = (yrs[L.yearIdx] || "") + (L.stage === "corp"? "（" + corpDisplayAgeOf() + "歳）": "");
 $("yearTeam").textContent = teamName();
+const lc = $("leagueChip");
+if (lc) {
+if (L.stage === "corp") { lc.hidden = false; lc.textContent = L.corpTier === "jfl"? "JFL": "地域リーグ"; lc.classList.toggle("jfl", L.corpTier === "jfl"); }
+else lc.hidden = true;
+}
 const pc = $("prefChip");
 if (L.pref) { pc.hidden = false; pc.textContent = "出身：" + L.pref; } else pc.hidden = true;
 const gc = $("genChip");
@@ -3962,7 +4126,7 @@ if (gi(newGrade) < gi(startGrades[i]) && !U.skip) Sound.gradeCue(newGrade === "S
 const g = o.gains[r.key];
 r.delta.textContent = (g >= 0? "+": "") + g;
 /* 伸びた数値ごとに、その伸び幅に応じた色を付ける(大きな伸びは光らせる) */
-const gc = gainColor(g);
+const gc = g < 0? "#ff8d7a": gainColor(g);
 r.delta.style.color = gc;
 r.delta.style.textShadow = g >= 10? `0 0 9px ${gc}, 0 0 3px ${gc}`: g >= 7? `0 0 6px ${gc}`: "";
 Sound.stopPitch(i);
@@ -3992,7 +4156,7 @@ $("phone").classList.remove("shake");
 /* ティアバナー */
 if (o.tier >= 2) {
 const b = $("tierBanner"), bt = $("tierBannerText");
-bt.textContent = TIER_NAME[o.tier] + " +" + o.totalGain;
+bt.textContent = TIER_NAME[o.tier] + " " + (o.totalGain >= 0? "+": "") + o.totalGain;
 bt.className = o.tier >= 6? "rainbow": "";
 bt.style.color = o.tier >= 6? "": TIER_COLOR[o.tier];
 b.classList.add("on");
@@ -4053,15 +4217,26 @@ if (L.yearIdx === 12) { saveLife("cup", "h"); startCup("h", () => startPath("hs"
 } else if (L.stage === "college") {
 if (L.yearIdx >= 4) { startPath("college"); return;}
 } else if (L.stage === "corp") {
-if (L.yearIdx >= 3) { startPath("corp"); return;}
+/* 社会人は毎年末に判定がある(昇格/プロ/引退)。固定年数では終わらない */
+corpYearEnd(); return;
 }
 if (L.yearIdx >= yrs.length) return;
+continueSlotYear();
+}
+/* 次の年をスロット画面で続ける(順位・立場・背番号は確定表示のまま据え置く。
+   次の年の評価への切替は、その年のスピンが終わってカウントアップが完了した時点で切り替わる) */
+function continueSlotYear() {
 saveLife("slot");
-/* 順位・立場・背番号は確定表示のまま据え置く。次の学年の評価への切替は、その年のスピンが
-   終わってカウントアップが完了した時点で、その年の物差しのスナップショットに切り替わる */
 paintHUD(null, true); paintReels(true);
 $("spinBtn").disabled = false;
 setMarquee("タップして1年を回す", "");
+}
+/* JFL到達の進路画面から、JFL1年目のスロットへ戻る(年数はリセットしない) */
+function continueCorpAfterPath() {
+L.path = "corp";
+saveLife("slot");
+show("scrSlot"); buildReels(); paintReels(true); paintHUD(null);
+$("spinBtn").disabled = false; setMarquee("タップして1年を回す", "");
 }
 
 /* ---------- 大会 ---------- */
@@ -4316,7 +4491,8 @@ toast(forkPick === "elite"? "強豪の道を選んだ": "地元で勝負する�
 function scoutScore(from) {
 /* 能力上限120化に伴う再調整: 上限が上がって上位層の総合が伸びた分、強豪環境への物差し(eliteShift)を
    全ステージ -58 に統一し、社会人ステージにも強豪経歴への物差しを新設。公立育ちの社会人ボーナスは 44 に増額。
-   startPath 側のプロ判定中心値(838/898/932)とあわせ、プロ到達率が従来水準に戻るようシミュレーションで検証済み */
+   判定中心値(高校838/大学898/JFL昇格875/JFL→プロ947)とあわせ、プロ到達率が従来水準に収まるようシミュレーションで検証済み。
+   社会人の立場は校正維持のため社会人3年目の物差し(roleOf corp,2)で評価し続ける */
 /* 物差し統一: 立場は「終えたステージ・最終学年」の物差しで評価する(大会・分かれ道と同じ文脈)。
    進行後の学年(学校なら学年名のない13番目の分布)では評価しない */
 const ctxStage = from === "college" ? "college" : from === "corp" ? "corp" : "school";
@@ -4335,8 +4511,6 @@ let pathNext = null;
 function startPath(from) {
 L.env = (from === "hs")? L.envHS: L.env;
 const S = scoutScore(from);
-const body = $("pathBody");
-$("pathK").textContent = from === "hs"? "高校卒業後の進路": from === "college"? "大学卒業後の進路": "その後の進路";
 const proP = (c, k) => 1 / (1 + Math.exp(-(S - c) / k));
 let html = "", next = null;
 if (from === "hs") {
@@ -4348,24 +4522,108 @@ if (OVERSEAS_ENABLED && DIRECT_OVERSEAS_ENABLED && S >= DIRECT_OVERSEAS_S) { L.p
 else { L.proDirectOverseas = false; L.proTeam = genProClub(); const ln = leagueName(L.proLeague); html = proHtml(ln + "クラブから内定", L.proLeague === 1? "高校卒業を待たず、J1クラブとプロ契約の内定が出た。": L.proLeague === 2? "下部カテゴリーだが、プロの扉が開いた。ここから上がっていく。": "舞台は小さくても、プロ契約はプロ契約だ。ここから上がっていく。"); } }
 else if (S >= 648) { L.path = "college"; L.collegeEnv = "elite"; html = `<div class="big">強豪大学から<br /><span class="hl">スポーツ推薦</span>の内定</div><p>大学サッカーの強豪から声がかかった。<br />4年間で力を付けて、プロを目指す。</p>`; next = () => startStage("college");}
 else if (S >= (L.envHS === "elite"? 570: 552)) { L.path = "college"; L.collegeEnv = "public"; html = `<div class="big">大学へ進学</div><p>大学でもサッカーを続ける。<br />下剋上を目指す4年間が始まる。</p>`; next = () => startStage("college");}
-else if (S >= (L.envHS === "elite"? 516: 498)) { L.path = "corp"; L.corpFrom = "hs"; html = `<div class="big">社会人チームへ</div><p>働きながら地域リーグでプレーする道へ。<br />遅咲きの夢は、まだ終わらない。</p>`; next = () => startStage("corp");}
+else if (S >= (L.envHS === "elite"? 516: 498)) { L.path = "corp"; L.corpFrom = "hs"; html = `<div class="big">社会人チームへ</div><p>働きながら地域リーグでプレーする道へ。<br />プロの扉は閉じても、サッカー人生はここから長く続く。</p>`; next = () => startStage("corp");}
 else { L.path = "retire"; html = `<div class="big">スパイクを脱ぐ</div><p>プロの夢には届かなかった。<br />それでも12年間、ピッチに立ち続けた。</p>`; next = () => finishLife();}
 } else if (from === "college") {
 if (Math.random() < proP(898, 7.2)) { L.path = "pro"; L.proEntryAge = 22; L.proLeague = entryLeagueFor("college", S); L.proTier = L.proLeague === 1? 1: 2; L.proDirectOverseas = false; L.proTeam = genProClub(); const ln = leagueName(L.proLeague); html = proHtml(ln + "クラブへ入団", L.proLeague === 1? "大学での活躍が実を結び、J1クラブとプロ契約を結んだ。": ln + "のクラブからプロ契約のオファーが届いた。ここから上がっていく。");}
-else if (S >= 624) { L.path = "corp"; L.corpFrom = "college"; html = `<div class="big">社会人チームへ</div><p>プロ契約には届かなかったが、<br />社会人サッカーで挑戦を続ける。</p>`; next = () => startStage("corp");}
+else if (S >= 624) { L.path = "corp"; L.corpFrom = "college"; html = `<div class="big">社会人チームへ</div><p>プロ契約には届かなかったが、<br />地域リーグからJFL昇格を目指して挑戦を続ける。</p>`; next = () => startStage("corp");}
 else { L.path = "retire"; html = `<div class="big">現役引退</div><p>大学卒業とともにピッチを去る。<br />サッカーは、人生の財産になった。</p>`; next = () => finishLife();}
-} else {
-if (Math.random() < proP(932, 7.2)) { L.path = "pro"; L.proEntryAge = L.corpFrom === "college"? 25: 23; L.proLeague = entryLeagueFor("corp", S); L.proTier = L.proLeague === 1? 1: 2; L.proDirectOverseas = false; L.proTeam = genProClub(); const ln = leagueName(L.proLeague); html = proHtml(ln + "クラブと遅咲きのプロ契約", "社会人での活躍が認められ、" + ln + "のクラブとついにプロ契約を結んだ。");}
-else { L.path = "retire"; html = `<div class="big">現役引退</div><p>プロへの挑戦はここまで。<br />ピッチで過ごした年月は、嘘をつかない。</p>`; next = () => finishLife();}
 }
 if (L.path === "pro") next = () => startPro();
-body.innerHTML = html;
+showPathScreen(html, next, from);
+}
+/* 進路画面の共通表示。保存してから見せるので、タイトルへ戻っても同じ発表から再開できる */
+function showPathScreen(html, next, from) {
+$("pathK").textContent = from === "hs"? "高校卒業後の進路": from === "college"? "大学卒業後の進路": "その後の進路";
+$("pathBody").innerHTML = html;
 pathNext = next;
 saveLife("path", from, html);
 show("scrPath");
 Sound.ensure();
-/* プロ内定のファンファーレはプチュン明けに celebrateProOffer 側で鳴らす(沈黙の溜めより先に音で漏らさない) */
-if (L.path === "pro") { celebrateProOffer(); } else Sound.pathCue(L.path);
+/* プロ内定のファンファーレはプチュン明けに celebrateProOffer 側で鳴らす(沈黙の溜めより先に音で漏らさない)。
+   JFL到達はプチュンなし・プロ入りより一段下の格で祝う */
+if (L.path === "pro") { celebrateProOffer(); }
+else if (L.path === "jfl") { celebrateJflReach(); }
+else Sound.pathCue(L.path);
+}
+/* 社会人の年末判定。スピンで yearIdx が進んだ直後に advance から呼ばれる。
+   ここで初めて在籍年数(corpYears/corpJflYears)を確定させる。
+   昇格・プロ・引退のときだけ進路画面を出し、判定に落ちて続行する年は画面を挟まず次の年へ進む
+   (毎年「落ちた」と明示しない。締めの年だけ結果を発表する) */
+function corpYearEnd() {
+const wasJfl = L.corpTier === "jfl";
+if (wasJfl) L.corpJflYears = (L.corpJflYears || 0) + 1;
+else L.corpYears = (L.corpYears || 0) + 1;
+const ageEnd = corpStartAgeOf() + L.yearIdx; /* このシーズンの終了時の年齢 */
+const judgeP = center => 1 / (1 + Math.exp(-(scoutScore("corp") - center) / CORP_JUDGE_K));
+const promote = () => {
+L.corpTier = "jfl"; L.jflReached = true; L.path = "jfl";
+const club = affil().jfl;
+L.hist.push({ year: "社会人" + L.corpYears + "年目", text: "JFL到達――" + club + "へ移籍した", tier: 4, cup: true });
+const sub = L.corpFrom === "college"
+? "地域リーグでの活躍が認められ、JFLの" + club + "へ移籍した。アマチュアの頂点で、プロへの挑戦が続く。"
+: "プロへの扉は開かなかったが、JFLの舞台にたどり着いた。" + club + "で、アマチュアの頂点に立つ。";
+showPathScreen(`<div class="big">${esc(club)}<br /><span class="hl">JFL到達</span></div><p>${esc(sub)}</p>`, () => continueCorpAfterPath(), "corp");
+};
+const retire = (title, sub) => {
+L.path = "retire"; L.corpRetireAge = ageEnd;
+L.hist.push({ year: corpCompletedLabelOf(), text: ageEnd + "歳で現役引退", tier: 2, cup: true });
+showPathScreen(`<div class="big">${esc(title)}</div><p>${esc(sub)}</p>`, () => finishLife(), "corp");
+};
+/* 引退判定(高校直接と、大学経由で判定の窓が閉じた後で共通): 25歳から毎年、35歳で必ず引退。
+   JFL在籍中は引退確率0.7倍で長く続ける(35歳上限は絶対)。引退したら true */
+const retireRoll = () => {
+let retireP = ageEnd >= 35? 1: (CORP_RETIRE_P[ageEnd] || 0);
+if (wasJfl && ageEnd < 35) retireP *= 0.7;
+if (Math.random() >= retireP) return false;
+const tot = corpTotalYearsOf();
+if (L.corpFrom === "college") {
+retire("現役引退", L.jflReached
+? "JFLで" + L.corpJflYears + "年プレーし、" + ageEnd + "歳でスパイクを脱ぐ。プロ契約には届かなかったが、アマチュアの頂点で戦い切った人生だった。"
+: "地域リーグで" + tot + "年プレーし、" + ageEnd + "歳でスパイクを脱ぐ。JFL昇格には届かなかったが、ピッチで過ごした年月は、嘘をつかない。");
+} else {
+retire("現役引退", L.jflReached
+? "JFLで" + L.corpJflYears + "年プレーし、" + ageEnd + "歳でスパイクを脱ぐ。社会人サッカーを" + tot + "年続けた人生だった。"
+: "地域リーグで" + tot + "年プレーし、" + ageEnd + "歳でスパイクを脱ぐ。ピッチで過ごした年月は、嘘をつかない。");
+}
+return true;
+};
+if (L.corpFrom === "hs") {
+/* 高校→社会人直接経路: プロ判定は明示的に閉じる。まず引退判定、続行が決まった場合だけJFL昇格判定 */
+if (retireRoll()) return;
+if (!wasJfl && Math.random() < judgeP(CORP_JFL_CENTER)) { promote(); return; }
+L.path = "corp"; continueSlotYear(); return;
+}
+/* 大学→社会人経路: 昇格判定は社会人最大3年、プロ判定はJFL最大2年の窓の中だけ。
+   窓が閉じたら判定は行わず、その所属のまま引退判定(25歳〜・35歳上限)で引退まで続ける。
+   窓が開いている間は引退判定を行わないので、プロ到達率は従来どおり変わらない */
+if (!wasJfl) {
+if (L.corpYears <= 3 && Math.random() < judgeP(CORP_JFL_CENTER)) { promote(); return; }
+if (L.corpYears >= 3 && retireRoll()) return;
+L.path = "corp"; continueSlotYear(); return;
+}
+if (L.corpJflYears <= 2 && Math.random() < judgeP(CORP_PRO_CENTER)) {
+L.path = "pro"; L.proEntryAge = ageEnd; /* 入団年齢は22+通算年数(24〜27歳) */
+L.proLeague = entryLeagueFor("corp", 0); L.proTier = L.proLeague === 1? 1: 2;
+L.proDirectOverseas = false; L.proTeam = genProClub();
+const ln = leagueName(L.proLeague);
+L.hist.push({ year: corpCompletedLabelOf(), text: ln + "クラブと遅咲きのプロ契約", tier: 5, cup: true });
+showPathScreen(proHtml(ln + "クラブと遅咲きのプロ契約", "JFLでの活躍が認められ、" + ln + "のクラブとついにプロ契約を結んだ。"), () => startPro(), "corp");
+return;
+}
+if (L.corpJflYears >= 2 && retireRoll()) return;
+L.path = "corp"; continueSlotYear();
+}
+/* JFL到達の演出: プチュンなし、銀〜青系のカットインと短いファンファーレだけ(プロ入りより一段下) */
+async function celebrateJflReach() {
+if (RM) { Sound.jflCue(); return; }
+const life = L;
+Sound.jflCue();
+edgeGlow("rgba(140,180,255,.6)");
+try { const pr = $("phone").getBoundingClientRect(); fx.burst(pr.width / 2, 210, ["#c9d6f2", "#8fb8ff", "#e8dcc4", "#ffffff"], 46, 6.5);} catch (e) {}
+await cutIn("アマチュアの頂点、JFLへ", false, { silent: true });
+if (L !== life) return;
+vibrate([40, 30, 60]);
 }
 /* 節目強化: プロ内定は人生最大の節目なので、ファンファーレだけでなく
    カットイン+特大文字「プロ内定」+虹色バーストで祝う(判定・遷移には触れない) */
@@ -4406,6 +4664,7 @@ $("pathBtn").disabled = false;
 });
 function startStage(stage) {
 L.stage = stage; L.yearIdx = 0; L.env = stage === "college"? L.collegeEnv: "public";
+if (stage === "corp") { L.corpTier = "regional"; L.corpYears = 0; L.corpJflYears = 0; L.jflReached = false; L.corpRetireAge = 0; }
 saveLife("slot");
 show("scrSlot"); buildReels(); paintReels(true); paintHUD(null);
 $("spinBtn").disabled = false; setMarquee("タップして1年を回す", "");
@@ -4857,11 +5116,12 @@ const main = (L.role === "gk"
 : `${L.proTeam}（${entryTxt}） / プロ通算 ${p.apps}試合 ${p.goals}得点 ・ プロ現役${p.years}年（${p.retireAge}歳でプロ契約終了）${p.titles.length? " ・ " + p.titles.join(" / "): ""}`);
 const extras = [];
 if (direct) extras.push("高校から海外へ直接挑戦");
+const preJfl = corpStatLine(); if (preJfl) extras.push(preJfl); /* 大学→社会人→JFL→プロの前段JFL到達 */
 const clubPath = clubPathText(p, L.proTeam);
 if (clubPath) extras.push("クラブ経歴 " + clubPath); /* 移籍が無い人生では空文字が返り、従来表示と変わらない */
 if (path && path.indexOf("→") >= 0) extras.push("リーグ経歴 " + path);
 if (p.breakthrough) extras.push("限界突破（海外で到達）"); /* 海外経験のない人生では出ない */
-if (jflY) extras.push(`その後JFLで${jflY}年プレーし、${finalRetireAgeOf(p)}歳で引退`);
+if (jflY) extras.push(`プロ契約終了後はJFLで${jflY}年プレーし、${finalRetireAgeOf(p)}歳で引退`);
 return main + (extras.length? sep + extras.join(" ・ "): "");
 }
 async function startPro() {
@@ -4948,6 +5208,7 @@ return GK? "プロの守護神": "プロサッカー選手";
 if (L.champ) return GK? "選手権の守護神": "選手権の英雄";
 if (L.senshuken) return "国立の舞台に立った男";
 if ((L.stage === "college" || L.path === "college") && L.aceCollege) return "大学サッカーの主将";
+if (L.jflReached) return GK? "JFLの守護神": "JFLの男"; /* JFLはプロではないが、到達自体が勲章 */
 if (L.envHS === "elite" && (roleOf() === "star" || roleOf() === "captain")) return GK? "強豪の守護神": "強豪の10番";
 if (roleOf() === "star" || roleOf() === "captain") return "公立の星";
 if (GK) return best.k === "kick"? "足元の魔術師": "街クラブの守護神";
@@ -4967,6 +5228,8 @@ return "51,000人の頂点争いを勝ち抜き、プロのピッチに立った
 }
 if (L.champ) return "プロには届かなかった。でも、あの冬の国立の景色は一生ものだ。";
 if (L.senshuken) return "選手権のピッチに立った。それだけで、51,000人のほとんどが立てなかった場所だ。";
+if (L.jflReached) return "プロには届かなかった。それでも、アマチュアの頂点JFLのピッチに立った。";
+if ((L.corpFrom === "hs" || L.corpFrom === "college") && corpTotalYearsOf() > 0) return "プロには届かなかった。それでも社会人サッカーを" + corpTotalYearsOf() + "年続け、" + corpRetireAgeOf() + "歳までピッチに立った。";
 const r = finalRankOf(total());
 if (r.rank <= 1000) return `同学年51,000人中${fmt(r.rank)}位。プロの扉はあと少しのところまで開いていた。`;
 if (r.rank <= 10000) return "上位の世界は見えた。あと一歩の差が、プロとアマチュアを分ける。";
@@ -5031,6 +5294,7 @@ stat.innerHTML = esc(proStatText("\n")).replace(/\n/g, "<br />")
 const parts = [];
 if (L.num) parts.push(`高校での背番号 ${L.num} / ${L.champ? "選手権優勝": L.senshuken? "選手権出場": "選手権は" + prefFull() + "予選まで"}`);
 if (schoolLine) parts.push(schoolLine);
+const corpLineF = corpStatLine(); if (corpLineF) parts.push(corpLineF);
 stat.classList.add("on");
 stat.innerHTML = (parts.length? esc(parts.join(" ・ ")) + "<br />": "") + "所属 " + esc(affilLine());
 }
@@ -5095,8 +5359,9 @@ const r = finalRankOf(total());
 const _spouse = (L.people || []).find(p => p.rel === "married");
 const _rvS = RIVAL_ENABLED? L.rival: null;
 const rvLine = _rvS? (_rvS.kind === "peer"? `\n生涯のライバル ${_rvS.name}（通算${_rvS.wins}勝${_rvS.losses}敗）`: `\n壁 ${_rvS.name} ― ${_rvS.beaten? (_rvS.metStage || "") + "で撃破": "生涯未撃破"}`): "";
-const proLine = (L.path === "pro" && L.pro)? (() => { const pth = leaguePathText(L.pro); const cp = clubPathText(L.pro, L.proTeam); const jy = jflYearsOf(L.pro); return `\nプロ経歴 ${L.proTeam}（${(L.pro.directOverseas || L.proDirectOverseas)? "海外へ直接入団": leagueName(entryLeagueOf(L)) + "入団"}）${cp? " クラブ経歴 " + cp: ""}${pth && pth.indexOf("→") >= 0? " リーグ経歴 " + pth: ""} ・ プロ${L.pro.years}年${jy? " ・ JFL" + jy + "年": ""}${L.pro.titles.length? " ・ " + L.pro.titles.join(" / "): ""}`; })(): "";
-const txt = `${lifeCount}回目の人生\n${cardTitle()} ${L.name}(${L.pos})${L.pref? "\n" + L.pref + "出身": ""}${(GEN2_ENABLED && L.gen2)? "\n" + L.gen2.gen + "代目（父 " + L.gen2.fatherName + "）": ""}\n所属 ${affilLine()}${L.path === "pro" && L.proTeam? " → " + L.proTeam: ""}${proLine}${L.married? "\n" + (_spouse && _spouse.kind === "childhood"? "幼馴染の": _spouse && _spouse.job? _spouse.job + "の": "") + L.married + "と結婚": ""}${rvLine}\n総合${total()} / 同学年51,000人中 ${fmt(r.rank)}位\n素質 設定${L.talent}・${TYPES[L.type]}\nプロになれるのは約250人に1人。次はあなたも。\n\nサッカー人生スロット\nhttps://soccer-jinsei-slot.github.io/share.html\n#サッカー人生スロット`;
+const proLine = (L.path === "pro" && L.pro)? (() => { const pth = leaguePathText(L.pro); const cp = clubPathText(L.pro, L.proTeam); const jy = jflYearsOf(L.pro); const pre = corpStatLine(); return `\nプロ経歴 ${L.proTeam}（${(L.pro.directOverseas || L.proDirectOverseas)? "海外へ直接入団": leagueName(entryLeagueOf(L)) + "入団"}）${pre? " ・ " + pre: ""}${cp? " クラブ経歴 " + cp: ""}${pth && pth.indexOf("→") >= 0? " リーグ経歴 " + pth: ""} ・ プロ${L.pro.years}年${jy? " ・ プロ契約終了後JFL" + jy + "年": ""}${L.pro.titles.length? " ・ " + L.pro.titles.join(" / "): ""}`; })(): "";
+const corpShareLine = L.path !== "pro" && corpStatLine()? "\n" + corpStatLine(): "";
+const txt = `${lifeCount}回目の人生\n${cardTitle()} ${L.name}(${L.pos})${L.pref? "\n" + L.pref + "出身": ""}${(GEN2_ENABLED && L.gen2)? "\n" + L.gen2.gen + "代目（父 " + L.gen2.fatherName + "）": ""}\n所属 ${affilLine()}${L.path === "pro" && L.proTeam? " → " + L.proTeam: ""}${corpShareLine}${proLine}${L.married? "\n" + (_spouse && _spouse.kind === "childhood"? "幼馴染の": _spouse && _spouse.job? _spouse.job + "の": "") + L.married + "と結婚": ""}${rvLine}\n総合${total()} / 同学年51,000人中 ${fmt(r.rank)}位\n素質 設定${L.talent}・${TYPES[L.type]}\nプロになれるのは約250人に1人。次はあなたも。\n\nサッカー人生スロット\nhttps://soccer-jinsei-slot.github.io/share.html\n#サッカー人生スロット`;
 try { await navigator.clipboard.writeText(txt); toast("結果をコピーしました");}
 catch (e) {
 const ta = document.createElement("textarea"); ta.value = txt; document.body.appendChild(ta); ta.select();
@@ -5464,7 +5729,7 @@ const SHEET_HTML = `
 </table>
 <p>実際の伸びには「素質(設定)」「成長タイプ(早熟/普通/晩成)」「環境(ユース/強豪校は伸びやすいが、スタメンの座は狭い)」が掛かります。成長期RUSHや覚醒(フリーズ)といった波もあります。素質の設定は、結果カードでのみ分かります。</p>
 <h3>覚醒(フリーズ)について</h3>
-<p>年に1.6%の確率で「覚醒」が起きます(金の目とほぼ同じレアさです)。覚醒はその年の目とは独立に抽選され、得意な能力(★)に+10〜16が上乗せされます。学校・大学・社会人のどのステージでも同じです。目自体は引き上げられないため、ハズレや通常の目の年でも覚醒することがあります。</p>
+<p>年に1.6%の確率で「覚醒」が起きます(金の目とほぼ同じレアさです)。覚醒はその年の目とは独立に抽選され、得意な能力(★)に+10〜16が上乗せされます。学校・大学・社会人・JFLのどのステージでも同じです。目自体は引き上げられないため、ハズレや通常の目の年でも覚醒することがあります。</p>
 <h3>現実の数字</h3>
 <table>
 <tr><th>同学年の高校サッカー部員</th><td>約51,000人</td></tr>
@@ -5478,7 +5743,7 @@ const SHEET_HTML = `
 <p>大会は地区→都道府県→全国のラダー制です。小学6年の全日本U-12選手権と中学3年の全国中学校大会は最大11試合、高校3年の選手権は都道府県予選6試合+全国大会6試合の最大12試合を戦います。回戦が増えた分、序盤の通過ラインは低く・終盤に難しさを寄せて設計し、優勝率・選手権出場率とプロ判定へのボーナスが従来の簡略構成と同水準になるよう調整しています。</p>
 <p>学校時代は、各年の立場(ベンチ外/ベンチ入り/レギュラー/エース・主将)と所属環境から、その年の出場試合数を集計します。FW・MFは得点、GKは無失点試合も数え、年のコメントにはその年の分だけを表示し、通算試合数は最後の結果カードだけに表示します。この集計は記録専用で、プロ判定(スカウト評価)には使っていません。</p>
 <h3>立場(レギュラー/エース/主将)について</h3>
-<p>立場は、その時点の総合を同学年の分布と比べた相対評価で決まります。エースは同学年の上位層に入った選手の立場で、主将は、そのエース圏の選手が最終学年(小6・中3・高3・大4・社会人3年目)を迎えたときに就く立場です。能力が変わらなくても学年が切り替わればエースと主将が入れ替わるのは、この仕組みのためです。</p>
+<p>立場は、その時点の総合を同学年の分布と比べた相対評価で決まります。エースは同学年の上位層に入った選手の立場で、主将は、そのエース圏の選手が最終学年(小6・中3・高3・大4)を迎えたときに就く立場で、社会人・JFLでは通算3年目以降のエース圏の選手がベテランとして主将を務めます。能力が変わらなくても学年が切り替わればエースと主将が入れ替わるのは、この仕組みのためです。</p>
 <p>基準は所属環境で変わります。強豪校・ユースや強豪大学では周りのレベルが高いぶん、エースやレギュラーの座は狭くなります。そのため進学のタイミングでは、同じ強さでも立場が下がって見えることがあります(実力が落ちたわけではありません)。また、主将を務めた実績は記録として残り、結果カードの称号「大学サッカーの主将」は、大学時代にエース/主将だった記録がある場合にだけ付きます。</p>
 <p>プロ編のシーズン出場は、リーグ38試合+カップ戦(最大6試合)の最大44試合制です。出場が増えた分、1試合あたりの得点・無失点の生成率は約2割下げ、通算成績が水増しされすぎないよう調整しています(得点王の条件も従来どおり届く水準です)。</p>
 <p class="src">出典の考え方: 日本サッカー協会・全国高等学校体育連盟の登録者数(高校サッカー部は全学年で約15万人規模→1学年約5.1万人)、Jリーグの新規プロ契約者数の例年水準、日本プロサッカー選手会(JPFA)の公表する平均引退年齢をもとにした概数です。ゲーム内の順位は、総合値の分布から推定した目安です。</p>
@@ -5486,7 +5751,7 @@ const SHEET_HTML = `
 <p>能力の上限は、以前は1能力99でした。実測(2026年12月10日)では、高校卒業時点で99に届く人生は全体の2.3%と少数派だった一方、大学・社会人まで進んだ層では5〜7割、プロ到達者ではほぼ全員が99を持っていて、上位の人生ほど上限に張り付いていました。そこで上限を120に引き上げました。</p>
 <p>変更は「上限だけを上げる」のではなく、全体の物差しを合わせる形で行いました。スロットの出目と1年の伸び幅はそのままに、能力バー・レーダーチャート・グレード帯(Sは109以上、Aは97以上など)を120基準にリスケールし、上限が上がった分だけ強くなる上位層に合わせて、進路判定(スカウト評価の環境への物差しと、プロ判定の基準値)を再調整しています。</p>
 <table>
-<tr><th>いずれかの能力が120に到達する人生</th><th>高校卒業時</th><th>最終(大学・社会人の終了時まで)</th></tr>
+<tr><th>いずれかの能力が120に到達する人生</th><th>高校卒業時</th><th>最終(大学・社会人・JFLの終了時まで)</th></tr>
 <tr><td>強豪・ユースルート</td><td>0.7%</td><td>4.4%</td></tr>
 <tr><td>公立ルート</td><td>0.1%</td><td>2.3%</td></tr>
 </table>
@@ -5499,7 +5764,7 @@ const SHEET_HTML = `
 <tr><td>強豪・ユースルート</td><td>0.155%</td><td>3.1%</td></tr>
 <tr><td>公立ルート</td><td>0.021%</td><td>0.59%</td></tr>
 </table>
-<p>強豪ルートで約650人に1人、公立ルートで約4,700人に1人、両ルート合わせると約1,140人に1人です。プロ到達(強豪 約0.41%)よりは少ないものの、桁違いに届かない数字ではありません。内訳は素質の高い人生に集中していて、強豪ルートの701超えの約4割は素質6の人生でした。逆に素質1の人生からは、600万人生の実測で1人も出ていません。また、701に届く時点は高校卒業時ではなく、大学・社会人まで進んだ先が大半で、社会人終了時までに届くケースが最も多くなっています。</p>
+<p>強豪ルートで約650人に1人、公立ルートで約4,700人に1人、両ルート合わせると約1,140人に1人です。プロ到達(強豪 約0.41%)よりは少ないものの、桁違いに届かない数字ではありません。内訳は素質の高い人生に集中していて、強豪ルートの701超えの約4割は素質6の人生でした。逆に素質1の人生からは、600万人生の実測で1人も出ていません。また、701に届く時点は高校卒業時ではなく、大学・社会人まで進んだ先が大半で、社会人・JFL終了時までに届くケースが最も多くなっています。</p>
 <p>「1能力でも100を切ると、残り全部120でも届かない」計算なので極端に稀に見えますが、実際の出目は1年ごとに6能力共通で決まるため、金や虹の年は全能力が一緒に伸びます。能力同士が連動して育つぶん、6能力そろって上限近くまで届く人生は、能力ごとに独立と仮定した見積もりよりもずっと多くなるのです。なお、この実測と同じシミュレーションでプロ到達率は強豪約0.41%・公立約0.19%、選手権出場率は約71%となり、従来の実測値と一致しています。</p>
 <h3>出身地と都道府県大会の難易度</h3>
 <p>人生を始めるときに47都道府県から出身地を選べます(未選択ならランダム)。大会の都道府県段階の名前は出身地の正式な呼び方になり(東京都大会・北海道大会・大阪府大会・神奈川県大会…)、結果カードと共有文にも「○○出身」と出ます。あわせて、都道府県段階の通過ラインにだけ、土地ごとの難易度差を小さく付けています。</p>
@@ -5512,7 +5777,7 @@ const SHEET_HTML = `
 </table>
 <p>大会結果はプロ判定にも大会実績として効くため、補正を入れた後は全体のバランスが動いていないかを再検証しました。実コードを複製したシミュレーションで、47都道府県を均等に割り当ててルート別に30万人生ずつ回した実測(2026年12月10日)では、選手権出場率は強豪ルート約71.0%・公立ルート約70.9%、プロ到達率は強豪ルート約0.42%・公立ルート約0.19%で、出身地を入れる前(約71%・約0.41%・約0.19%)と同水準でした。ティア別の選手権出場率は、激戦の土地で約66%、標準で約71%、比較的抜けやすい土地で約75.5%と、土地ごとの物語が出る程度の差に収まっています。プロ到達率はティア間で大きな差は出ておらず、「プロ狙いは一番易しい土地一択」にはならない設計です。激戦区を抜けた価値は、数値のボーナスではなく、激戦の土地で選手権出場・優勝したという記録そのもので返します。</p>
 <h3>所属名とプロのクラブ名</h3>
-<p>スロット画面の上の所属表示の横には「出身：○○」のチップが常時出ます(タイトルの「つづきから」にも進行中の出身地が出ます)。あわせて、所属する学校・クラブには人生ごとに架空の名前が付きます。地元の地名核(若葉・東雲・星川など、実在校と被りにくい語)から小学のクラブ・中学校・高校を派生させるので、地元では一貫した名前になります(例: FC若葉 → 若葉中学校 → 若葉高校)。ユースや強豪校・強豪大学へ進む場合は別の地名核の名前になり、地元を離れた感じが出ます。大学・社会人の所属にも名前が付き、結果カードと共有文には「所属」の経歴として、実際にたどった所属だけが並びます。マイチーム登録時のカードにも同じ経歴が残ります。</p>
+<p>スロット画面の上の所属表示の横には「出身：○○」のチップが常時出ます(タイトルの「つづきから」にも進行中の出身地が出ます)。あわせて、所属する学校・クラブには人生ごとに架空の名前が付きます。地元の地名核(若葉・東雲・星川など、実在校と被りにくい語)から小学のクラブ・中学校・高校を派生させるので、地元では一貫した名前になります(例: FC若葉 → 若葉中学校 → 若葉高校)。ユースや強豪校・強豪大学へ進む場合は別の地名核の名前になり、地元を離れた感じが出ます。大学・社会人の所属にも名前が付き、JFLへ昇格した場合はJFLクラブ名(企業チーム型とクラブ型の混在)も生成されます。結果カードと共有文には「所属」の経歴として、実際にたどった所属だけが並びます。マイチーム登録時のカードにも同じ経歴が残ります。</p>
 <p>プロ入りが決まると、その時点で架空のプロクラブが1つ生成されます(地名核 × 接尾の組み合わせ。例: FC星川、蒼浜アズール、白鷺ヴァンガード)。内定のカットイン、プロ編の見出し、結果カード、共有文に出ます。プロ編では成績次第で移籍も起こり、移籍先のクラブ名も同じ生成器で新しく作られます(詳しくは下の「移籍」の節)。</p>
 <p>名前はすべて表示専用で、確率・判定・スカウト評価には一切影響しません。名前は人生の途中のセーブデータにも保存され、再開しても変わりません。この機能より前の途中セーブについては、復元時にその人生ぶんの名前を生成して割り当てます(すでにプロ入り済みのセーブのクラブ名は、そのまま引き継がれます)。</p>
 <h3>Jリーグのカテゴリ・昇降格・JFL(補正半分版)</h3>
@@ -5521,15 +5786,21 @@ const SHEET_HTML = `
 <tr><th>入団経路</th><th>J1</th><th>J2</th><th>J3</th></tr>
 <tr><td>高校経由(評価で決定)</td><td>905以上(約15%)</td><td>856以上(約40%)</td><td>それ未満(約45%)</td></tr>
 <tr><td>大学経由(評価で決定)</td><td>923以上(約30%)</td><td>901以上(約40%)</td><td>それ未満(約30%)</td></tr>
-<tr><td>社会人経由(固定抽選)</td><td>なし</td><td>15%</td><td>85%</td></tr>
+<tr><td>JFL経由(固定抽選)</td><td>なし</td><td>15%</td><td>85%</td></tr>
 </table>
-<p>社会人経由だけ帯で割らないのは、到達者の評価が3経路で最も高いためです(平均937)。帯で割ると大半がJ1/J2に入って現実の経路と逆転するので、能力ではなく経路で決めています。大学経由の帯は幅が狭く、閾値を5動かすと配分が数ポイント動く感度の高さがあります。</p>
+<p>JFL経由だけ帯で割らないのは、到達者の評価が3経路で最も高いためです。帯で割ると大半がJ1/J2に入って現実の経路と逆転するので、能力ではなく経路で決めています。大学経由の帯は幅が狭く、閾値を5動かすと配分が数ポイント動く感度の高さがあります。</p>
 <p>クラブの昇降格で自分のリーグは毎年動きます。移動は隣接だけ(J1↔J2、J2↔J3)で、J1からJ3への直接降格のような遷移は起きません。結果カードと共有文には「J3→J2→J1」のようなリーグ経歴が残ります。個人の移籍については下の「移籍」の節を見てください。</p>
 <p>リーグ差は3か所だけに付けています。(1)出場機会: J1は特に1〜2年目の出場が少なく(出場率にだけ補正を掛け、その年の出来そのものは変えません)、J3は入団直後から出番が多めです。試算ではシーズン平均の出場はJ1約20.8試合・J3約24.8試合でした。(2)タイトル: 得点王とベストイレブンは所属リーグ名付きになり(J2得点王など)、日本代表はJ1所属シーズンだけに限ります(試算では代表率は全体で約18.9%→約5.7%に締まりました)。(3)契約更新: 引退判定にリーグ補正を掛けます。補正は半分版(J1 -1.5ポイント / J3 +2ポイント)で、フル補正(J1 -3 / J3 +4)では全体の平均現役が試算で約-0.32年とゲート(±0.3年)を割ったため採用しませんでした。半分版の試算では全体の平均現役は約-0.19年でゲート内、それでもリーグ別の平均現役はJ1約6.2年・J3約5.3年と差が残ります。</p>
-<p>プロ契約が終わった後は、最終シーズンのリーグに応じてJFLへ降下することがあります(J1 8% / J2 20% / J3 35%、期間は1〜3年)。JFLはプロ入り口ではなくプロの後の着地点で、プロ通算(試合・得点・現役年数)には含めず、「その後JFLで○年・最終引退○歳」と分けて表示します。試算ではプロ到達者の約25.3%がJFLを経験し、最終引退年齢を平均で約+0.5年押し上げました。なお、この機能より前のプロ途中セーブは、従来の区分(J1/J2)から入団リーグを復元して続きが遊べます。</p>
+<p>プロ契約が終わった後は、最終シーズンのリーグに応じてJFLへ降下することがあります(J1 8% / J2 20% / J3 35%、期間は1〜3年)。これはプロ入り前のJFL到達とは別の「プロの後の着地点」で、プロ通算(試合・得点・現役年数)には含めず、「プロ契約終了後はJFLで○年・最終引退○歳」と分けて表示します。試算ではプロ到達者の約25.3%がこのJFL降下を経験し、最終引退年齢を平均で約+0.5年押し上げました。なお、この機能より前のプロ途中セーブは、従来の区分(J1/J2)から入団リーグを復元して続きが遊べます。</p>
+<h3>社会人→JFLの2段階化と、引退までの長期人生</h3>
+<p><b>JFLはプロではありません。</b>プロ到達はJリーグ(J1/J2/J3)と海外だけです。JFLはアマチュアの頂点(4部相当・16チーム)で、到達自体が勲章として結果カード・共有文に「JFL到達」と明記されます。演出もプロ入りのプチュンとは分け、一段下の格にしています。</p>
+<p>大学卒業後に社会人へ進んだ選手は、地域リーグで最大3年、各年末にJFL昇格判定を受けます。昇格できれば翌年からJFLで最大2年、各年末にプロ判定を受けます。判定はどちらもスカウト評価のロジスティック判定で、中心は昇格875・プロ947(傾き7.2)です。実コード抽出・各ルート100万人生の測定では、JFL到達率は大学経由社会人の約8%、高校経由も合わせた全人生の約0.99%(約101人生に1回)で、全体のプロ到達率は現行比で強豪-0.024ポイント/公立+0.023ポイントと、従来の許容幅(±0.03ポイント)の内側に収まっています。JFL経由の入団年齢は24〜27歳(平均約25.6〜25.9歳)です。</p>
+<p>判定の窓が閉じても、そこで引退にはなりません。社会人3年で昇格できなければ地域リーグのまま、JFL2年でプロ判定を通らなければJFL在籍のまま、引退までプレーを続けられます。窓を過ぎた後は昇格・プロ判定は行われず、窓が閉じた年末から毎年の引退判定で現役を終えます(窓が開いている間は引退判定を行わないため、プロ到達率は変わりません)。引退確率は25歳3%から年齢とともに上がり(30歳30%・32歳52%・34歳80%)、35歳で必ず引退します。JFL在籍中は引退確率が0.7倍になり、JFL選手として長く続ける傾向があります。</p>
+<p>高校卒業後に直接社会人へ進んだ選手に<b>プロ判定はありません</b>。地域リーグでプレーを続け、JFL昇格の可能性を持ちながら(JFLに上がってもプロ判定は付きません)、25歳から毎年の引退判定で現役を終えます。引退確率とJFL在籍中の0.7倍、35歳上限は大学経由と同じです。測定では引退年齢は平均約29.7歳・中央値30歳、在籍は平均約11.7年です。該当するのは全人生の約6.1%で、その分だけ人生が長くなります。</p>
+<p>年齢による衰えもあります。能力は27歳(シーズン終了時)まで通常どおり伸び、28歳から成長量に係数が掛かって鈍り(28歳0.75倍→33歳以降0.05倍)、29歳からはスピードなどの身体系を中心に毎年少しずつ直接衰えます(スピード/反射が最も大きく、メンタルと判断力は衰えません。32歳から1.5倍、34歳から2倍)。GKはピークを2歳遅らせています。衰えがないと35歳まで続けた社会人選手がプロ級の総合に届いてしまうため、長期化とセットで入れています。測定では高校直接経路の最終総合は平均約480前後で、プロ入団時(平均約630〜680)より明確に下に収まります。大学経由でも、衰えは判定の窓(最大27歳)が閉じた後に効くため、昇格・プロ判定の校正には影響しません。プロ編には衰えを重ねず、従来の年齢カーブと引退判定で年齢を表現します。</p>
 <h3>移籍</h3>
-<p>プロ編では、そのシーズンの出来に応じてオフシーズンに移籍が起こることがあります。ステップアップ移籍は、金シーズン(そのシーズンの出来が上位帯)か、そのシーズンにタイトル(得点王・ベストイレブンなど)を獲得したときに、確率30%で隣接する上位リーグ(J3→J2、J2→J1)の新しいクラブへ移るものです(J1所属時は対象外)。ステップダウン移籍は、低調なシーズン(出来が下位帯)の後に、確率50%で隣接する下位リーグ(J1→J2、J2→J3)の新しいクラブへ、出場機会を求めて移るものです(J3所属時は対象外で、JFLへの降下は従来どおりプロ契約終了後のみです)。</p>
-<p>移籍はキャリア通算2回までで、移籍した後2シーズンは再移籍しません(クールダウン)。引退が決まった最終シーズンのオフと、JFL期間中には発生しません。移籍先のクラブ名は入団時と同じ生成器(地名核 × 接尾、336通り)で新しく作られ、元のクラブと同名になった場合は引き直します。</p>
+<p>プロ編では、そのシーズンの出来に応じてオフシーズンに移籍が起こることがあります。ステップアップ移籍は、金シーズン(そのシーズンの出来が上位帯)か、そのシーズンにタイトル(得点王・ベストイレブンなど)を獲得したときに、確率30%で隣接する上位リーグ(J3→J2、J2→J1)の新しいクラブへ移るものです(J1所属時は対象外)。ステップダウン移籍は、低調なシーズン(出来が下位帯)の後に、確率50%で隣接する下位リーグ(J1→J2、J2→J3)の新しいクラブへ、出場機会を求めて移るものです(J3所属時は対象外で、プロ契約終了後のJFL降下は従来どおり契約終了後のみです)。</p>
+<p>移籍はキャリア通算2回までで、移籍した後2シーズンは再移籍しません(クールダウン)。引退が決まった最終シーズンのオフと、プロ契約終了後のJFL期間中には発生しません。移籍先のクラブ名は入団時と同じ生成器(地名核 × 接尾、336通り)で新しく作られ、元のクラブと同名になった場合は引き直します。</p>
 <p>昇降格との競合ルールとして、同じオフシーズンのリーグ移動は移籍と昇降格を合わせて±1リーグまでとし、移籍が成立したオフはそのシーズンの旧クラブの昇格/降格は無効化されます(移籍優先)。移籍しなかったオフは従来どおりクラブの昇降格が起きます。移籍はプロ入りが決まった後の出来事としてだけ追加され、プロ判定・スカウト評価・入団リーグの割り振りには一切触れていません。引退判定のリーグ補正や出場率補正、タイトル、日本代表(J1所属シーズン限定)といった既存の仕様は、移籍後のリーグでそのまま評価されます。</p>
 <p>この設定(アップ30% / ダウン50%)は、実装前に現行の実コードでプロ到達者10,506人を同一条件で比べるペアード実測をして決めました(2026年12月10日)。平均現役年数のドリフトは全条件で +0.04〜+0.06年と小さく、ステップアップ30%のとき J1シーズンの経験率は 24.8%→31.1%、日本代表率は 4.5%→6.1% で、現行水準(約5〜6%)をほぼ保ちます。移籍を経験する選手はプロ全体のおおむね2〜3割です。ステップダウンは数値的にはほぼ効きません(低調なシーズンは引退判定でキャリアが終わることが多く、移籍の機会は最大でも約0.10回/キャリアしか生まれないため)ので、バランス調整ではなく「出場機会を求めて移る」という物語上の救済として置いています。不正な遷移(J3→J1の2段ジャンプなど)は全条件で0件でした。</p>
 <h3>海外移籍と限界突破</h3>
@@ -5539,7 +5810,7 @@ const SHEET_HTML = `
 <p>帰国は2通りあります。低調なシーズン(出来0.35未満)の後、確率50%で即帰国し、J2の新しいクラブに所属します。それ以外は海外3シーズン(契約満了)で、J1の新しいクラブへ帰国します。帰国先のクラブ名は入団時と同じ生成器で新しく作られ(元のクラブと同名なら引き直し)、帰国は国内移籍の通算2回制限・クールダウンの対象には数えません。</p>
 <p>限界突破は、海外でしか起きない「quality(入団時の総合から決まる、その選手の出来の天井)の突破」です。海外シーズンで、そのシーズンの大一番に勝利し、かつ出場を確保できた(そのシーズンの出場がフィールダー20試合以上/GK15試合以上)場合に、確率50%で発動抽選を行います。キャリア通算1回までで、発動すると翌シーズンから quality が入団時+0.08(総合換算で約+14.4点相当)になり、帰国後も永続します。能力値そのものと上限120は一切変わりません。発動したシーズンの記録と結果カードには「限界突破」のマーカーが残ります。</p>
 <p>この設定(オファー60%/突破50%/+0.08)は、実装前に現行の実コードを抽出したシミュレーションで、455万人生・プロ到達13,200人を同一シードで比べるペアード実測をして決めました(2026年12月10日)。<b>実測はオファーを常時受諾する前提(上限ケース)で測っています。</b>その結果、海外経験率はプロ到達者の約8.3%(フィールダー)、限界突破率はプロ到達者の約5.0%(全人生では約0.015%)でした。全体の平均現役年数のドリフトは最大でも+0.03年程度で、設計ゲート(±0.3年)の内側に十分収まります。全体で一番動いたのは日本代表率で、約+0.6ポイント程度でした。なお海外コホートは、選抜条件(J1で金シーズン/タイトル)自体が超エリートの集まりで、平均現役は約11年・代表率は約58%ありますが、これは補正の効果ではなく選抜効果です。帰国者のうちJ2への早期帰国は約2〜3%にとどまります(このコホートでは低調シーズン自体が稀なため)。大一番のオフセット帯そのものを広げる「天井拡張」案も試算しましたが、効きが強すぎて制御しにくいため採用していません。</p>
-<p>学生から直接海外へ行くルートもあります。対象は高校経由だけです。高校卒業時のプロ判定に合格し、かつスカウト評価 S が948以上(高校プロ到達者の上位2.00%)だった場合、J1クラブへの内定の代わりに海外クラブへ直接内定し、プロ1年目から海外所属で始まります。これは、現行の高校J1入団帯(S905以上、高校プロの14.87%)の最上位スライスを海外内定に割り直す再配分で、プロ判定そのものには触れていないため、プロ到達率は変わりません。大学経由・社会人経由にはこの直接帯はありません。海外での数値補正・帰国ルール・限界突破は上記の海外移籍と同じ仕様が1年目から適用され、海外滞在はキャリア通算1回までなので、直接組に後の海外オファーは来ません。</p>
+<p>学生から直接海外へ行くルートもあります。対象は高校経由だけです。高校卒業時のプロ判定に合格し、かつスカウト評価 S が948以上(高校プロ到達者の上位2.00%)だった場合、J1クラブへの内定の代わりに海外クラブへ直接内定し、プロ1年目から海外所属で始まります。これは、現行の高校J1入団帯(S905以上、高校プロの14.87%)の最上位スライスを海外内定に割り直す再配分で、プロ判定そのものには触れていないため、プロ到達率は変わりません。大学経由・JFL経由にはこの直接帯はありません。海外での数値補正・帰国ルール・限界突破は上記の海外移籍と同じ仕様が1年目から適用され、海外滞在はキャリア通算1回までなので、直接組に後の海外オファーは来ません。</p>
 <p>直接ルートの前提実測(2026年12月10日、455万人生・プロ到達13,200人の同一シード・ペアード実測)では、直接組は高校プロの2.00%・全プロの0.97%・全人生の0.0028%(約36,000人生に1回)でした。直接コホートの平均現役は約7.0年、日本代表率は約18%で、J1で金シーズンを取ってから海外へ行くオファー組(平均現役約11年・代表率約58%)より明確に控えめです。これは、海外1〜3年目は代表条件(4年目以降)の対象外で、若年は出来が伸びにくく、帰国も早いためです。帰国者のうちJ2への早期帰国は14〜17%と、オファー組の約2〜3%よりずっと多く、「欧州挑戦から出戻り」という物語はむしろ直接組の方が濃くなります。直接組の山は海外1年目(出場係数0.55の下積み)ではなく、帰国後のJ1側にあります。</p>
 <p>最上位スライスは公立経由に偏ります(上位1%は公立64/64人、2%帯でも強豪は128人中28人)。これはスカウト評価に強豪環境への-58の物差し補正があるためで、「強豪校のスターが直接海外」ではなく「公立の逸材が海の向こうのスカウトの目に留まる」という絵になります。全体への影響は小さく、平均現役のドリフトは+0.007年、日本代表率は+0.03ポイント、高校J1入団シェアは14.87%から12.87%へ下がります(削れた分がそのまま直接組です)。</p>
 <h3>プロ編の大一番</h3>
@@ -5555,7 +5826,7 @@ const SHEET_HTML = `
 <p>数値効果はメンタルにだけ、出来事の瞬間に±1〜3が付きます。応援や支えのプラスと、失恋や「練習に身が入らない」のマイナスが打ち消し合う対称設計で、期待値はほぼゼロです。人生を通しての累積は±6で頭打ちにし、効果は必ずその年のコメントと履歴に「(メンタル+N)」と出します(見えない補正はしません)。他の5能力や、大会・覚醒・RUSHの確率には触れていません。</p>
 <p>出会いの頻度は出身地でも変わります。2020年国勢調査の都道府県人口をもとに、人口の多い土地(おおむね370万人以上)は出会いの頻度を上げ、人口の少ない土地(おおむね110万人以下)は出会い自体は減る代わりに幼馴染が残りやすく(再登場と発展の確率が上がる)しました。実測(各6万人生)では、東京都出身は1人生あたりの出会いが約0.92回・幼馴染が彼女以上に発展した人生は約7.6%だったのに対し、鳥取県出身は出会い約0.70回・幼馴染との発展は約12.5%と、「都会は出会いが多いが入れ替わりも多い/田舎は出会いが少ないが一途」という対比になっています。</p>
 <p>大人になってからの出会いには、場面ごとの職業・所属が付きます。大学では学部やサークル(アナウンサー志望もいます)、社会人の職場では同僚・他部署・取引先といった所属、合コンでは看護師・保育士・教師・公務員・CA・美容師など幅広い職業、プロ入り後の出会いではアナウンサー・スポーツキャスター・リポーターを重めに、トレーナー・栄養士・スポーツ記者・通訳・チームスタッフなどサッカーに近い職業が中心です。職業は出会い文のほか、交際後の応援・栄養管理・取材といった年の出来事の文面、別れた相手の記録、結婚の行と結果カード・共有文の「(職業)の○○と結婚」という表記に使われます。大学で出会ったアナウンサー志望の同級生が、プロ入り後にアナウンサーとして取材で再会することもあります。職業は表示専用で、メンタル効果の大きさや各種の確率には一切影響しません(職業による当たり外れはありません)。</p>
-<p>数値効果を入れたことで全体のバランスが動いていないか、実コードを複製したシミュレーションで、ルート別に効果あり・なし各80万人生を実測しました(2026年12月10日)。プロ到達率は強豪ルート約0.41%→約0.42%、公立ルート約0.19%→約0.19%、選手権出場率は約70.9%→約71.1%で、いずれも入れる前と同水準でした。人間関係イベントは1人生に平均約2.4回起き、彼女ができた人生は約18%、結婚まで行った人生は約3.5%でした。メンタルへの累積効果の平均は約+0.4(上限±6)で、判定の裾を動かすほどの偏りにはなっていません。</p>
+<p>数値効果を入れたことで全体のバランスが動いていないか、実コードを複製したシミュレーションで、ルート別に効果あり・なし各80万人生を実測しました(2026年12月10日)。プロ到達率は強豪ルート約0.41%→約0.42%、公立ルート約0.19%→約0.19%、選手権出場率は約70.9%→約71.1%で、いずれも入れる前と同水準でした。人間関係イベントは1人生に平均約2.4回起き、彼女ができた人生は約18%、結婚まで行った人生は約3.5%でした(高校→社会人の長期編では結婚まで進む人生が増えるため、現在の全体の結婚率はこの実測より上がる見込みです)。メンタルへの累積効果の平均は約+0.4(上限±6)で、判定の裾を動かすほどの偏りにはなっていません。</p>
 <h3>ライバル</h3>
 <p>人生の始まりに、ライバルの割り振りが決まります。同格のライバル 50% / 圧倒的に強い「壁」 22.5% / ライバルなし 27.5% で、活動するのは学校時代だけです。ライバルとの関わりは結果カードのメタ行と共有文にも残ります。</p>
 <p>同格のライバルとは、年に一度の人間関係イベントが起きなかった年に限り、30%ほどの確率で直接対決が起こります。勝てば自信でメンタルが上がり、負ければメンタルは下がりますが、対決から学んで技術が伸びます。技術の伸びは「その年の他の能力の成長を、ライバル関連の能力へ振り替える」分と、小さな純増(+1〜2)の組み合わせです。得意能力と★能力には付かず、純増は同格分で生涯+2まで、ライバルの技術効果は通算+4までが上限です。</p>
@@ -5564,7 +5835,7 @@ const SHEET_HTML = `
 <p>バランス検証: 実装に先立ち、実コードを複製したシミュレーションにライバル仕様を仮載せして、ルート別に80万人生をプールして実測しました(2026年12月10日)。プロ到達率の変化は強豪ルート+0.015ポイント・公立ルート+0.004ポイント、選手権出場率は約+0.16ポイントで、いずれも設計ゲート(プロ率±0.03ポイント/出場率±1ポイント)の内側でした。ライバルの有無・種類によるプロ到達率の開き(プールしたペア差)も、強豪0.025ポイント・公立0.038ポイントと、公平性ゲート(強豪0.06/公立0.04ポイント)の内側です。実装後も実コードから抽出して再検証しました。ルート別に240万人生をプールした実測で、プロ到達率の変化は強豪ルート+0.028ポイント・公立ルート+0.006ポイント、選手権出場率は+0.05/+0.11ポイント、コホート間の開きは強豪0.030ポイント・公立0.017ポイントで、いずれも同じゲートの内側でした。</p>
 <h3>順位の物差しの統一について</h3>
 <p>以前は、順位を出す場面ごとに物差しがずれていました。結果カードの最終順位だけ専用の別の分布で計算され、大会・スカウト提示・進路判定は「学年が進んだ後」の分布(高校3年の判定に至っては、学年名のない分布)で評価され、大学・社会人は全学年共通の分布でした。同じ総合でも場面によって順位が跳ぶのはそのためです。</p>
-<p>現在は、プレイ中の順位・立場、大会、スカウト提示、進路判定、結果カードの最終順位まですべてを「そのステージ・その学年の分布」という1つの物差しで評価します。大会と進路は「終えた学年」の物差しで評価し、最終順位は最終ステージ・最終学年の物差しで出すので、プレイ中の最後の表示と結果カードの順位は必ず一致します。大学・社会人にも学年別の分布を用意しました(最終学年の物差しは従来の固定値と同じです)。なお、自己ベストの順位は旧い物差しで記録されたものとは比べられないため、統一前の記録はリセットされます(人生の回数はそのまま引き継がれます)。</p>
+<p>現在は、プレイ中の順位・立場、大会、スカウト提示、進路判定、結果カードの最終順位まですべてを「そのステージ・その学年の分布」という1つの物差しで評価します。大会と進路は「終えた学年」の物差しで評価し、最終順位は最終ステージ・最終学年の物差しで出すので、プレイ中の最後の表示と結果カードの順位は必ず一致します。大学には学年別、社会人・JFLには通算年数別の分布を用意しました(大学最終学年と社会人3年目の物差しは従来の固定値と同じです。社会人の分布は長期編に合わせて17年目まで拡張し、平均は20代後半でピークアウトする形にしています。ただし昇格・プロ判定のスカウト評価では、校正を保つため立場を社会人3年目の物差しで評価し続けます)。なお、自己ベストの順位は旧い物差しで記録されたものとは比べられないため、統一前の記録はリセットされます(人生の回数はそのまま引き継がれます)。</p>
 <p>統一に合わせて、スカウト提示の閾値と大会の通過ラインは、従来の実効レートに合うよう再調整しました。検証としてルート別に30万人生ずつシミュレーションした結果、プロ到達率は強豪ルート約0.40%・公立ルート約0.18%、選手権出場率は約71%、スカウト提示率(中学進学時 約13.7%)・選手権優勝率(強豪 約1.3%)も統一前と同水準でした。立場が正しい物差しで評価されるようになった分、大学・社会人へ進む人生の割合はわずかに増えています。</p>
 <h3>演出と音について</h3>
 <p>スピン中の予告は「チャンス→大チャンス→激アツ」と段階的に発展しますが、最終的に行き着く段階はその年の実際の結果(ティア帯)と必ず一致します。ハズレの年が激アツまで発展して外れる、といった見せ方はしていません。また、能力がSグレードの境界(109)まであと少しに迫った年は、最後のリールが一瞬だけSに触れて滑り落ちる「ニアミス」の見せ方をしますが、能力値そのものは変わりません。</p>
@@ -5576,7 +5847,7 @@ const SHEET_HTML = `
 <p>相殺コストとして、継承が効いた二代目は「父と比較される重圧」で、大会の全回戦の通過ラインが+0.02上がります(出身地の補正やライバルの壁の加算とは別の項です。隠し補正にはしていません)。</p>
 <p>この仕様は実装前に実コードを複製したペアードシミュレーションで実測しました(フィールダー各ルート40万人生×条件別、GK各10万人生、父世代の分布確認に各15万人生。2026年12月10日)。継承だけだと二代目コホート内のプロ到達率の変化は強豪+0.013ポイント・公立+0.018ポイントで設計ゲート(±0.03ポイント)の内側でしたが、選手権出場率は+2.54〜+2.78ポイントとゲート(±1ポイント)を超過しました。分解すると効果はほぼ「初期+4」が運んでいて、「★一致+成長タイプ継承」だけなら数値効果はほぼゼロ(プロ率-0.007ポイント/選手権+0.01ポイント)でした。そこで相殺の+0.02を付けると選手権出場率はベースライン比-0.32ポイントまで戻ってゲート内に入ります(+0.03は-1.73ポイントと過剰でした)。結婚率約3.5%を掛けた全人生ベースへの影響は、プロ率で+0.0005ポイント程度と無視できる水準です。</p>
 <h3>遊び方</h3>
-<p>名前と出身地、ポジションを決めて「はじめる」。あとは毎年「回す」を押すだけです(スペースキーでも回せます。大会や進路の「次へ」、プロ編の「結果を見る」もスペースキーで進めます。回転中に押すと演出をスキップします。進学先や大一番などの選択はスペースキーでは決まりません)。小学6年と中学3年の終わりには大会があり、成績が良ければユースや強豪校からスカウトが来ます。高校卒業後は、評価次第でプロ内定・大学・社会人へ進路が分かれます。</p>
+<p>名前と出身地、ポジションを決めて「はじめる」。あとは毎年「回す」を押すだけです(スペースキーでも回せます。大会や進路の「次へ」、プロ編の「結果を見る」もスペースキーで進めます。回転中に押すと演出をスキップします。進学先や大一番などの選択はスペースキーでは決まりません)。小学6年と中学3年の終わりには大会があり、成績が良ければユースや強豪校からスカウトが来ます。高校卒業後は、評価次第でプロ内定・大学・社会人へ進路が分かれます。大学から社会人へ進むと地域リーグからJFL昇格を目指す2段階の挑戦になり、プロに届かなくてもその所属のまま引退までプレーを続けられます。高校から直接社会人へ進むとプロ判定のない代わりに、引退まで長くプレーし切る人生になります。</p>
 <p>人生の途中でも、画面左上の「タイトル」ボタンから保存してタイトルに戻れます(タイトルの「つづきから」で、戻る前とまったく同じ場面から再開できます。破棄ではありません)。回転中・大会中・演出中は戻れません。</p>`;
 $("sheetBody").innerHTML = SHEET_HTML;
 document.querySelectorAll("[data-sheet]").forEach(b => b.addEventListener("click", () => { Sound.ensure(); Sound.click("select"); $("sheet").hidden = false;}));
