@@ -179,8 +179,8 @@
   /* ---------- スロット ---------- */
   .scr-slot{ padding:12px 16px 16px; }
   .hud-top{ display:flex; justify-content:space-between; align-items:flex-start; gap:10px; }
-  .year{ min-width:0; }
-  .year-main{ display:block; font-size:23px; font-weight:900; letter-spacing:.04em; line-height:1.15; white-space:nowrap; text-shadow:0 2px 10px rgba(0,0,0,.7); }
+  .year{ flex:1 1 auto; min-width:0; overflow:hidden; }
+  .year-main{ display:block; font-size:23px; font-weight:900; letter-spacing:.04em; line-height:1.15; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-shadow:0 2px 10px rgba(0,0,0,.7); }
   .year-team{ display:block; font-size:12.5px; color:var(--ink-dim); font-weight:700; margin-top:2px; }
   .year-sub{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:2px; }
   .year-sub .year-team{ display:inline; margin-top:0; }
@@ -200,15 +200,16 @@
   /* その年の背番号チップ: 立場チップと対で、同じ data-kind の色で塗る */
   .num-chip{ font-family:"Rajdhani","Noto Sans JP",sans-serif; font-size:14px; letter-spacing:.03em; padding:7px 10px; }
   /* 背番号チップを足した分、狭い画面ではHUD右側と学年表示を圧縮して1行に収める。
-     380px以下では音量スライダーを畳む(消音ボタンとタイトル画面の音量調整は残る) */
+     社会人○年目の見出しが長いため、430px以下では音量スライダーを畳む
+     (消音ボタンとタイトル画面の音量調整は残る)。年齢は見出し末尾ではなく
+     2行目の年齢チップに出すので、見出しが右側チップ群に潜り込まない */
   @media (max-width:430px){
     .hud .year-main{ font-size:21px; }
-    .hud-right .vol-mini{ width:40px; }
+    .hud-right .vol-mini{ display:none; }
     .hud-right .snd{ width:38px; height:38px; }
   }
   @media (max-width:380px){
     .hud .year-main{ font-size:20px; }
-    .hud-right .vol-mini{ display:none; }
     .hud-right .snd{ width:36px; height:36px; }
     .role{ font-size:12px; padding:7px 8px; }
     .num-chip{ font-size:13.5px; padding:6px 8px; }
@@ -227,6 +228,7 @@
   .snd.muted .snd-off{ display:block; }
   /* 学年レール: 終えた年の区切りはその年のティア色で塗る(色の履歴。paintHUD が履歴から導出して
      インラインで色を指定する)。現在年は金パルス、未来は灰色のまま */
+  .age-chip{ background:rgba(255,255,255,.09); border-color:rgba(255,255,255,.38); color:#eef2ff; }
   .league-chip{ border-color:rgba(160,180,230,.45); color:#c9d6f2; }
   .league-chip.jfl{ border-color:rgba(190,160,120,.75); color:#f0e2c4; background:rgba(80,62,28,.55); letter-spacing:.08em; }
   .rail{ display:flex; gap:5px; margin:10px 0 2px; }
@@ -971,7 +973,7 @@ const IMG_PRELOAD = Object.values(IMG).map(u => { const i = new Image(); i.src =
         <div class="hud-top">
           <div class="year">
             <span class="year-main" id="yearMain">小学1年</span>
-            <span class="year-sub"><span class="year-team" id="yearTeam">少年サッカークラブ</span><span class="pref-chip" id="prefChip" hidden></span><span class="pref-chip league-chip" id="leagueChip" hidden></span><span class="pref-chip gen-chip" id="genChip" hidden></span></span>
+            <span class="year-sub"><span class="year-team" id="yearTeam">少年サッカークラブ</span><span class="pref-chip age-chip" id="ageChip" hidden></span><span class="pref-chip" id="prefChip" hidden></span><span class="pref-chip league-chip" id="leagueChip" hidden></span><span class="pref-chip gen-chip" id="genChip" hidden></span></span>
           </div>
           <div class="hud-right">
             <span class="role num-chip" id="numChip" data-kind="rookie" title="背番号">29番</span>
@@ -3699,7 +3701,9 @@ rail.setAttribute("aria-label", past.length? "過去の年の色: " + past.join(
 /* freezeRR=true の間は順位・立場・背番号を書き換えない(確定表示の据え置き用) */
 function paintHUD(delta, freezeRR) {
 const yrs = yearsOfStage();
-$("yearMain").textContent = (yrs[L.yearIdx] || "") + (L.stage === "corp"? "（" + corpDisplayAgeOf() + "歳）": "");
+$("yearMain").textContent = yrs[L.yearIdx] || "";
+const ac = $("ageChip");
+if (ac) { if (L.stage === "corp") { ac.hidden = false; ac.textContent = corpDisplayAgeOf() + "歳"; } else ac.hidden = true; }
 $("yearTeam").textContent = teamName();
 const lc = $("leagueChip");
 if (lc) {
