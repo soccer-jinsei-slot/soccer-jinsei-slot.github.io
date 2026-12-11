@@ -5596,6 +5596,8 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
      ・このブロックはゲーム本体とは独立しています。本体のコードは変更していません。
      ・ゲームを更新したら、新しい書き出しHTMLの </body> 直前にこのブロックを貼り直してください。
      ・設定は下の CONFIG の2項目だけです（手順は同梱の README.md）。
+     ・ランキング欄はマイチームの変更（選手登録・入れ替え・フォーメーション変更・
+       リセット等）に自動追従し、登録・更新のクリック時点でも再計算します。
      ============================================================ -->
 <style>
 .slsr-panel{margin:14px auto 0;max-width:560px;background:rgba(10,24,16,.72);border:1px solid rgba(255,215,120,.45);border-radius:14px;padding:14px 16px;color:#eef5ee;font-size:14px;text-align:left}
@@ -5671,16 +5673,29 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
     var formation = FORMATIONS[raw.formation] ? raw.formation : "4-4-2";
     var counts = { GK: 1, DF: FORMATIONS[formation].DF, MF: FORMATIONS[formation].MF, FW: FORMATIONS[formation].FW };
     var sumScale = raw.ovScale === "sum";
-    var power = 0, starters = 0;
+    var power = 0, starters = 0, have = {}, missing = [];
     for (var i = 0; i < LINES.length; i++) {
       var line = LINES[i];
       var arr = Array.isArray(pool[line]) ? pool[line].filter(function (e) { return e && typeof e.ov === "number"; }) : [];
       arr.sort(function (a, b) { return b.ov - a.ov; });
+      have[line] = arr.length;
       var pick = arr.slice(0, counts[line]);
       for (var j = 0; j < pick.length; j++) power += sumScale ? pick[j].ov : Math.round(pick[j].ov * 6);
       starters += pick.length;
+      if (pick.length < counts[line]) missing.push(line + "があと" + (counts[line] - pick.length) + "人");
     }
-    if (starters < 11) return { ok: false, reason: "スタメンが " + starters + "/11 人です。あと " + (11 - starters) + " 人そろえると登録できます。", power: power, starters: starters, formation: formation };
+    if (starters < 11) {
+      var reason = "スタメンが " + starters + "/11 人です。" + missing.join("、") + "そろえると登録できます。";
+      var alt = [];
+      for (var f in FORMATIONS) {
+        if (f === formation) continue;
+        var n = Math.min(have.GK, 1) + Math.min(have.DF, FORMATIONS[f].DF) +
+                Math.min(have.MF, FORMATIONS[f].MF) + Math.min(have.FW, FORMATIONS[f].FW);
+        if (n >= 11) alt.push(f);
+      }
+      if (alt.length) reason += alt.join("・") + "なら11人そろいます（フォーメーションを切り替えると登録できます）。";
+      return { ok: false, reason: reason, power: power, starters: starters, formation: formation, missing: missing };
+    }
     return { ok: true, power: power, starters: starters, formation: formation };
   }
 
@@ -5726,21 +5741,53 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
     return panel;
   }
 
+  var lastTeamSig = null;
+  var refreshSeq = 0;
+
+  function teamNoteHtml(team) {
+    return team.ok
+      ? "現在のマイチーム：チーム力 <b>" + team.power + "</b>／" + esc(team.formation) + "（スタメン11人）"
+      : "現在のマイチーム：" + esc(team.reason);
+  }
+
+  /* 本体側の選手登録・入れ替え・フォーメーション変更・バックアップ読み込み・
+     チームリセット等に追従して最新のマイチームを再計算し、ランキング欄の表示を更新する。
+     パネルの骨組み（表示名入力欄など）は作り直さないので、入力中の表示名は消えない。
+     refreshMode: "always" = 順位も取り直す /
+                  "ifChanged" = チームが変わったときだけ順位も取り直す /
+                  "never" = 表示の更新のみ */
+  function updateTeam(refreshMode) {
+    var team = computeTeam();
+    var sig = [team.ok ? 1 : 0, team.starters || 0, team.power || 0, team.formation || "", team.reason || ""].join("|");
+    var changed = sig !== lastTeamSig;
+    lastTeamSig = sig;
+    var note = document.getElementById("slsrTeamNote");
+    if (note) {
+      var html = teamNoteHtml(team);
+      if (note.innerHTML !== html) note.innerHTML = html;
+    }
+    if (configured() && (refreshMode === "always" || (refreshMode === "ifChanged" && changed))) {
+      refresh(team.ok ? team.power : null);
+    }
+    return team;
+  }
+
   function render() {
     var body = document.getElementById("slsrBody");
     if (!body) return;
-    var id = loadIdentity();
-    var team = computeTeam();
+    /* 骨組み構築済みなら作り直さず、最新チームへの追従だけ行う */
+    if (document.getElementById("slsrTeamNote")) { updateTeam("ifChanged"); return; }
 
     if (!configured()) {
       body.innerHTML =
         "<p>ランキング機能は <b>未設定</b> です（サーバー情報が未入力のため停止中）。</p>" +
         "<p class='slsr-note'>ゲーム本体は通常どおり遊べます。設定方法は配布パッケージの README.md を参照してください。</p>" +
-        "<p class='slsr-note'>現在のマイチーム：チーム力 <b>" + (team.starters ? team.power : 0) + "</b>（スタメン " + (team.starters || 0) + "/11人）</p>";
+        "<p class='slsr-note' id='slsrTeamNote'></p>";
+      updateTeam("never");
       return;
     }
 
-    var myPower = team.ok ? team.power : null;
+    var id = loadIdentity();
     body.innerHTML =
       "<p class='slsr-big' id='slsrSummary'>読み込み中…</p>" +
       "<div id='slsrTop'></div>" +
@@ -5750,22 +5797,21 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
         "<button type='button' class='slsr-btn sub' id='slsrReload'>ランキング更新</button>" +
       "</div>" +
       "<p id='slsrMsg'></p>" +
-      "<p class='slsr-note'>登録は任意です。登録すると表示名・チーム力・フォーメーションが全国ランキングに公開されます。再登録すると自分の登録が更新されます（重複しません）。" +
-      (team.ok
-        ? "現在のマイチーム：チーム力 <b>" + team.power + "</b>／" + esc(team.formation) + "（スタメン11人）"
-        : "現在のマイチーム：" + esc(team.reason)) +
-      "</p>";
+      "<p class='slsr-note'>登録は任意です。登録すると表示名・チーム力・フォーメーションが全国ランキングに公開されます。再登録すると自分の登録が更新されます（重複しません）。</p>" +
+      "<p class='slsr-note' id='slsrTeamNote'></p>";
 
-    document.getElementById("slsrReload").addEventListener("click", function () { refresh(myPower); });
-    document.getElementById("slsrRegister").addEventListener("click", function () { onRegister(team); });
-    refresh(myPower);
+    document.getElementById("slsrReload").addEventListener("click", function () { updateTeam("always"); });
+    document.getElementById("slsrRegister").addEventListener("click", function () { onRegister(); });
+    updateTeam("always");
   }
 
   function refresh(myPower) {
     var summary = document.getElementById("slsrSummary");
     var top = document.getElementById("slsrTop");
     if (!summary) return;
+    var seq = ++refreshSeq;
     rpc("get_ranking", { p_power: myPower }).then(function (data) {
+      if (seq !== refreshSeq) return; /* 後から始めた取得の結果を優先する */
       data = data || {};
       var total = typeof data.total === "number" ? data.total : 0;
       var html = "登録チーム総数：<b>" + total + "</b> チーム";
@@ -5784,11 +5830,14 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
       }
       top.innerHTML = t + "</table>";
     }).catch(function (err) {
+      if (seq !== refreshSeq) return;
       summary.innerHTML = "<span class='slsr-err'>ランキングを取得できませんでした：" + esc(err.message) + "</span>";
     });
   }
 
-  function onRegister(team) {
+  function onRegister() {
+    /* クリック時点の最新チームで判定・登録する（読み込み時点の古い人数・チーム力を使わない） */
+    var team = updateTeam("never");
     var msg = document.getElementById("slsrMsg");
     var btn = document.getElementById("slsrRegister");
     var nameEl = document.getElementById("slsrName");
@@ -5813,14 +5862,44 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
       id.registered_power = team.power;
       saveIdentity(id);
       msg.innerHTML = "登録しました！ <b>" + (data.total != null ? data.total : "?") + "チーム中 " + (data.rank != null ? data.rank : "?") + " 位</b> です。";
-      refresh(team.power);
+      updateTeam("always");
     }).catch(function (err) {
       msg.innerHTML = "<span class='slsr-err'>登録に失敗しました：" + esc(err.message) + "</span>";
     }).then(function () { btn.disabled = false; });
   }
 
+  var updateTimer = null;
+  function scheduleUpdate() {
+    if (updateTimer) clearTimeout(updateTimer);
+    updateTimer = setTimeout(function () { updateTeam("ifChanged"); }, 250);
+  }
+  /* 本体側のマイチーム表示（#teamBox）の変更と、タイトル画面への復帰を監視する。
+     監視に失敗しても、登録・更新ボタンのクリック時再計算で正しく動く。 */
+  function watchTeamChanges() {
+    try {
+      if (window.MutationObserver) {
+        var teamBox = document.getElementById("teamBox");
+        if (teamBox) new MutationObserver(scheduleUpdate).observe(teamBox,
+          { childList: true, subtree: true, characterData: true, attributes: true });
+        var scr = document.getElementById("scrTitle");
+        if (scr) new MutationObserver(function () {
+          if (scr.classList && scr.classList.contains("is-on")) scheduleUpdate();
+        }).observe(scr, { attributes: true, attributeFilter: ["class"] });
+      }
+    } catch (e) { /* 監視の失敗でゲーム本体を止めない */ }
+    try {
+      window.addEventListener("focus", scheduleUpdate);
+      window.addEventListener("storage", function (e) {
+        if (!e || e.key === TEAM_KEY || e.key === null) scheduleUpdate();
+      });
+      document.addEventListener("visibilitychange", function () {
+        if (!document.hidden) scheduleUpdate();
+      });
+    } catch (e) { /* 同上 */ }
+  }
+
   function init() {
-    try { buildPanel(); render(); } catch (e) { /* モジュールの失敗でゲーム本体を止めない */ }
+    try { buildPanel(); render(); watchTeamChanges(); } catch (e) { /* モジュールの失敗でゲーム本体を止めない */ }
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
