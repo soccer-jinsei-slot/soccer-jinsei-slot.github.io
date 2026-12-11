@@ -151,11 +151,10 @@
     border-radius:9px; padding:5px 4px 4px; color:var(--ink);
     background:rgba(2,10,6,.62); border:1.5px solid rgba(255,255,255,.28);
     display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; position:relative; }
-  .mp-btn .mp-top{ font-family:"Rajdhani",sans-serif; font-size:14px; font-weight:700; line-height:1; letter-spacing:.04em; }
-  .mp-btn .mp-top b{ color:var(--gold-hi); font-size:15px; }
+  .mp-btn .mp-top{ font-family:"Rajdhani",sans-serif; font-size:15px; font-weight:700; line-height:1; letter-spacing:.06em; color:var(--gold-hi); }
   .mp-btn .mp-name{ font-size:10.5px; font-weight:700; line-height:1.15; white-space:nowrap; }
   .mp-btn.on{ background:linear-gradient(180deg,var(--gold-hi),var(--gold)); color:#1c1502; border:3px solid #fff3a8; box-shadow:0 0 0 2px rgba(245,197,66,.6), 0 4px 14px rgba(245,197,66,.4); padding:3px 2px 2px; }
-  .mp-btn.on .mp-top b{ color:#1c1502; }
+  .mp-btn.on .mp-top{ color:#1c1502; }
   .mp-btn.on::after{ content:"●"; position:absolute; top:2px; right:5px; font-size:8px; color:#8c0c11; }
   .pos-summary{ margin:7px 0 0; font-size:12.5px; font-weight:700; line-height:1.5; color:#ffe9b0; background:rgba(0,0,0,.35); border:1px solid rgba(245,197,66,.25); border-radius:9px; padding:7px 10px; }
   .form-chips button{ font-size:13px; padding:8px 11px; }
@@ -172,7 +171,8 @@
   /* ---------- スロット ---------- */
   .scr-slot{ padding:12px 16px 16px; }
   .hud-top{ display:flex; justify-content:space-between; align-items:flex-start; gap:10px; }
-  .year-main{ display:block; font-size:23px; font-weight:900; letter-spacing:.04em; line-height:1.15; text-shadow:0 2px 10px rgba(0,0,0,.7); }
+  .year{ min-width:0; }
+  .year-main{ display:block; font-size:23px; font-weight:900; letter-spacing:.04em; line-height:1.15; white-space:nowrap; text-shadow:0 2px 10px rgba(0,0,0,.7); }
   .year-team{ display:block; font-size:12.5px; color:var(--ink-dim); font-weight:700; margin-top:2px; }
   .year-sub{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:2px; }
   .year-sub .year-team{ display:inline; margin-top:0; }
@@ -180,15 +180,38 @@
     font-size:11px; font-weight:900; letter-spacing:.06em; padding:3px 9px; border-radius:999px; white-space:nowrap;
     background:rgba(245,197,66,.13); border:1px solid rgba(245,197,66,.45); color:var(--gold-hi);
   }
-  .hud-right{ display:flex; align-items:center; gap:8px; }
+  .hud-right{ display:flex; align-items:center; gap:6px; flex:none; }
   .role{
-    font-size:12.5px; font-weight:900; letter-spacing:.08em; padding:8px 12px; border-radius:999px;
+    font-size:12.5px; font-weight:900; letter-spacing:.08em; padding:8px 10px; border-radius:999px;
     background:rgba(10,17,40,.9); border:1px solid var(--line); color:var(--ink-dim); white-space:nowrap;
   }
   .role[data-kind="bench"]{ color:#bcd2ff; }
   .role[data-kind="reg"]{ color:#7ee2b8; border-color:rgba(126,226,184,.5); }
   .role[data-kind="star"]{ color:#1c1502; background:linear-gradient(180deg,var(--gold-hi),var(--gold)); border-color:var(--gold); }
   .role[data-kind="captain"]{ color:#fff; background:linear-gradient(180deg,#ff5a3c,var(--red)); border-color:#ff8a70; }
+  /* その年の背番号チップ: 立場チップと対で、同じ data-kind の色で塗る */
+  .num-chip{ font-family:"Rajdhani","Noto Sans JP",sans-serif; font-size:14px; letter-spacing:.03em; padding:7px 10px; }
+  /* 背番号チップを足した分、狭い画面ではHUD右側と学年表示を圧縮して1行に収める。
+     380px以下では音量スライダーを畳む(消音ボタンとタイトル画面の音量調整は残る) */
+  @media (max-width:430px){
+    .hud .year-main{ font-size:21px; }
+    .hud-right .vol-mini{ width:40px; }
+    .hud-right .snd{ width:38px; height:38px; }
+  }
+  @media (max-width:380px){
+    .hud .year-main{ font-size:20px; }
+    .hud-right .vol-mini{ display:none; }
+    .hud-right .snd{ width:36px; height:36px; }
+    .role{ font-size:12px; padding:7px 8px; }
+    .num-chip{ font-size:13.5px; padding:6px 8px; }
+  }
+  @media (max-width:340px){
+    .hud .year-main{ font-size:18px; }
+    .hud-right{ gap:5px; }
+    .hud-right .snd{ width:34px; height:34px; }
+    .role{ font-size:11.5px; padding:6px 7px; }
+    .num-chip{ padding:5px 7px; }
+  }
   .snd{ appearance:none; cursor:pointer; width:40px; height:40px; border-radius:50%; display:grid; place-items:center;
     background:rgba(10,17,40,.9); border:1px solid var(--line); color:var(--ink-dim); }
   .snd .snd-off{ display:none; }
@@ -926,6 +949,7 @@
             <span class="year-sub"><span class="year-team" id="yearTeam">少年サッカークラブ</span><span class="pref-chip" id="prefChip" hidden></span><span class="pref-chip gen-chip" id="genChip" hidden></span></span>
           </div>
           <div class="hud-right">
+            <span class="role num-chip" id="numChip" data-kind="rookie" title="背番号">29番</span>
             <span class="role" id="roleChip" data-kind="rookie">見習い</span>
             <button class="snd" id="sndBtn" type="button" aria-label="音を切り替える"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path class="snd-on" d="M16 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="snd-off" d="M16.5 9.5l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
             <input class="vol-slider vol-mini" id="volSlot" type="range" min="0" max="100" step="1" value="100" aria-label="音量" />
@@ -3430,17 +3454,20 @@ r.bar.style.width = clamp(v, 0, 120) / 1.2 + "%";
 r.bar.style.background = `linear-gradient(90deg, ${g[2]}88, ${g[2]})`;
 });
 }
-/* 順位・立場の表示値を、現在の総合と学年の物差しから切り取る(表示専用)。
-   確定表示はこのスナップショット経由で1回だけ行い、表示タイミングの統一に使う */
+/* 順位・立場・背番号の表示値を、現在の総合と学年の物差しから切り取る(表示専用)。
+   確定表示はこのスナップショット経由で1回だけ行い、表示タイミングの統一に使う。
+   背番号も立場から決まる値なので、同じスナップショットに入れて立場チップと完全に同期させる
+   (スピン中やカウントアップ前に新しい番号を出すと、その年の立場のネタバレになる) */
 function rankRoleSnap() {
 const [rt, rk] = ROLE_TXT[roleOf()];
 const r = rankOf(total(), L.stage, L.yearIdx);
-return { chip: rk === "captain"? "主将": rt, kind: rk,
+return { chip: rk === "captain"? "主将": rt, kind: rk, num: uniformNumber(L.stage, L.yearIdx),
 rank: L.stage === "school" && L.yearIdx < 9? `同学年 51,000人中（推定）<b>${fmt(r.rank)}位</b>`: `同学年 51,000人中<b>${fmt(r.rank)}位</b>`};
 }
 function paintRankRole(snap) {
 const s = snap || rankRoleSnap();
 const chip = $("roleChip"); chip.textContent = s.chip; chip.dataset.kind = s.kind;
+const nchip = $("numChip"); if (nchip) { nchip.textContent = s.num + "番"; nchip.dataset.kind = s.kind;}
 $("totalRank").innerHTML = s.rank;
 }
 /* 学年レールの色付け(色の履歴・表示専用): 終えた年の区切りを、その年のスロットの
@@ -3475,7 +3502,7 @@ rail.appendChild(d);
 });
 rail.setAttribute("aria-label", past.length? "過去の年の色: " + past.join("、"): "過去の年の色はまだありません");
 }
-/* freezeRR=true の間は順位・立場を書き換えない(確定表示の据え置き用) */
+/* freezeRR=true の間は順位・立場・背番号を書き換えない(確定表示の据え置き用) */
 function paintHUD(delta, freezeRR) {
 const yrs = yearsOfStage();
 $("yearMain").textContent = yrs[L.yearIdx];
@@ -3781,7 +3808,7 @@ const spinBtn = $("spinBtn");
 spinBtn.disabled = true; spinBtn.classList.add("spinning");
 /* 前の年のカテゴリ色(cm-*)も外し、通常年のコメントが前の色を引き継がないようにする */
 $("yearComment").className = "year-comment"; $("yearComment").textContent = "";
-/* 順位・立場はスピン開始では切り替えない。前の学年の確定表示(いま画面に出ている総合と
+/* 順位・立場・背番号はスピン開始では切り替えない。前の学年の確定表示(いま画面に出ている総合と
    対応する値)を回転中ずっと凍結し、更新はリール停止後、総合のカウントアップ完了時の
    1回だけ(下の rrSnap)にする。以前はここで翌学年の物差しに切り替えていたため、
    その年の伸びを加える前の総合で再計算され、回転の間だけ順位が大きく下がり
@@ -3911,7 +3938,7 @@ L.abildisp = null; paintReels(true);
 if (o.tier >= 6 && !U.skip) await puchun(720);
 Sound.stopCrowd();
 const after = total();
-/* 順位・立場は総合のカウントアップ完了に合わせて1回だけ更新する(表示中の総合と常に対応させる)。
+/* 順位・立場・背番号は総合のカウントアップ完了に合わせて1回だけ更新する(表示中の総合と常に対応させる)。
    値は「いま終えた学年」の物差しでここで確定させ、学年が進んでから再計算しない */
 paintHUD(after - before, true);
 const rrSnap = rankRoleSnap(), rrLife = L;
@@ -3995,7 +4022,7 @@ if (L.yearIdx >= 3) { startPath("corp"); return;}
 }
 if (L.yearIdx >= yrs.length) return;
 saveLife("slot");
-/* 順位・立場は確定表示のまま据え置く。次の学年の評価への切替は、その年のスピンが
+/* 順位・立場・背番号は確定表示のまま据え置く。次の学年の評価への切替は、その年のスピンが
    終わってカウントアップが完了した時点で、その年の物差しのスナップショットに切り替わる */
 paintHUD(null, true); paintReels(true);
 $("spinBtn").disabled = false;
@@ -5083,9 +5110,9 @@ s.classList.toggle("hl-soft", !hasType && s.dataset.line === line);
 }
 function updatePosSummary() {
 const el = $("posSummary"); if (!el) return;
-const num = POS_NUM[form.pos], line = lineOfPos(form.pos);
-if (form.role === "gk") el.textContent = `選択中：${num}番 ゴールキーパー（GKライン） ― このポジションで終わると GKラインのプールに入ります。能力はGK専用セット（セービング／反射／キック／判断力／ハイボール／メンタル）になります`;
-else el.textContent = `選択中：${num}番 ${form.pos}（${line}ライン） ― このポジションで終わると ${line}ラインのプールに入ります`;
+const line = lineOfPos(form.pos);
+if (form.role === "gk") el.textContent = `選択中：ゴールキーパー（GKライン） ― このポジションで終わると GKラインのプールに入ります。能力はGK専用セット（セービング／反射／キック／判断力／ハイボール／メンタル）になります`;
+else el.textContent = `選択中：${form.pos}（${line}ライン） ― このポジションで終わると ${line}ラインのプールに入ります`;
 }
 function buildPosChips() {
 const box = $("miniPitch"); if (!box) return;
@@ -5096,7 +5123,7 @@ rowPos.forEach(p => {
 const b = document.createElement("button");
 b.type = "button"; b.className = "mp-btn" + (p === form.pos? " on": "");
 b.setAttribute("aria-pressed", p === form.pos? "true": "false");
-b.innerHTML = `<span class="mp-top"><b>${POS_NUM[p]}</b> ${esc(POS_ABBR[p] || "")}</span><span class="mp-name">${esc(p)}</span>`;
+b.innerHTML = `<span class="mp-top">${esc(POS_ABBR[p] || "")}</span><span class="mp-name">${esc(p)}</span>`;
 b.addEventListener("click", () => {
 Sound.ensure(); Sound.click("select");
 form.pos = p;
