@@ -1084,14 +1084,14 @@ const IMG_PRELOAD = Object.values(IMG).map(u => { const i = new Image(); i.src =
       <div class="num" id="numBox"><p>背番号</p><b id="numVal">?</b><span id="numLabel"></span></div>
       <ol class="ladder" id="ladder"></ol>
       <div class="cup-result" id="cupResult"><b id="cupLabel"></b><small id="cupLine"></small></div>
-      <button class="btn-again cup-btn" id="cupBtn" type="button"><b>次へ</b></button>
+      <button class="btn-again cup-btn" id="cupBtn" type="button" aria-keyshortcuts="Space"><b>次へ</b></button>
     </section>
 
     <!-- 進路 -->
     <section class="scr scr-path" id="scrPath">
       <p class="path-k" id="pathK">進路</p>
       <div class="path-body" id="pathBody"></div>
-      <button class="btn-again path-btn" id="pathBtn" type="button"><b>次へ</b></button>
+      <button class="btn-again path-btn" id="pathBtn" type="button" aria-keyshortcuts="Space"><b>次へ</b></button>
     </section>
 
     <!-- プロ編 -->
@@ -1116,7 +1116,7 @@ const IMG_PRELOAD = Object.values(IMG).map(u => { const i = new Image(); i.src =
       </div>
       <ol class="pro-list" id="proList"></ol>
       <div class="pro-total" id="proTotal"></div>
-      <button class="btn-again pro-btn" id="proBtn" type="button"><b>結果を見る</b></button>
+      <button class="btn-again pro-btn" id="proBtn" type="button" aria-keyshortcuts="Space"><b>結果を見る</b></button>
     </section>
 
     <!-- 結果カード -->
@@ -4144,6 +4144,11 @@ rows.forEach(li => { li.classList.add("gone"); li.style.flexBasis = "0px"; });
 setTimeout(() => rows.forEach(li => li.remove()), 500);
 }
 async function startCup(kind, next) {
+/* 「次へ」は発表が終わるまで無効化するが、準備・発表・演出の途中で例外が起きても
+   無効のまま残らないよう、有効化を finally で保証する(保険)。コールバックも先に預けておく */
+cupDone = next;
+$("cupBtn").disabled = true;
+try {
 const t = tournament(kind);
 const natStart = t.def.natStart;
 if (kind === "h") {
@@ -4169,8 +4174,6 @@ const lad = $("ladder"); lad.innerHTML = "";
    未発表の回戦は回戦名+薄い「？」の未到達枠(todo)で、結果は発表タイミングで初めて入れる */
 t.def.rounds.forEach(([tpl]) => { const li = document.createElement("li"); li.className = "todo"; li.innerHTML = `<span>${esc(tpl.replace("{U}", prefUnit()))}</span><span class="res">？</span>`; lad.appendChild(li);});
 $("cupLabel").textContent = ""; $("cupLine").textContent = "";
-$("cupBtn").disabled = true;
-cupDone = next;
 show("scrCup");
 Sound.startCrowd(kind === "e" ? "elem" : kind === "j" ? "jh" : "hs");
 Sound.whistle("double");
@@ -4201,9 +4204,29 @@ else if (wv && wv.attributed) $("cupLine").textContent += " 立ちはだかっ�
 /* 壁の決着はVS全画面+第3段演出で見せる(C案・表示専用)。帰属敗北は赤いエッジグローで強める */
 if (wv && wv.beaten) await presentWallVs(true);
 else if (wv && wv.attributed) await presentWallVs(false);
+} catch (e) {
+/* 準備・発表・演出側の例外で大会画面に辿り着けていない場合も、画面を出して
+   「次へ」で進めるようにする(結果の確定・履歴への記録は例外より前の分だけ残る) */
+console.error(e);
+try { if (!$("scrCup").classList.contains("is-on")) show("scrCup"); } catch (e2) { console.error(e2); }
+} finally {
+/* 途中で止まった演出オーバーレイを畳む(残るとスペースキー進行が塞がれるため) */
+["ovCut", "ovEv", "ovVs", "ovWord", "ovBlack", "ovPuchun"].forEach(id => { const el = $(id); if (el) el.classList.remove("on", "stamped", "enhanced"); });
 $("cupBtn").disabled = false;
 }
-$("cupBtn").addEventListener("click", () => { Sound.ensure(); Sound.click("confirm"); Sound.stopCrowd(); if (cupDone) { const f = cupDone; cupDone = null; f();}});
+}
+$("cupBtn").addEventListener("click", () => {
+try { Sound.ensure(); Sound.click("confirm"); Sound.stopCrowd(); } catch (e) { console.error(e); }
+if (!cupDone) return;
+const f = cupDone; cupDone = null;
+try { f(); } catch (e) {
+/* 遷移先で例外が起きても「次へ」が無反応にならないよう、コールバックを戻して
+   再クリック(スペースキー含む)で進み直せるようにする(保険) */
+console.error(e);
+if (!cupDone) cupDone = f;
+$("cupBtn").disabled = false;
+}
+});
 
 /* ---------- 分かれ道 ---------- */
 /* offerPct は「終えた学年」の物差しでの百分位の閾値。物差し統一で同じ閾値でも提示率が上がるため、
@@ -4369,7 +4392,18 @@ try { const pr = $("phone").getBoundingClientRect(); fx.burst(pr.width / 2, 210,
 function proHtml(title, sub) {
 return `<img class="teamlogo" src="${IMG.emblem}" alt="" /><div class="big">${esc(L.proTeam)}<br /><span class="hl">${esc(title)}</span></div><p>${esc(sub)}</p>`;
 }
-$("pathBtn").addEventListener("click", () => { Sound.ensure(); Sound.click("confirm"); if (pathNext) { const f = pathNext; pathNext = null; f();}});
+$("pathBtn").addEventListener("click", () => {
+try { Sound.ensure(); Sound.click("confirm"); } catch (e) { console.error(e); }
+if (!pathNext) return;
+const f = pathNext; pathNext = null;
+try { f(); } catch (e) {
+/* 遷移先で例外が起きても「次へ」が無反応にならないよう、コールバックを戻して
+   再クリック(スペースキー含む)で進み直せるようにする(保険) */
+console.error(e);
+if (!pathNext) pathNext = f;
+$("pathBtn").disabled = false;
+}
+});
 function startStage(stage) {
 L.stage = stage; L.yearIdx = 0; L.env = stage === "college"? L.collegeEnv: "public";
 saveLife("slot");
@@ -5343,35 +5377,62 @@ targets.forEach(id => { const el = $(id); if (el) mo.observe(el, { attributes: t
 refreshTitleBtn();
 })();
 $("spinBtn").addEventListener("click", () => { if (!U.busy) spinYear();});
-/* スペースキーでも「回す」を押せる(キーボードプレイ用)。
-   有効なのはスロット画面だけ: 他画面のボタンや名前入力・バックアップ欄の
-   スペース入力は奪わない(音量スライダーにフォーカスがあるときは回す側を優先)。
-   回転中に押したら筐体タップと同じ演出スキップ。長押しのキーリピートは無視し、
-   1回の押下で1年だけ進む。フォーカス中のボタン(音の切替・タイトル等)が
-   スペースの既定動作で誤発動したり、離したときに二重に回ったりしないよう
-   keydown / keyup とも既定動作を止める */
-function spaceSpinKey(ev) {
-if (!(ev.code === "Space" || ev.key === " " || ev.key === "Spacebar")) return false;
+/* スペースキーでも「回す」と進行ボタン(大会・進路の「次へ」、プロ編の「結果を見る」)を
+   押せる(キーボードプレイ用)。判断を伴う選択(分かれ道の確定・大一番の方向・海外オファーの
+   受ける/残る・入れ替え判断・タイトルに戻る確認・チームリセット確認)と、結果カードの
+   「もう1回」は対象にしない。タイトル画面でも開始しない。
+   名前入力・バックアップ欄などのスペース入力は奪わない(音量スライダーにフォーカスが
+   あるときは進行側を優先)。回転中に押したら筐体タップと同じ演出スキップ。
+   長押しのキーリピートは無視し、1回の押下で1アクションだけ進む(押したまま画面が
+   切り替わっても、次の画面のボタンは押されない)。
+   フォーカス中のボタン(音の切替・タイトル等)がスペースの既定動作で誤発動したり、
+   押下で画面が切り替わったあと離したときに次の画面で発動したりしないよう、
+   対象外の画面・場面でも既定動作は止める(ボタンのキーボード操作は Enter でできる)。
+   受けた押下は keyup まで覚えておき、keydown / keyup とも既定動作を止める */
+function isSpaceKey(ev) {
+return ev.code === "Space" || ev.key === " " || ev.key === "Spacebar";
+}
+function spaceKey(ev) {
+if (!isSpaceKey(ev)) return false;
 if (ev.metaKey || ev.ctrlKey || ev.altKey) return false;
 const t = ev.target;
 if (t && (t.isContentEditable || (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || "") && t.type !== "range"))) return false;
 if (!$("sheet").hidden || !$("cardSheet").hidden) return false;
-return $("scrSlot").classList.contains("is-on");
+return true;
 }
+/* いまスペースで押せる進行ボタン。演出中・選択待ち・無効化中は null(何も起きない) */
+function spaceAdvanceBtn() {
+if ($("scrCup").classList.contains("is-on")) return (overlayOn() || $("cupBtn").disabled)? null: $("cupBtn");
+if ($("scrPath").classList.contains("is-on")) return (overlayOn() || $("pathBtn").disabled)? null: $("pathBtn");
+if ($("scrPro").classList.contains("is-on")) {
+if ($("proBtn").disabled || bmBusy || offerBusy || !$("bmPanel").hidden || !$("offerPanel").hidden || overlayOn()) return null;
+return $("proBtn");
+}
+return null;
+}
+let spaceHeld = false;
 document.addEventListener("keydown", ev => {
-if (!spaceSpinKey(ev)) return;
+if (!spaceKey(ev)) return;
 ev.preventDefault();
+spaceHeld = true;
 if (ev.repeat) return;
+if ($("scrSlot").classList.contains("is-on")) {
 $("spinBtn").classList.add("pressed");
 if (U.busy) { U.skip = true; return; }
+if (overlayOn()) return;
 if (!$("spinBtn").disabled) spinYear();
+return;
+}
+const btn = spaceAdvanceBtn();
+if (btn) btn.click();
 });
 document.addEventListener("keyup", ev => {
-if (!spaceSpinKey(ev)) return;
-ev.preventDefault();
+if (!isSpaceKey(ev)) return;
+if (spaceHeld || spaceKey(ev)) ev.preventDefault();
+spaceHeld = false;
 $("spinBtn").classList.remove("pressed");
 });
-window.addEventListener("blur", () => $("spinBtn").classList.remove("pressed"));
+window.addEventListener("blur", () => { spaceHeld = false; $("spinBtn").classList.remove("pressed");});
 $("cab").addEventListener("click", () => { if (U.busy) U.skip = true;});
 /* イベントテキストは筐体の外へ移したので、タップで演出スキップできる範囲も合わせて広げる */
 $("yearComment").addEventListener("click", () => { if (U.busy) U.skip = true;});
@@ -5515,7 +5576,7 @@ const SHEET_HTML = `
 <p>相殺コストとして、継承が効いた二代目は「父と比較される重圧」で、大会の全回戦の通過ラインが+0.02上がります(出身地の補正やライバルの壁の加算とは別の項です。隠し補正にはしていません)。</p>
 <p>この仕様は実装前に実コードを複製したペアードシミュレーションで実測しました(フィールダー各ルート40万人生×条件別、GK各10万人生、父世代の分布確認に各15万人生。2026年12月10日)。継承だけだと二代目コホート内のプロ到達率の変化は強豪+0.013ポイント・公立+0.018ポイントで設計ゲート(±0.03ポイント)の内側でしたが、選手権出場率は+2.54〜+2.78ポイントとゲート(±1ポイント)を超過しました。分解すると効果はほぼ「初期+4」が運んでいて、「★一致+成長タイプ継承」だけなら数値効果はほぼゼロ(プロ率-0.007ポイント/選手権+0.01ポイント)でした。そこで相殺の+0.02を付けると選手権出場率はベースライン比-0.32ポイントまで戻ってゲート内に入ります(+0.03は-1.73ポイントと過剰でした)。結婚率約3.5%を掛けた全人生ベースへの影響は、プロ率で+0.0005ポイント程度と無視できる水準です。</p>
 <h3>遊び方</h3>
-<p>名前と出身地、ポジションを決めて「はじめる」。あとは毎年「回す」を押すだけです(スペースキーでも回せます。回転中に押すと演出をスキップします)。小学6年と中学3年の終わりには大会があり、成績が良ければユースや強豪校からスカウトが来ます。高校卒業後は、評価次第でプロ内定・大学・社会人へ進路が分かれます。</p>
+<p>名前と出身地、ポジションを決めて「はじめる」。あとは毎年「回す」を押すだけです(スペースキーでも回せます。大会や進路の「次へ」、プロ編の「結果を見る」もスペースキーで進めます。回転中に押すと演出をスキップします。進学先や大一番などの選択はスペースキーでは決まりません)。小学6年と中学3年の終わりには大会があり、成績が良ければユースや強豪校からスカウトが来ます。高校卒業後は、評価次第でプロ内定・大学・社会人へ進路が分かれます。</p>
 <p>人生の途中でも、画面左上の「タイトル」ボタンから保存してタイトルに戻れます(タイトルの「つづきから」で、戻る前とまったく同じ場面から再開できます。破棄ではありません)。回転中・大会中・演出中は戻れません。</p>`;
 $("sheetBody").innerHTML = SHEET_HTML;
 document.querySelectorAll("[data-sheet]").forEach(b => b.addEventListener("click", () => { Sound.ensure(); Sound.click("select"); $("sheet").hidden = false;}));
