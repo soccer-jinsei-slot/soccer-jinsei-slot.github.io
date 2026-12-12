@@ -736,6 +736,40 @@
   }
   .resume-drop.armed{ color:#fff; border-color:#ff8a70; background:rgba(140,12,17,.55); }
 
+  /* ---------- 新規開始の確認ダイアログ(途中セーブの上書き防止) ---------- */
+  .confirm-dialog{
+    position:fixed; inset:0; left:50%; transform:translateX(-50%); width:100%; max-width:440px; z-index:85;
+    background:rgba(1,3,9,.74); display:flex; align-items:center; justify-content:center;
+    padding:20px 18px calc(20px + var(--bottom-pad));
+  }
+  .confirm-dialog[hidden]{ display:none; }
+  .confirm-in{
+    width:100%; max-width:372px; border-radius:18px; padding:20px 18px 16px;
+    background:#0a1128; border:1.5px solid rgba(245,197,66,.55);
+    box-shadow:0 22px 54px rgba(0,0,0,.7); animation:confirmIn .22s cubic-bezier(.2,1,.3,1);
+  }
+  @keyframes confirmIn{ from{ transform:translateY(14px) scale(.98); opacity:.4; } to{ transform:none; opacity:1; } }
+  @media (prefers-reduced-motion: reduce){ .confirm-in{ animation:none; } }
+  .confirm-in h2{ margin:0 0 8px; font-size:17px; font-weight:900; letter-spacing:.04em; color:var(--gold-hi); }
+  .confirm-in p{ margin:0; font-size:14px; font-weight:700; line-height:1.75; color:var(--ink); }
+  .confirm-in .confirm-save{
+    margin-top:11px; border-radius:11px; padding:9px 12px; font-size:12.5px; line-height:1.6;
+    background:rgba(8,30,20,.88); border:1px solid rgba(126,226,184,.45); color:#dcffef;
+  }
+  .confirm-in .confirm-save small{ display:block; font-size:11px; font-weight:700; color:#9fd8bb; }
+  .confirm-btns{ display:flex; gap:9px; margin-top:16px; }
+  .confirm-cancel, .confirm-go{
+    appearance:none; cursor:pointer; font-family:inherit; min-height:50px; border-radius:12px;
+    font-size:14.5px; font-weight:900; letter-spacing:.04em;
+  }
+  .confirm-cancel{ flex:1; border:1px solid var(--line); background:rgba(10,17,40,.9); color:var(--ink); }
+  .confirm-go{
+    flex:1.25; border:1px solid #ff8a70; color:#fff;
+    background:linear-gradient(180deg,#c93a2e,#8f1d14); box-shadow:0 5px 18px rgba(201,58,46,.35);
+  }
+  .confirm-cancel:active, .confirm-go:active{ filter:brightness(.92); }
+  .confirm-cancel:focus-visible, .confirm-go:focus-visible{ outline:2px solid var(--gold); outline-offset:2px; }
+
   /* ---------- 人生の途中からタイトルへ戻る ---------- */
   /* プレイ中の画面は上部に帯を確保し、その左隅に小さなボタンを置く(スピンボタンから遠く、誤タップしにくい位置)。
      帯は常時確保するので、ボタンの有効/無効が切り替わってもレイアウトは跳ねない。
@@ -1203,6 +1237,17 @@ const IMG_PRELOAD = Object.values(IMG).map(u => { const i = new Image(); i.src =
     </div>
     <div class="toast" id="toast" role="status"></div>
     <div class="save-warn" id="saveWarn" role="alert" hidden>保存できていません<small>このまま続けると、マイチームや記録、つづきのデータが残らないことがあります</small></div>
+    <div class="confirm-dialog" id="startConfirm" role="alertdialog" aria-modal="true" aria-labelledby="startConfirmTitle" aria-describedby="startConfirmText" hidden>
+      <div class="confirm-in">
+        <h2 id="startConfirmTitle">新しい人生を始めますか？</h2>
+        <p id="startConfirmText">途中セーブがあります。新しい人生を始めると、途中の人生は消えます。よろしいですか？</p>
+        <p class="confirm-save"><small>消える途中セーブ</small><span id="startConfirmSave"></span></p>
+        <div class="confirm-btns">
+          <button type="button" class="confirm-cancel" id="startConfirmCancel">やめる</button>
+          <button type="button" class="confirm-go" id="startConfirmGo">新しく始める</button>
+        </div>
+      </div>
+    </div>
     <div class="sheet" id="sheet" hidden>
       <div class="sheet-in">
         <header><h2>確率と出典</h2><button type="button" id="sheetClose">閉じる</button></header>
@@ -5555,7 +5600,50 @@ setMarquee("タップして1年を回す", "");
 $("ttLife").textContent = lifeCount + "回目の人生";
 if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "位";
 }
-$("ttForm").addEventListener("submit", e => { e.preventDefault(); Sound.ensure(); Sound.click("confirm"); startLife();});
+/* 新規開始の確認: 「つづきから」できる途中セーブがある状態で「はじめる」を押したら、
+   上書きで途中の人生が消える前にダイアログで確認する(二代目トグルONの開始も同じ
+   フォーム経由なので同じ確認が出る)。途中セーブが無ければ従来どおり即開始。
+   「やめる」・背景タップ・Escではタイトルに留まり、途中セーブはそのまま保持される */
+function closeStartConfirm() { $("startConfirm").hidden = true; }
+function cancelStartConfirm() {
+if ($("startConfirm").hidden) return;
+Sound.ensure(); Sound.click("back");
+closeStartConfirm();
+refreshResumeUI();
+$("ttStart").focus();
+}
+$("startConfirmCancel").addEventListener("click", cancelStartConfirm);
+$("startConfirmGo").addEventListener("click", () => {
+if ($("startConfirm").hidden) return;
+Sound.ensure(); Sound.click("confirm");
+closeStartConfirm();
+startLife();
+});
+$("startConfirm").addEventListener("click", e => { if (e.target === e.currentTarget) cancelStartConfirm(); });
+$("startConfirm").addEventListener("keydown", e => {
+if (e.key === "Escape") { e.preventDefault(); cancelStartConfirm(); return; }
+if (e.key !== "Tab") return;
+/* ダイアログ内だけでフォーカスを回す(2ボタン) */
+const btns = [$("startConfirmCancel"), $("startConfirmGo")];
+const i = btns.indexOf(document.activeElement);
+e.preventDefault();
+btns[(i + (e.shiftKey? btns.length - 1: 1)) % btns.length].focus();
+});
+$("ttForm").addEventListener("submit", e => {
+e.preventDefault();
+if (!$("startConfirm").hidden) return;
+Sound.ensure();
+const saved = loadLifeSave();
+if (saved) {
+Sound.click("deny");
+$("startConfirmSave").textContent = resumeLabelOf(saved);
+$("startConfirm").hidden = false;
+/* 誤ってEnterで消さないよう、初期フォーカスは安全側の「やめる」 */
+$("startConfirmCancel").focus();
+return;
+}
+Sound.click("confirm"); startLife();
+});
 $("againBtn").addEventListener("click", () => {
 Sound.ensure(); Sound.click("confirm");
 /* 入れ替えで総合が上がるのに未回答のまま進もうとしたら、1回目は確認状態にする */
@@ -5666,7 +5754,7 @@ if (!isSpaceKey(ev)) return false;
 if (ev.metaKey || ev.ctrlKey || ev.altKey) return false;
 const t = ev.target;
 if (t && (t.isContentEditable || (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || "") && t.type !== "range"))) return false;
-if (!$("sheet").hidden || !$("cardSheet").hidden) return false;
+if (!$("sheet").hidden || !$("cardSheet").hidden || !$("startConfirm").hidden) return false;
 return true;
 }
 /* いまスペースで押せる進行ボタン。演出中・選択待ち・無効化中は null(何も起きない) */
@@ -5852,7 +5940,7 @@ const SHEET_HTML = `
 <p>この仕様は実装前に実コードを複製したペアードシミュレーションで実測しました(フィールダー各ルート40万人生×条件別、GK各10万人生、父世代の分布確認に各15万人生。2026年12月10日)。継承だけだと二代目コホート内のプロ到達率の変化は強豪+0.013ポイント・公立+0.018ポイントで設計ゲート(±0.03ポイント)の内側でしたが、選手権出場率は+2.54〜+2.78ポイントとゲート(±1ポイント)を超過しました。分解すると効果はほぼ「初期+4」が運んでいて、「★一致+成長タイプ継承」だけなら数値効果はほぼゼロ(プロ率-0.007ポイント/選手権+0.01ポイント)でした。そこで相殺の+0.02を付けると選手権出場率はベースライン比-0.32ポイントまで戻ってゲート内に入ります(+0.03は-1.73ポイントと過剰でした)。結婚率約3.5%を掛けた全人生ベースへの影響は、プロ率で+0.0005ポイント程度と無視できる水準です。</p>
 <h3>遊び方</h3>
 <p>名前と出身地、ポジションを決めて「はじめる」。あとは毎年「回す」を押すだけです(スペースキーでも回せます。大会や進路の「次へ」、プロ編の「結果を見る」もスペースキーで進めます。回転中に押すと演出をスキップします。進学先や大一番などの選択はスペースキーでは決まりません)。小学6年と中学3年の終わりには大会があり、成績が良ければユースや強豪校からスカウトが来ます。高校卒業後は、評価次第でプロ内定・大学・社会人へ進路が分かれます。大学から社会人へ進むと地域リーグからJFL昇格を目指す2段階の挑戦になり、プロに届かなくてもその所属のまま引退までプレーを続けられます。高校から直接社会人へ進むとプロ判定のない代わりに、引退まで長くプレーし切る人生になります。</p>
-<p>人生の途中でも、画面左上の「タイトル」ボタンから保存してタイトルに戻れます(タイトルの「つづきから」で、戻る前とまったく同じ場面から再開できます。破棄ではありません)。回転中・大会中・演出中は戻れません。</p>`;
+<p>人生の途中でも、画面左上の「タイトル」ボタンから保存してタイトルに戻れます(タイトルの「つづきから」で、戻る前とまったく同じ場面から再開できます。破棄ではありません)。回転中・大会中・演出中は戻れません。つづきがある状態で「はじめる」を押すと、途中の人生が消える前に確認が出るので、間違って上書きすることはありません。</p>`;
 $("sheetBody").innerHTML = SHEET_HTML;
 document.querySelectorAll("[data-sheet]").forEach(b => b.addEventListener("click", () => { Sound.ensure(); Sound.click("select"); $("sheet").hidden = false;}));
 $("sheetClose").addEventListener("click", () => { Sound.ensure(); Sound.click("close"); $("sheet").hidden = true;});

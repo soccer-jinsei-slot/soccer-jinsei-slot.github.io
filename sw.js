@@ -2,8 +2,8 @@
    方針：同一オリジンの GET（ページ・マニフェスト・アイコン）だけを
    キャッシュファースト＋裏側でネットワーク更新する。
    Supabase などクロスオリジンの通信には一切触らない。
-   ※ ゲームを更新したら CACHE_NAME のバージョンを上げること（例: sls-pwa-v21）。 */
-var CACHE_NAME = "sls-pwa-v21";
+   ※ ゲームを更新したら CACHE_NAME のバージョンを上げること（例: sls-pwa-v22）。 */
+var CACHE_NAME = "sls-pwa-v22";
 var CORE_ASSETS = [
   "./",
   "./index.html",
