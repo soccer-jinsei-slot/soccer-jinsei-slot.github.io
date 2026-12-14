@@ -20,11 +20,12 @@
 <meta name="twitter:description" content="確率は現実どおり。小1からスロットを回し続け、大学・社会人・JFL・プロ編まで進むサッカー人生を数分で。プロになれるのは約250人に1人。" />
 <meta name="twitter:image" content="https://soccer-jinsei-slot.github.io/ogp.png" />
 <meta name="twitter:image:alt" content="サッカー人生スロット" />
-<meta http-equiv="refresh" content="0; url=./" />
+<!-- JS有効時は下のスクリプトでクエリ・ハッシュを保持して遷移する。meta refresh はクエリを保持できないため使わず、JS無効時は手動リンクを表示する -->
 <script>location.replace('./' + location.search + location.hash);</script>
 </head>
 <body>
 <p><a id="open" href="./">サッカー人生スロットを開く</a></p>
+<noscript><p>自動で移動しない場合は上のリンクを開いてください。</p></noscript>
 <script>document.getElementById('open').href = './' + location.search + location.hash;</script>
 </body>
 </html>

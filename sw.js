@@ -12,7 +12,7 @@
      未知のパス（末尾スラッシュ含む）は index.html に寄せない。
    ・opaque（中身を確認できない）応答はキャッシュしない（エラー応答の固定化防止）。
    ※ ゲームを更新したら CACHE_NAME のバージョンを上げること（例: sls-pwa-v23）。 */
-var CACHE_NAME = "sls-pwa-v26";
+var CACHE_NAME = "sls-pwa-v27";
 var CORE_ASSETS = [
   "./index.html",
   "./share.html",
@@ -25,23 +25,32 @@ var CORE_ASSETS = [
 
 self.addEventListener("install", function (event) {
   event.waitUntil(
-    caches.open(CACHE_NAME).then(function (cache) {
+    caches.has(CACHE_NAME).then(function (cacheExisted) {
+    return caches.open(CACHE_NAME).then(function (cache) {
       var indexOk = false;
       return Promise.all(CORE_ASSETS.map(function (asset) {
         var req = new Request(asset, { cache: "reload" });
         return fetch(req).then(function (res) {
           if (res && res.ok) {
-            if (asset === "./index.html") indexOk = true;
-            return cache.put(asset, res);
+            /* put が完了してから成功扱いにする（容量不足で index だけ
+               保存できていない新版を有効化しない） */
+            return cache.put(asset, res).then(function () {
+              if (asset === "./index.html") indexOk = true;
+            });
           }
           return undefined;
         }).catch(function () { return undefined; });
       })).then(function () {
         /* 本体が取れていない新版を有効化すると、旧キャッシュ削除で
-           オフラインで開ける旧版まで失う。install を失敗させて旧版を保持する。 */
-        if (!indexOk) throw new Error("index.html precache failed");
+           オフラインで開ける旧版まで失う。install を失敗させて旧版を保持する。
+           中途半端な新キャッシュは掃除する（同名の既存キャッシュは消さない）。 */
+        if (!indexOk) {
+          var cleanup = cacheExisted ? Promise.resolve() : caches.delete(CACHE_NAME);
+          return cleanup.then(function () { throw new Error("index.html precache failed"); });
+        }
         return self.skipWaiting();
       });
+    });
     })
   );
 });
@@ -54,7 +63,8 @@ self.addEventListener("activate", function (event) {
       if (!indexCached) return undefined; /* 新版が不完全なら旧キャッシュを消さない */
       return caches.keys().then(function (keys) {
         return Promise.all(keys.map(function (key) {
-          if (key !== CACHE_NAME) return caches.delete(key);
+          /* 自ゲームの旧版キャッシュだけ消す（同一オリジンの無関係なキャッシュは残す） */
+          if (key !== CACHE_NAME && /^sls-pwa-v\d+$/.test(key)) return caches.delete(key);
           return undefined;
         }));
       });
@@ -114,7 +124,8 @@ self.addEventListener("fetch", function (event) {
   }
 
   event.respondWith(
-    caches.match(key).then(function (cached) {
+    /* 無関係なキャッシュ（同一オリジンの別アプリ等）を返さないよう自キャッシュ限定 */
+    caches.open(CACHE_NAME).then(function (cache) { return cache.match(key); }).then(function (cached) {
       if (cached) {
         if (isHtml) {
           /* HTMLだけ裏側で再検証する。respondWith解決後も打ち切られないよう延命 */
@@ -125,7 +136,9 @@ self.addEventListener("fetch", function (event) {
       return fetchAndCache().catch(function () {
         /* オフラインで未キャッシュ: アプリ本体へのナビゲーションだけ本体へ寄せる */
         if (req.mode === "navigate" && sameOrigin && isAppPath(url.pathname)) {
-          return caches.match(new URL("./index.html", self.registration.scope).href);
+          return caches.open(CACHE_NAME).then(function (cache) {
+            return cache.match(new URL("./index.html", self.registration.scope).href);
+          });
         }
         return Response.error();
       });
