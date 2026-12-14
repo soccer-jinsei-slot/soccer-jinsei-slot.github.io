@@ -932,10 +932,54 @@
   @media (prefers-reduced-motion: reduce){
     .ov-word .w-f, .ov-cut.on, .ov-ev.on, .sheet-in, .tier-banner b, .ov-flash.go, .ov-edge.go{ animation:none !important; }
   }
-  @media (max-height:640px){
-    /* 小さい高さでは確定ボタンが分かれ道カード/パネルに重なってタップを吸わないよう、
-       stickyを外して通常フローに戻す(スクロールして確定する) */
-    .fork-btn, .path-btn, .pro-btn{ position:static; }
+  /* 確定ボタンは通常フローに置き、本文側だけを内部スクロールさせる。
+     stickyだと高さ641px以上でも分かれ道カード/進路文/プロ編リストや、
+     タイトルのポジション選択チップに重なってタップを吸ってしまうため。
+     画面高に固定してボタンは常時下端に見える形にし、重なりと画面外消失を両立させる */
+  .scr-fork, .scr-path, .scr-pro{ height:calc(100dvh - var(--bottom-pad)); min-height:0; }
+  .fork-btn, .path-btn, .pro-btn{ position:static; margin-top:12px; flex:none; }
+  .fork-head, .fork-call, .fork-foot{ flex:none; }
+  .fork-cards{ flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding:3px 3px 4px; margin-left:-3px; margin-right:-3px; }
+  .fcard{ flex:none; }
+  .path-k{ flex:none; }
+  .path-body{ min-height:0; overflow-y:auto; overscroll-behavior:contain; justify-content:safe center; }
+  .pro-head, .pro-news, .bm-panel, .pro-total{ flex:none; }
+  .pro-list{ flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding:3px 3px 4px; margin-left:-3px; margin-right:-3px; }
+  .pro-list li{ flex:none; }
+  /* タイトルも本文だけ内部スクロールさせ、「はじめる」は通常フローの下端に常時置く。
+     stickyでポジション選択チップを覆わず、初期画面からも消えない */
+  .scr-title{ height:calc(100dvh - var(--bottom-pad)); min-height:0; }
+  .tt-scroll{ flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain;
+    display:flex; flex-direction:column; padding:2px 3px 14px; margin:0 -3px; }
+  .tt-start{ position:static; flex:none; margin-top:12px; box-shadow:0 6px 0 var(--red-dk), 0 14px 30px rgba(227,38,27,.35), inset 0 1px 0 rgba(255,255,255,.45); }
+  .tt-start:active{ box-shadow:0 2px 0 var(--red-dk), 0 8px 18px rgba(227,38,27,.3); }
+  /* 分かれ道は短い画面でもカード2枚と確定ボタンが1画面に収まるよう圧縮する */
+  @media (max-height:860px){
+    .fork-call{ min-height:176px; margin-top:10px; }
+    .fork-copy{ padding:14px 16px; }
+    .fork-title{ font-size:24px; }
+    .fork-say{ font-size:14px; margin-top:8px; }
+    .fork-cards{ gap:10px; margin-top:10px; }
+    .fcard{ min-height:94px; }
+    .fcard-body{ padding:10px 12px; gap:4px; }
+    .fork-foot{ margin:10px 0 8px; }
+    .fork-btn b{ font-size:20px; letter-spacing:.08em; }
+  }
+  @media (max-height:700px){
+    .fork-call{ min-height:130px; }
+    .fork-copy{ padding:12px 14px; }
+    .fork-kicker{ margin-bottom:4px; }
+    .fork-title{ font-size:21px; }
+    .fork-say{ font-size:13px; margin-top:6px; }
+    .fcard{ min-height:88px; }
+    .fcard-body{ padding:8px 12px; gap:3px; }
+    .fcard-name{ font-size:16px; }
+    .fork-foot{ margin:8px 0 6px; }
+  }
+  @media (prefers-reduced-motion: reduce){
+    .rail i.now::after{ animation:none; transform:scaleX(1); }
+    .toast{ transition:none; }
+    .heat-track i{ transition:none; }
   }
   @media (max-height:620px){
     .scr-slot{ padding-bottom:8px; }
@@ -971,6 +1015,7 @@ const IMG_PRELOAD = Object.values(IMG).map(u => { const i = new Image(); i.src =
 
     <!-- タイトル -->
     <section class="scr scr-title is-on" id="scrTitle">
+      <div class="tt-scroll">
       <div class="tt-top">
         <p class="tt-lead">同い年の高校サッカー部員 51,000人</p>
         <h1 class="tt-logo"><span class="w"><i class="w-s">サッカー人生<br />スロット</i><i class="w-f">サッカー人生<br />スロット</i></span></h1>
@@ -1016,7 +1061,6 @@ const IMG_PRELOAD = Object.values(IMG).map(u => { const i = new Image(); i.src =
           <p class="pool-note" id="poolNote"></p>
           <div class="team-foot"><span class="team-est" id="teamEst">推定順位 ―</span><button type="button" class="team-reset" id="teamReset">チームをリセット</button></div>
         </div>
-        <button class="btn-again tt-start" id="ttStart" type="button"><b>はじめる</b><small id="ttLife">1回目の人生</small></button>
       <div class="vol-row">
         <span class="vol-label">音量</span>
         <input class="vol-slider" id="volTitle" type="range" min="0" max="100" step="1" value="100" aria-label="音量" />
@@ -1054,6 +1098,8 @@ const IMG_PRELOAD = Object.values(IMG).map(u => { const i = new Image(); i.src =
         <button type="button" class="tt-link" data-sheet>確率と出典</button>
         <span class="sp"></span><span id="ttBest"></span>
       </div>
+      </div>
+      <button class="btn-again tt-start" id="ttStart" type="button"><b>はじめる</b><small id="ttLife">1回目の人生</small></button>
     </section>
 
     <!-- スロット -->
@@ -2245,6 +2291,15 @@ let tapGuardUntil = 0;
 /* 着弾防止の対象を絞る: ガードを張った直前のタップ位置を覚え、同じ場所付近の
    連打だけを弾く。離れた場所への正当なタップは通す(位置不明時は従来どおり全体) */
 let lastPointerDown = null, guardPoint = null;
+/* シート/ダイアログを閉じた直後の2打目でフォーカスが body へ落ちたら、開いた要素へ戻す */
+let pendingFocusRestore = null;
+function restoreFocusIfLost() {
+if (!pendingFocusRestore || performance.now() > pendingFocusRestore.until) return;
+const ae = document.activeElement;
+if (ae && ae !== document.body && ae.isConnected) return;
+const op = pendingFocusRestore.opener;
+if (op && op.isConnected && typeof op.focus === "function") op.focus();
+}
 document.addEventListener("pointerdown", ev => { if (ev && typeof ev.clientX === "number") lastPointerDown = { x: ev.clientX, y: ev.clientY, at: performance.now() }; }, true);
 function armTapGuard(ms) { tapGuardUntil = Math.max(tapGuardUntil, performance.now() + (ms || 340)); lastScreenChangeAt = performance.now(); guardPoint = (lastPointerDown && performance.now() - lastPointerDown.at < 1500)? { x: lastPointerDown.x, y: lastPointerDown.y }: null; }
 function guardFeedback(el) {
@@ -2260,6 +2315,7 @@ const t = ev.target && ev.target.closest ? ev.target.closest("button, a, [role='
 if (!t) return;
 ev.preventDefault(); ev.stopPropagation(); ev.stopImmediatePropagation();
 guardFeedback(t);
+restoreFocusIfLost();
 }, true);
 function show(id) {
 if (id !== currentScreen) { armTapGuard(340); currentScreen = id; clearOverlays(); if (typeof disarmAllArmed === "function") disarmAllArmed(); }
@@ -2267,8 +2323,15 @@ if (id !== "scrCup" && id !== "scrPro") Sound.stopCrowd();
 SCREENS.forEach(k => $(k).classList.toggle("is-on", k === id));
 window.scrollTo(0, 0); const s = document.querySelector(".res-scroll"); if (s) s.scrollTop = 0;
 }
-/* 画面遷移直後の連打2打目が次画面のボタンに着弾しないよう、実ポインタの高速クリックだけ弾く */
-function isTransitionDoubleTap(ev, ms) { return !!(ev && ev.detail > 0 && performance.now() - lastScreenChangeAt < (ms || 340)); }
+/* 画面遷移直後の連打2打目が次画面のボタンに着弾しないよう、実ポインタの高速クリックだけ弾く。
+   全体ガードと同じ近傍判定を個別ハンドラにも効かせ、離れた場所への正当なタップは通す。
+   弾くときは無音で終わらせず、対象を光らせて deny 音で知らせる */
+function isTransitionDoubleTap(ev, ms) {
+if (!ev || !(ev.detail > 0) || performance.now() - lastScreenChangeAt >= (ms || 340)) return false;
+if (guardPoint && typeof ev.clientX === "number" && Math.hypot(ev.clientX - guardPoint.x, ev.clientY - guardPoint.y) > 56) return false;
+guardFeedback(ev.currentTarget || (ev.target && ev.target.closest ? ev.target.closest("button, a, [role='button']") : null));
+return true;
+}
 /* 二段階確認の最小間隔: 武装した直後の連打2打目で確定しない */
 const armedAtMap = {};
 function markArmed(key) { armedAtMap[key] = performance.now(); }
@@ -2315,7 +2378,12 @@ if (wasOpen) armTapGuard(340); /* 閉じた直後の連打が背後のボタン�
 syncModalLock();
 const op = modalOpeners[id];
 if (op && op.isConnected && typeof op.focus === "function") op.focus();
+if (wasOpen && op && op !== document.body) {
+pendingFocusRestore = { opener: op, until: performance.now() + 700 };
+setTimeout(() => { if (!openModalElSafe()) restoreFocusIfLost(); }, 400);
 }
+}
+function openModalElSafe() { return ["sheet", "cardSheet", "startConfirm"].some(id => { const el = $(id); return el && !el.hidden; }); }
 /* ---------- 保存(localStorage)と失敗時の警告 ---------- */
 const saveFailKeys = new Set();
 function noteSaveFail(key) {
@@ -2404,7 +2472,8 @@ return o;
 }): [];
 return {
 v: 1, role, title,
-ov: clamp(Math.round(c.ov * sc), 0, 720),
+/* 総合は能力合計と必ず一致させる(改竄バックアップで総合だけ水増しできないように) */
+ov: clamp(ABIL[role].reduce((a, [k]) => a + abils[k], 0), 0, 720),
 rank: clamp(Math.round(num(c.rank, COHORT)), 1, COHORT),
 tier: ["n", "r", "sr", "ssr", "ur"].indexOf(c.tier) >= 0? c.tier: "n",
 life: clamp(Math.round(num(c.life, 0)), 0, 99999),
@@ -2420,7 +2489,7 @@ function poolEntry(e, sumScale) {
 const en = { name: String(e.name).slice(0, 24), pos: (typeof e.pos === "string" && LINE_OF_POS[e.pos])? e.pos: "", ov: clamp(Math.round(sumScale? e.ov: e.ov * 6), 0, 720) };
 if (typeof e.cid === "string" && e.cid) en.cid = e.cid.slice(0, 40);
 const card = sanitizeCard(e.card, sumScale? 1: 6);
-if (card) en.card = card;
+if (card) { en.card = card; en.ov = card.ov; }
 return en;
 }
 function formationCounts() { const f = FORMATIONS[formation] || FORMATIONS["4-4-2"]; return { GK: 1, DF: f.DF, MF: f.MF, FW: f.FW }; }
@@ -2429,6 +2498,8 @@ if (!x || typeof x !== "object") return null;
 if (["GK", "DF", "MF", "FW"].indexOf(x.line) < 0) return null;
 const e = x.entry;
 if (!e || typeof e.name !== "string" || !e.name || typeof e.ov !== "number" || !isFinite(e.ov)) return null;
+/* ポジションとラインが食い違う候補は受け付けない(旧データのポジション無しだけ許容) */
+if (typeof e.pos === "string" && LINE_OF_POS[e.pos] && LINE_OF_POS[e.pos] !== x.line) return null;
 return { line: x.line, idx: clamp(Math.round(typeof x.idx === "number" && isFinite(x.idx)? x.idx: 0), 0, 99), entry: poolEntry(e, sumScale !== false) };
 }
 function loadTeamData() {
@@ -2520,13 +2591,25 @@ else tbox.classList.remove("on");
 }
 }
 let lastSwapResolveAt = 0;
-function resolvePendingSwap(yes) {
+function resolvePendingSwap(yes, ev) {
 const nowSwap = performance.now();
-if (nowSwap - lastSwapResolveAt < 450) return; /* 連打の2打目が次の候補の判断に着弾しない */
+if (nowSwap - lastSwapResolveAt < 450) { /* 連打の2打目が次の候補の判断に着弾しない */
+guardFeedback(ev && (ev.currentTarget || (ev.target && ev.target.closest ? ev.target.closest("button") : null)));
+return;
+}
 if (!pendingSwap) return;
 lastSwapResolveAt = nowSwap;
+const swapTarget = pendingSwap;
+const swapWeak = (team[swapTarget.line] || [])[swapTarget.idx] || null;
 revalidatePendingSwap();
 if (!pendingSwap) { renderPendingSwapUI(); return; }
+/* 再検証で候補が繰り上がった/入れ替え相手が変わっていたら、見ていた判断を
+   新しい対象に適用せず、内容を出し直して改めて判断してもらう */
+if (pendingSwap !== swapTarget || ((team[pendingSwap.line] || [])[pendingSwap.idx] || null) !== swapWeak) {
+renderPendingSwapUI();
+toast("入れ替え候補が変わったため、内容を確認してください");
+return;
+}
 Sound.ensure();
 const entry = pendingSwap.entry, line = pendingSwap.line;
 if (yes) {
@@ -3235,6 +3318,13 @@ renderPendingSwapUI(); /* 既存の入れ替え候補があれば結果画面に
 const lifeRef = L; setTimeout(() => { if (L === lifeRef && $("scrResult").classList.contains("is-on")) Sound.teamCue("register"); }, 750); /* 結果カードの登場音と重ならないよう少し遅らせる。画面を離れたら鳴らさない */
 } else {
 let wi = 0; team[line].forEach((e, i) => { if (e.ov < team[line][wi].ov) wi = i;});
+if (!(entry.ov > team[line][wi].ov)) {
+/* 最弱以下は入れ替え候補にしない(65件枠を消費せず、強い人生の候補を押し出さない) */
+note.textContent = `マイチームの${line}プールは満杯で、最弱の${team[line][wi].name}（総合${team[line][wi].ov}）以下のため、${entry.name}（総合${entry.ov}）は登録されませんでした。`;
+note.classList.add("on");
+renderPendingSwapUI(); /* 既存の入れ替え候補があれば結果画面に残す */
+return;
+}
 const cand = { line, idx: wi, entry};
 let candDropped = false;
 if (pendingSwap) {
@@ -3251,10 +3341,10 @@ toast("入れ替え候補が上限のため、今回の候補は保持できま�
 }
 }
 }
-$("swapYes").addEventListener("click", () => resolvePendingSwap(true));
-$("swapNo").addEventListener("click", () => resolvePendingSwap(false));
-$("titleSwapYes").addEventListener("click", () => resolvePendingSwap(true));
-$("titleSwapNo").addEventListener("click", () => resolvePendingSwap(false));
+$("swapYes").addEventListener("click", ev => resolvePendingSwap(true, ev));
+$("swapNo").addEventListener("click", ev => resolvePendingSwap(false, ev));
+$("titleSwapYes").addEventListener("click", ev => resolvePendingSwap(true, ev));
+$("titleSwapNo").addEventListener("click", ev => resolvePendingSwap(false, ev));
 let resetArmed = false, resetTimer = 0;
 $("teamReset").addEventListener("click", () => {
 Sound.ensure(); Sound.click("deny");
@@ -3277,7 +3367,7 @@ function bkMsg(t, ok) { const el = $("bkMsg"); el.textContent = t; el.className 
 function bkEncode(obj) { return btoa(unescape(encodeURIComponent(JSON.stringify(obj))));}
 function bkDecode(str) {
 const s = String(str || "").trim();
-if (!s) return null;
+if (!s || s.length > 6000000) return null; /* 巨大文字列は展開前に弾く */
 if (s.charAt(0) === "{") { try { return JSON.parse(s);} catch (e) { return null;}}
 try { return JSON.parse(decodeURIComponent(escape(atob(s.replace(/\s+/g, "")))));}
 catch (e) { return null;}
@@ -3298,7 +3388,15 @@ if (typeof p.team.pool !== "object") return null;
 for (const k of ["GK", "DF", "MF", "FW"]) {
 if (p.team.pool[k] == null) continue;
 if (!Array.isArray(p.team.pool[k])) return null;
-pool[k] = p.team.pool[k].filter(e => e && typeof e.name === "string" && e.name && typeof e.ov === "number" && isFinite(e.ov)).slice(0, POOL_CAPS[k]).map(e => poolEntry(e, bkSumScale));
+/* 巨大配列でも上限分だけ拾って打ち切る(切り捨て先行)。ポジションとラインが
+   食い違う選手は取り込まない(旧データのポジション無しだけ許容) */
+const picked = [];
+for (const e of p.team.pool[k]) {
+if (picked.length >= POOL_CAPS[k]) break;
+if (e && typeof e.name === "string" && e.name && typeof e.ov === "number" && isFinite(e.ov)
+&& !(typeof e.pos === "string" && LINE_OF_POS[e.pos] && LINE_OF_POS[e.pos] !== k)) picked.push(e);
+}
+pool[k] = picked.map(e => poolEntry(e, bkSumScale));
 }
 }
 let lc = 0, br = null;
@@ -3308,7 +3406,14 @@ if (p.meta.bestRank != null) { if (typeof p.meta.bestRank !== "number" || !isFin
 if (p.rankScale !== "uni1") br = null;
 /* 名の履歴は任意項目: 旧形式バックアップ(履歴なし)も弾かず、履歴が無い場合は null(=現在の履歴を維持) */
 let nh = null;
-if (Array.isArray(p.meta.nameHist)) nh = p.meta.nameHist.filter(m => typeof m === "string" && m).slice(-NAME_HIST_MAX);
+if (Array.isArray(p.meta.nameHist)) {
+/* 末尾から必要分だけ拾い、要素長も上限で切る(巨大配列を全走査・保持しない) */
+nh = [];
+for (let i = p.meta.nameHist.length - 1; i >= 0 && nh.length < NAME_HIST_MAX; i--) {
+const m = p.meta.nameHist[i];
+if (typeof m === "string" && m) nh.unshift(m.slice(0, 20));
+}
+}
 /* 前回の出身地も任意項目: 無い旧バックアップでは null(=現在の選択を維持) */
 let lp = null;
 if (p.meta.lastPref != null) { if (typeof p.meta.lastPref !== "string" || (p.meta.lastPref !== "" && !PREF_MAP[p.meta.lastPref])) return null; lp = p.meta.lastPref;}
@@ -3317,9 +3422,21 @@ if (p.meta.lastPref != null) { if (typeof p.meta.lastPref !== "string" || (p.met
 let lg = undefined;
 if (Object.prototype.hasOwnProperty.call(p.meta, "lineage")) lg = sanitizeLineage(p.meta.lineage);
 const bkPend = sanitizePendingSwap(p.team.pendingSwap, bkSumScale);
-const bkPendQAll = Array.isArray(p.team.pendingSwapQueue)? p.team.pendingSwapQueue.map(x => sanitizePendingSwap(x, bkSumScale)).filter(Boolean): [];
-const bkPendQ = bkPendQAll.slice(0, 64);
-return { formation: form, pool, lifeCount: lc, bestRank: br, nameHist: nh, lastPref: lp, lineage: lg, pendingSwap: bkPend, pendingSwapQueue: bkPendQ, truncatedQueue: Math.max(0, bkPendQAll.length - 64) };
+/* 候補キューも上限64件分だけ正規化し、超過分は軽い妥当性チェックで数えるだけにする */
+const bkPendQ = [];
+let bkPendQValid = 0;
+if (Array.isArray(p.team.pendingSwapQueue)) {
+for (const x of p.team.pendingSwapQueue) {
+const okShape = x && typeof x === "object" && ["GK", "DF", "MF", "FW"].indexOf(x.line) >= 0
+&& x.entry && typeof x.entry.name === "string" && x.entry.name
+&& typeof x.entry.ov === "number" && isFinite(x.entry.ov)
+&& !(typeof x.entry.pos === "string" && LINE_OF_POS[x.entry.pos] && LINE_OF_POS[x.entry.pos] !== x.line);
+if (!okShape) continue;
+bkPendQValid++;
+if (bkPendQ.length < 64) { const sx = sanitizePendingSwap(x, bkSumScale); if (sx) bkPendQ.push(sx); }
+}
+}
+return { formation: form, pool, lifeCount: lc, bestRank: br, nameHist: nh, lastPref: lp, lineage: lg, pendingSwap: bkPend, pendingSwapQueue: bkPendQ, truncatedQueue: Math.max(0, bkPendQValid - 64) };
 }
 let bkLastExport = "";
 $("bkExportBtn").addEventListener("click", () => {
@@ -3386,14 +3503,19 @@ return;
 }
 if (confirmTooSoon("bkApply", $("bkApplyBtn"))) return;
 const v = bkPending; bkDisarm();
-/* 部分取込防止: 書き換える前に両キーの外部更新を確認し、失敗したら元へ戻す */
+/* 部分取込防止: 書き換える前に両キーの外部更新を確認する。両方更新されていたら
+   両方取り込んでから中止する(片方だけ取り込んで古いまま残さない) */
+let bkExternal = false;
 for (const k of [TEAM_KEY, META_KEY]) {
 const curRaw = storeRaw(k);
 if (curRaw !== undefined && k in storeBase && curRaw !== storeBase[k]) {
 handleExternalStore(k, curRaw);
+bkExternal = true;
+}
+}
+if (bkExternal) {
 bkMsg("別の画面でデータが更新されていたため、復元は行わず最新の内容を取り込みました。もう一度読み込むと上書きできます。", false);
 return;
-}
 }
 const bkOld = { team, formation, lifeCount, bestRank, pendingSwap, pendingSwapQueue, nameHist, lastPref, lineage, gen2On,
 rawTeam: storeRaw(TEAM_KEY), rawMeta: storeRaw(META_KEY) };
@@ -3401,23 +3523,34 @@ rawTeam: storeRaw(TEAM_KEY), rawMeta: storeRaw(META_KEY) };
    その側は上書きせず外部更新を取り込み、もう一方は元の値へ戻して部分取込を残さない */
 const bkWrote = { team: null, meta: null };
 const bkRollback = () => {
+/* 戻り値: "ok"=元のデータに戻せた / "external"=外部更新を取り込んだ /
+   "fail"=容量不足などで元に戻せなかった(表示を実態に合わせるため区別する) */
+let rb = "ok";
 const curT = storeRaw(TEAM_KEY);
 if (curT !== undefined && curT !== bkOld.rawTeam && curT !== bkWrote.team) {
 handleExternalStore(TEAM_KEY, curT);
+rb = "external";
 } else {
 team = bkOld.team; formation = bkOld.formation; pendingSwap = bkOld.pendingSwap; pendingSwapQueue = bkOld.pendingSwapQueue;
-if (curT !== bkOld.rawTeam) { try { if (bkOld.rawTeam == null) localStorage.removeItem(TEAM_KEY); else localStorage.setItem(TEAM_KEY, bkOld.rawTeam); storeBase[TEAM_KEY] = bkOld.rawTeam; } catch (e) {} }
+if (curT !== bkOld.rawTeam) { try { if (bkOld.rawTeam == null) localStorage.removeItem(TEAM_KEY); else localStorage.setItem(TEAM_KEY, bkOld.rawTeam); storeBase[TEAM_KEY] = bkOld.rawTeam; } catch (e) { rb = "fail"; noteSaveFail(TEAM_KEY); } }
 }
 const curM = storeRaw(META_KEY);
 if (curM !== undefined && curM !== bkOld.rawMeta && curM !== bkWrote.meta) {
 gen2On = false;
 handleExternalStore(META_KEY, curM);
+if (rb === "ok") rb = "external";
 } else {
 lifeCount = bkOld.lifeCount; bestRank = bkOld.bestRank; nameHist = bkOld.nameHist;
 lastPref = bkOld.lastPref; lineage = bkOld.lineage; gen2On = bkOld.gen2On;
-if (curM !== bkOld.rawMeta) { try { if (bkOld.rawMeta == null) localStorage.removeItem(META_KEY); else localStorage.setItem(META_KEY, bkOld.rawMeta); storeBase[META_KEY] = bkOld.rawMeta; } catch (e) {} }
+if (curM !== bkOld.rawMeta) { try { if (bkOld.rawMeta == null) localStorage.removeItem(META_KEY); else localStorage.setItem(META_KEY, bkOld.rawMeta); storeBase[META_KEY] = bkOld.rawMeta; } catch (e) { rb = "fail"; noteSaveFail(META_KEY); } }
 }
 renderTeam(); renderPendingSwapUI(); syncTitleMetaUI();
+return rb;
+};
+const bkFailMsg = ext => {
+const rb = bkRollback();
+if (rb === "fail") return "保存できなかったため復元を取り消そうとしましたが、容量不足などで元のデータに戻せませんでした。再読み込みすると復元途中のデータになることがあります。";
+return ext || rb === "external"? "別の画面でデータが更新されていたため、復元は行いませんでした。": "保存できなかったため、復元を取り消して元のデータに戻しました。";
 };
 team = v.pool; formation = v.formation; lifeCount = v.lifeCount; bestRank = v.bestRank;
 pendingSwap = v.pendingSwap || null; pendingSwapQueue = v.pendingSwapQueue || []; renderPendingSwapUI();
@@ -3426,10 +3559,10 @@ if (v.lastPref != null) { lastPref = v.lastPref; syncPrefSelect(); }
 if (v.lineage !== undefined) { lineage = v.lineage; gen2On = false; refreshGen2UI(); }
 const okBkT = saveTeam();
 if (okBkT) bkWrote.team = storeBase[TEAM_KEY];
-if (!okBkT) { const ext = storeWasExternal(); bkRollback(); bkMsg(ext? "別の画面でデータが更新されていたため、復元は行いませんでした。": "保存できなかったため、復元を取り消して元のデータに戻しました。", false); return; }
+if (!okBkT) { bkMsg(bkFailMsg(storeWasExternal()), false); return; }
 const okBkM = saveMeta();
 if (okBkM) bkWrote.meta = storeBase[META_KEY];
-if (!okBkM) { const ext = storeWasExternal(); bkRollback(); bkMsg(ext? "別の画面でデータが更新されていたため、復元は行いませんでした。": "保存できなかったため、復元を取り消して元のデータに戻しました。", false); return; }
+if (!okBkM) { bkMsg(bkFailMsg(storeWasExternal()), false); return; }
 renderTeam(); renderPendingSwapUI(); syncTitleMetaUI();
 $("ttLife").textContent = lifeCount > 0? (lifeCount + 1) + "回目の人生": "1回目の人生";
 $("ttBest").textContent = bestRank? "自己ベスト " + fmt(bestRank) + "位": "";
@@ -4492,6 +4625,16 @@ $("yearComment").className = "year-comment"; $("yearComment").textContent = "";
    その年の伸びを加える前の総合で再計算され、回転の間だけ順位が大きく下がり
    立場も落ちて見える「存在しない状態」が表示されてしまっていた */
 let o, relEv, rvEv = null, committed = null, yaTxtC = "", deferCmEarly = false, spinFailed = false;
+/* 抽選前の状態を控える。例外時に RUSH・人間関係だけ消費された中途半端な状態を
+   保存せず、回す前の状態へ戻して回し直せるようにするため */
+const preSpinL = (() => { try { return JSON.parse(JSON.stringify(L)); } catch (e) { return null; } })();
+const restorePreSpin = () => {
+if (!preSpinL || myEpoch !== lifeEpoch) return false;
+L = JSON.parse(JSON.stringify(preSpinL));
+L.abildisp = null;
+try { reelRows.forEach(r => { r.row.classList.remove("spinning", "stopped", "taming", "nearmiss"); r.delta.textContent = ""; }); paintReels(true); paintHUD(null); updateRushUI(); updateHeatUI(); setMarquee("タップして1年を回す", ""); } catch (e) {}
+return true;
+};
 try {
 o = rollYear();
 /* 人間関係イベント: この年のメンタル増減として o.gains に合流させる(リールの表示・総合・
@@ -4504,8 +4647,8 @@ if (RIVAL_ENABLED && !relEv && L.stage === "school") rvEv = rollRivalYear(o);
 } catch (e) {
 console.error(e);
 U.busy = false; spinBtn.disabled = false; spinBtn.classList.remove("spinning");
-if (L && myEpoch === lifeEpoch) { try { saveLife("slot"); } catch (e2) {} }
-if (L && myEpoch === lifeEpoch) toast("処理で問題が起きました。もう一度回せます");
+/* 消費済みの中途半端な状態は保存しない(保存済みデータは回す前のまま) */
+if (L && myEpoch === lifeEpoch) { restorePreSpin(); toast("処理で問題が起きました。もう一度回せます"); }
 return;
 }
 const yk = yokokuOf(o);
@@ -4744,7 +4887,7 @@ console.error(e);
 clearOverlays();
 if (myEpoch !== lifeEpoch) { spinFailed = true; }
 else if (committed) { L = committed; L.pendingAdvance = false; try { updateHeatUI(); } catch (e2) {} }
-else { spinFailed = true; spinBtn.disabled = false; if (L) { try { saveLife("slot"); } catch (e2) {} } if (L) toast("演出で問題が起きました。もう一度回せます"); }
+else { spinFailed = true; spinBtn.disabled = false; if (L && myEpoch === lifeEpoch) { restorePreSpin(); toast("演出で問題が起きました。もう一度回せます"); } }
 } finally {
 Sound.stopCrowd();
 spinBtn.classList.remove("spinning");
@@ -6185,8 +6328,10 @@ refreshGen2UI();
 });
 function startLife() {
 const rawLife = storeRaw(LIFE_KEY);
-if (rawLife && rawLife !== storeBase[LIFE_KEY] && rawLife !== startConfirmRaw) {
-handleExternalStore(LIFE_KEY, rawLife);
+/* 途中セーブがある状態では、確認ダイアログで見せた内容そのもの以外を
+   上書きしない。結果画面中に別タブが始めた人生を取り込み済み(storeBase一致)でも同じ */
+if (rawLife && rawLife !== startConfirmRaw && loadLifeSave()) {
+if (rawLife !== storeBase[LIFE_KEY]) handleExternalStore(LIFE_KEY, rawLife);
 requestStart();
 return;
 }
@@ -6218,6 +6363,7 @@ L.abildisp = null;
 $("yearComment").className = "year-comment"; $("yearComment").textContent = "";
 const okStartLife = saveLife("slot");
 if (!okStartLife && storeWasExternal()) return;
+startConfirmRaw = null; /* 確認済みの途中セーブは上書き済み。古い確認を再利用しない */
 show("scrSlot");
 buildReels(); paintReels(true); paintHUD(null);
 $("spinBtn").disabled = false;
@@ -6232,11 +6378,13 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
 function closeStartConfirm() { const wasOpen = !$("startConfirm").hidden; $("startConfirm").hidden = true; syncModalLock(); if (wasOpen) armTapGuard(340); }
 function cancelStartConfirm() {
 if ($("startConfirm").hidden) return;
-if (confirmTooSoon("startConfirm", $("startConfirmCancel"))) return;
+/* 取消は開いた直後でも効く(450msガードは確定側だけ。安全側は止めない) */
 Sound.ensure(); Sound.click("back");
 closeStartConfirm();
 refreshResumeUI();
 $("ttStart").focus();
+pendingFocusRestore = { opener: $("ttStart"), until: performance.now() + 700 };
+setTimeout(restoreFocusIfLost, 400);
 }
 $("startConfirmCancel").addEventListener("click", cancelStartConfirm);
 let startConfirmRaw = null;
@@ -6251,7 +6399,7 @@ startConfirmRaw = curRaw;
 const saved2 = loadLifeSave();
 if (!saved2) { closeStartConfirm(); Sound.click("confirm"); startLife(); return; }
 $("startConfirmSave").textContent = resumeLabelOf(saved2);
-markArmed("startConfirm"); /* 出し直し直後の連打で確定/取消しないよう450msガードを再武装 */
+markArmed("startConfirm"); /* 出し直し直後の連打で確定しないよう450msガードを再武装(取消は即時) */
 Sound.click("deny"); toast("途中セーブが更新されました。内容を確認してください");
 $("startConfirmCancel").focus();
 return;
@@ -6309,6 +6457,7 @@ return;
 if (againArmed && confirmTooSoon("againBtn", $("againBtn"))) return;
 disarmAgainConfirm();
 renderTeam(); renderPendingSwapUI(); refreshResumeUI(); refreshGen2UI(); show("scrTitle"); $("ttLife").textContent = (lifeCount + 1) + "回目の人生"; if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "位"; window.scrollTo(0, 0);
+if (loadLifeSave()) toast("別の画面で始まった途中セーブがあります。はじめるときに確認します");
 });
 /* ---------- 人生の途中からタイトルへ戻る ----------
    押せるのは、抽選・保存が確定していて再開時に同じ状態へ戻れる区切りだけ:
@@ -6431,7 +6580,7 @@ if (!modal) return;
 if (ev.key === "Escape") {
 ev.preventDefault(); ev.stopPropagation();
 Sound.ensure(); Sound.click("close");
-if (modal.id === "startConfirm") { armedAtMap.startConfirm = 0; cancelStartConfirm(); } else closeModalSheet(modal.id);
+if (modal.id === "startConfirm") cancelStartConfirm(); else closeModalSheet(modal.id);
 return;
 }
 if (ev.key !== "Tab") return;
@@ -6505,11 +6654,32 @@ $("ttLife").textContent = lifeCount > 0? (lifeCount + 1) + "回目の人生": "1
 $("ttBest").textContent = bestRank? "自己ベスト " + fmt(bestRank) + "位": "";
 syncPrefSelect(); refreshGen2UI();
 }
-function handleExternalStore(key, raw) {
+let lastBrokenExternalAt = 0;
+function externalRawValid(key, raw) {
+if (raw == null) return true; /* 削除は正当な外部更新 */
+let p;
+try { p = JSON.parse(raw); } catch (e) { return false; }
+if (!p || typeof p !== "object" || Array.isArray(p)) return false;
+if (key === TEAM_KEY) return !!((p.pool && typeof p.pool === "object" && !Array.isArray(p.pool)) || ["GK", "DF", "MF", "FW"].some(k => Array.isArray(p[k])));
+if (key === LIFE_KEY) return !!normalizeLife(p);
+return true;
+}
+function handleExternalStore(key, raw, quiet) {
+/* 壊れた外部値で現在の状態を空/旧値に上書きしない。現在の内容を保持し、
+   次の保存で正しい値に置き換えられるよう基準だけ合わせる */
+if (!externalRawValid(key, raw)) {
+storeBase[key] = raw;
+if (!quiet && performance.now() - lastBrokenExternalAt > 5000) {
+lastBrokenExternalAt = performance.now();
+toast("別の画面のデータが壊れているため取り込まず、現在の内容を保持しています");
+}
+return true;
+}
 noteSaveOk(key);
 if (key === "sls_sound_v1") {
 storeBase[key] = raw;
-try { const p = raw? JSON.parse(raw): null; if (p) { if (typeof p.v === "number") Sound.vol = clamp(p.v, 0, 100) / 100; if (typeof p.m === "boolean") Sound.muted = p.m; Sound.applyVol(); syncVolUI(); } } catch (e) {}
+if (!raw) { Sound.vol = 1; Sound.muted = false; Sound.applyVol(); syncVolUI(); return true; }
+try { const p = JSON.parse(raw); if (typeof p.v === "number") Sound.vol = clamp(p.v, 0, 100) / 100; if (typeof p.m === "boolean") Sound.muted = p.m; Sound.applyVol(); syncVolUI(); } catch (e) {}
 return true;
 }
 if (key === TEAM_KEY) {
@@ -6519,7 +6689,7 @@ team = d.pool; formation = d.formation;
 pendingSwap = d.pendingSwap || null; pendingSwapQueue = d.pendingSwapQueue || [];
 disarmAgainConfirm();
 renderTeam(); renderPendingSwapUI();
-toast("別の画面でマイチームが更新されたため、最新の内容を取り込みました");
+if (!quiet) toast("別の画面でマイチームが更新されたため、最新の内容を取り込みました");
 return true;
 }
 if (key === META_KEY) {
@@ -6557,7 +6727,7 @@ const sbExt = $("spinBtn"); if (sbExt) { sbExt.disabled = false; sbExt.classList
 const tbExt = $("tierBanner"); if (tbExt) tbExt.classList.remove("on");
 renderTeam(); renderPendingSwapUI(); refreshResumeUI(); refreshGen2UI();
 show("scrTitle"); syncTitleMetaUI();
-toast(raw? "別の画面で人生が更新されたため、最新データを取り込みました": "別の画面で人生が終了したため、タイトルに戻りました");
+if (!quiet) toast(raw? "別の画面で人生が更新されたため、最新データを取り込みました": "別の画面で人生が終了したため、タイトルに戻りました");
 return true;
 }
 refreshResumeUI();
@@ -6566,7 +6736,15 @@ return true;
 return false;
 }
 window.addEventListener("storage", e => {
-if (!e.key) return;
+if (!e.key) {
+/* storage.clear(): 全キーが消えた外部更新として取り込む */
+handleExternalStore("sls_sound_v1", null, true);
+handleExternalStore(TEAM_KEY, null, true);
+handleExternalStore(META_KEY, null, true);
+handleExternalStore(LIFE_KEY, null, true);
+toast("別の画面でデータが消去されたため、最新の状態に合わせました");
+return;
+}
 if (e.key === "sls_sound_v1") {
 try { const p = e.newValue? JSON.parse(e.newValue): null; if (p) { if (typeof p.v === "number") Sound.vol = clamp(p.v, 0, 100) / 100; if (typeof p.m === "boolean") Sound.muted = p.m; Sound.applyVol(); syncVolUI(); } } catch (err) {}
 return;
@@ -6727,7 +6905,7 @@ const SHEET_HTML = `
 <p>名前と出身地、ポジションを決めて「はじめる」。あとは毎年「回す」を押すだけです(スペースキーでも回せます。大会や進路の「次へ」、プロ編の「結果を見る」もスペースキーで進めます。回転中やプロ編の開示・大一番の決着演出中に押すと演出をスキップします。進学先や大一番の方向、海外オファーなどの選択はスペースキーでは決まりません)。小学6年・中学3年・高校3年の終わりには大会(高校3年は選手権)があり、成績が良ければユースや強豪校からスカウトが来ます。高校卒業後は、評価次第でプロ内定・大学・社会人へ進路が分かれ、評価が低い場合はそのまま引退することもあります。大学卒業後も、プロ・社会人へ進めなければ引退となります。大学から社会人へ進むと地域リーグからJFL昇格を目指す2段階の挑戦になり、プロに届かなくてもその所属のまま引退までプレーを続けられます。高校から直接社会人へ進むとプロ判定のない代わりに、引退まで長くプレーし切る人生になります。</p>
 <p>人生の途中でも、画面左上の「タイトル」ボタンから保存してタイトルに戻れます(タイトルの「つづきから」で、確定済みの結果・選択肢・進路発表は同じ内容から再開できます。演出の途中や、選びかけの選択肢そのものは再開されません。破棄ではありません)。回転中・大会中・演出中・結果カード表示中は戻れません(大会と結果カードではボタン自体が出ません)。つづきがある状態で「はじめる」を押すと、途中の人生が消える前に確認が出るので、間違って上書きすることはありません。保存に失敗している間(警告表示中)は、確定した結果や選択が画面を閉じたときに残らず、引き直しになることがあります。</p>
 <h3>マイチームとバックアップ</h3>
-<p>人生が終わると、その選手はポジションのライン別プール(GK2人・DF6人・MF6人・FW4人、合計18人まで)に登録されます。スタメン11人はフォーメーションに合わせてライン内の総合順に自動選出され、配置は適正ポジションが優先されます(配置でスタメンの顔ぶれやチーム力=スタメン総合合計は変わりません)。プールが満杯のときは最弱の登録選手との入れ替え候補になり、判断は保留して後からでもできます(候補は保留中の1件と待ち64件の最大65件まで保持)。推定順位はスタメン11人が揃ったときだけ、チーム力から推定して表示します。</p>
+<p>人生が終わると、その選手はポジションのライン別プール(GK2人・DF6人・MF6人・FW4人、合計18人まで)に登録されます。スタメン11人はフォーメーションに合わせてライン内の総合順に自動選出され、配置は適正ポジションが優先されます(配置でスタメンの顔ぶれやチーム力=スタメン総合合計は変わりません)。プールが満杯で最弱の登録選手より総合が上のときは入れ替え候補になり、判断は保留して後からでもできます(候補は保留中の1件と待ち64件の最大65件まで保持)。最弱以下のときは登録されません。推定順位はスタメン11人が揃ったときだけ、チーム力から推定して表示します。</p>
 <p>バックアップはマイチームと記録を1つの文字列に書き出すもので、進行中の人生と音量設定は含まれません。旧形式(平均スケール時代)のバックアップも読み込めますが、その場合は総合を合計スケールへ換算し、物差し統一前の自己ベストは引き継ぎません。名前の履歴・前回の出身地・家系の項目がない旧バックアップでは、それらは現在の値を維持します。</p>`;
 $("sheetBody").innerHTML = SHEET_HTML;
 document.querySelectorAll("[data-sheet]").forEach(b => b.addEventListener("click", () => { Sound.ensure(); Sound.click("select"); openModalSheet("sheet", b, "sheetClose"); }));
@@ -6828,8 +7006,9 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
   function codePointLen(s) { return Array.from(String(s || "")).length; } /* サーバ char_length と同じ数え方 */
   function sliceCodePoints(s, n) { return Array.from(String(s || "")).slice(0, n).join(""); }
   /* ゼロ幅・制御・双方向制御・タグ文字など、見えない文字を取り除いて判定する。
-     家族絵文字などに使う ZWJ（U+200D）と異体字セレクタ（U+FE00-FE0F / U+E0100-E01EF）は
-     基底文字の見た目を変えるため除去しない（単体だけの名前は hasVisibleBase で弾く）。 */
+     ZWJ（U+200D）と異体字セレクタ（U+FE00-FE0F / U+E0100-E01EF）は、家族絵文字や
+     絵文字表示の切り替えなど見た目に必要な場合だけ残し、通常文字に付いた
+     見た目同一のバリアント（なりすまし用）は cleanName で取り除く。 */
   function isInvisibleCodePoint(cp) {
     return cp <= 0x1F || cp === 0x7F || cp === 0xAD || cp === 0x34F || cp === 0x61C ||
       cp === 0x115F || cp === 0x1160 || cp === 0x17B4 || cp === 0x17B5 ||
@@ -6841,14 +7020,45 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
       (cp >= 0x1BCA0 && cp <= 0x1BCA3) || (cp >= 0x1D173 && cp <= 0x1D17A) ||
       (cp >= 0xE0000 && cp <= 0xE007F);
   }
+  function isEmojiBase(c, cp) {
+    try { if (/^\p{Extended_Pictographic}$/u.test(c)) return true; } catch (e) {}
+    return (cp >= 0x1F000 && cp <= 0x1FAFF) || (cp >= 0x2600 && cp <= 0x27BF) ||
+      cp === 0x203C || cp === 0x2049 || cp === 0x3030 || cp === 0x303D ||
+      cp === 0x3297 || cp === 0x3299;
+  }
   function cleanName(s) {
-    var t = Array.from(String(s || "")).filter(function (c) {
+    var chars = Array.from(String(s || "")).filter(function (c) {
       return !isInvisibleCodePoint(c.codePointAt(0));
-    }).join("").trim();
-    /* 先頭の結合文字・異体字セレクタ・ZWJ と末尾の ZWJ は単体では見えないので落とす */
-    t = t.replace(/^[\u0300-\u036F\u1AB0-\u1AFF\u1DC0-\u1DFF\u20D0-\u20FF\uFE00-\uFE0F\uFE20-\uFE2F\u200D]+/, "");
-    t = t.replace(/^[\u{E0100}-\u{E01EF}]+/u, "");
-    t = t.replace(/\u200D+$/, "");
+    });
+    var out = [];
+    for (var i = 0; i < chars.length; i++) {
+      var c = chars[i], cp = c.codePointAt(0);
+      var prev = out.length ? out[out.length - 1] : "";
+      var prevCp = prev ? prev.codePointAt(0) : -1;
+      var nextCp = (i + 1 < chars.length) ? chars[i + 1].codePointAt(0) : -1;
+      if (cp === 0x200D) {
+        /* ZWJ は絵文字同士をつなぐ場合（家族絵文字・職業絵文字・旗など）だけ残す。
+           直前が絵文字／肌色修飾子／絵文字表示セレクタで、直後も絵文字のときのみ。 */
+        var prevOk = prev && (isEmojiBase(prev, prevCp) ||
+          (prevCp >= 0x1F3FB && prevCp <= 0x1F3FF) || prevCp === 0xFE0F);
+        var nextOk = nextCp >= 0 && isEmojiBase(chars[i + 1], nextCp);
+        if (!(prevOk && nextOk)) continue;
+      } else if (cp >= 0xFE00 && cp <= 0xFE0F) {
+        /* 異体字セレクタは絵文字表示の切り替え（❤️ 等）とキーキャップ（1️⃣）の
+           場合だけ残し、通常文字に付いた見た目同一バリアントは落とす */
+        var keycap = (prev === "#" || prev === "*" || (prevCp >= 0x30 && prevCp <= 0x39)) && nextCp === 0x20E3;
+        if (!((prev && isEmojiBase(prev, prevCp)) || keycap)) continue;
+      } else if (cp >= 0xE0100 && cp <= 0xE01EF) {
+        continue; /* 補遺の異体字セレクタは見た目同一バリアントになるため落とす */
+      } else if (cp >= 0x1F3FB && cp <= 0x1F3FF) {
+        /* 肌色修飾子は絵文字の直後だけ意味を持つ */
+        if (!(prev && isEmojiBase(prev, prevCp))) continue;
+      }
+      out.push(c);
+    }
+    var t = out.join("").trim();
+    /* 先頭の結合文字は単体では見えないので落とす */
+    t = t.replace(/^[\u0300-\u036F\u1AB0-\u1AFF\u1DC0-\u1DFF\u20D0-\u20FF\uFE20-\uFE2F]+/, "");
     return t.trim();
   }
   /* 結合文字・異体字セレクタ・不可視文字だけの名前でないか（見える基底文字があるか） */
@@ -7012,6 +7222,25 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
       localStorage.removeItem(k);
       return true;
     } catch (e) { return false; }
+  }
+  var pendingExternalDraft = null; /* フォーカス中に受けた他タブの下書き { value, base } */
+  /* 他タブで変わった下書きを入力欄へ反映する。フォーカス中（待機中でも）は
+     カーソル位置・編集中の意図を壊さないよう即時反映せず、フォーカスが外れた
+     時点で、未入力のままなら反映する。入力途中の値も上書きしない。 */
+  function applyExternalDraft(newDraft) {
+    var nameEl = document.getElementById("slsrName");
+    if (!nameEl) { lastDraftValue = newDraft; return; }
+    if (document.activeElement === nameEl && nameEl.value === lastDraftValue) {
+      pendingExternalDraft = { value: newDraft, base: nameEl.value };
+      lastDraftValue = newDraft;
+      return;
+    }
+    if (document.activeElement !== nameEl && nameEl.value === lastDraftValue) {
+      nameEl.value = newDraft;
+      pendingExternalDraft = null;
+      paintDraftNote(draftStorageOk());
+    }
+    lastDraftValue = newDraft;
   }
   function paintDraftNote(ok) {
     var el = document.getElementById("slsrDraftNote");
@@ -7266,6 +7495,10 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
     var el = document.getElementById("slsrIdWarn");
     if (!el) return;
     var html = identityWarnHtml();
+    /* 内容が同じなら作り直さない（updateTeam のたびにボタンが再生成され、
+       フォーカスが外れるのを防ぐ） */
+    if (el.innerHTML === html) { el.hidden = !html; return; }
+    var hadFocus = !!(document.activeElement && el.contains(document.activeElement));
     el.innerHTML = html;
     el.hidden = !html;
     var btn = document.getElementById("slsrResetId");
@@ -7277,7 +7510,15 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
       if (msg) msg.textContent = loadIdentity().persisted
         ? "登録情報を作り直しました。新しいチームとして登録できます。"
         : "登録情報を保存できませんでした。保存できる環境でお試しください。";
+      /* identity が変わったので順位・自分の行の強調も取り直す */
+      updateTeam("always");
+      var regBtn = document.getElementById("slsrRegister");
+      if (regBtn) regBtn.focus();
     });
+    if (hadFocus) {
+      var target = btn || document.getElementById("slsrRegister");
+      if (target) target.focus();
+    }
   }
 
   /* 本体側の選手登録・入れ替え・フォーメーション変更・バックアップ読み込み・
@@ -7289,7 +7530,17 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
      取得失敗時は lastFetchedSig を進めないので、focus/表示復帰で自動再試行される。 */
   function updateTeam(refreshMode) {
     var team = computeTeam();
-    var sig = [team.ok ? 1 : 0, team.starters || 0, team.power || 0, team.formation || "", team.reason || ""].join("|");
+    /* identity（別タブでの作り直し・登録更新）も署名に含める。チームが同じでも
+       identity が変われば順位を取り直し、自分の行の強調が古いまま残らない */
+    var idSig = "";
+    if (configured()) {
+      var st = loadIdentity();
+      var id = st.id;
+      idSig = id
+        ? [id.client_id, id.name || "", id.registered_power, id.registered_formation, id.registered_date].join(",")
+        : ("none:" + (st.corrupted ? "corrupted" : st.readFailed ? "readFailed" : "nopersist"));
+    }
+    var sig = [team.ok ? 1 : 0, team.starters || 0, team.power || 0, team.formation || "", team.reason || "", idSig].join("|");
     lastTeamSig = sig;
     var note = document.getElementById("slsrTeamNote");
     if (note) {
@@ -7342,6 +7593,17 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
       paintDraftNote(saveNameDraft(nameEl.value || ""));
     });
     nameEl.addEventListener("change", function () { paintDraftNote(saveNameDraft(nameEl.value || "")); });
+    nameEl.addEventListener("blur", function () {
+      if (!pendingExternalDraft) return;
+      var p = pendingExternalDraft;
+      pendingExternalDraft = null;
+      /* フォーカス中に自分で入力していたら（base と違う）自分の入力を優先する */
+      if (nameEl.value === p.base) {
+        nameEl.value = p.value;
+        lastDraftValue = p.value;
+        paintDraftNote(draftStorageOk());
+      }
+    });
     lastDraftValue = nameEl.value;
     paintDraftNote(draftStorageOk());
     document.getElementById("slsrReload").addEventListener("click", function () { updateTeam("always"); });
@@ -7464,7 +7726,8 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
     var btn = document.getElementById("slsrRegister");
     var nameEl = document.getElementById("slsrName");
     var name = cleanName(nameEl.value || "");
-    paintDraftNote(saveNameDraft(name));
+    /* 下書きは入力欄の表示どおり保持する（整形済みの名前で無言で書き換えない） */
+    paintDraftNote(saveNameDraft(nameEl.value || ""));
     if (!name || !hasVisibleBase(name)) { msg.innerHTML = "<span class='slsr-err'>ランキング表示名を入力してください（空白や見えない文字だけの名前は使えません）。</span>"; nameEl.focus(); return; }
     if (codePointLen(name) > 20) { msg.innerHTML = "<span class='slsr-err'>表示名は20文字以内にしてください（現在" + codePointLen(name) + "文字）。</span>"; return; }
     if (!team.ok) { msg.innerHTML = "<span class='slsr-err'>" + esc(team.reason) + "</span>"; return; }
@@ -7486,7 +7749,6 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
     registering = true;
     btn.disabled = true;
     msg.textContent = "登録中…";
-    var nameInputAtStart = nameEl.value;
     /* 別タブと同時に初回登録しても identity が割れないよう、対応環境では
        ロック内で identity を再確認してから登録する */
     var startRegister = function () {
@@ -7526,8 +7788,9 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
       } else {
         identityState = null;
       }
-      /* 通信中に表示名欄が変更されていたら、古い名前で下書きを上書きしない */
-      paintDraftNote(saveNameDraft(nameEl.value === nameInputAtStart ? name : (nameEl.value || "")));
+      /* 下書きは入力欄の表示どおり保持する。通信中に変更されていた場合も
+         古い名前で上書きしない（現在の入力欄の値をそのまま保存する） */
+      paintDraftNote(saveNameDraft(nameEl.value || ""));
       var teamChanged = false;
       try {
         var teamNow = computeTeam();
@@ -7600,24 +7863,15 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
       window.addEventListener("storage", function (e) {
         if (!e) { scheduleUpdate(); return; }
         if (e.key === RANK_NAME_KEY) {
-          /* 他タブで下書きが変わったら反映する。ただしこのタブで入力中の値
-             （把握している下書きと食い違う値）は上書きしない */
-          var nameEl = document.getElementById("slsrName");
+          /* 他タブで下書きが変わったら反映する。フォーカス中・入力中の値は
+             上書きしない（applyExternalDraft が保留／破棄を判定する） */
           var newDraft = (typeof e.newValue === "string") ? sliceCodePoints(e.newValue, 64) : "";
-          if (nameEl && (nameEl.value === lastDraftValue || document.activeElement !== nameEl)) {
-            nameEl.value = newDraft;
-            paintDraftNote(true);
-          }
-          lastDraftValue = newDraft;
+          applyExternalDraft(newDraft);
           return;
         }
         if (e.key === TEAM_KEY || e.key === RANK_KEY || e.key === null) {
           if (e.key === RANK_KEY || e.key === null) identityState = null;
-          if (e.key === null) {
-            var nameEl2 = document.getElementById("slsrName");
-            if (nameEl2 && nameEl2.value === lastDraftValue) nameEl2.value = "";
-            lastDraftValue = "";
-          }
+          if (e.key === null) applyExternalDraft("");
           scheduleUpdate();
         }
       });
@@ -7656,6 +7910,7 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
     var BANNER_RESHOW_MS = 10 * 60 * 1000;
     var bannerEl = null;
     var bannerObserver = null;
+    var bannerResizeObserver = null;
     var bannerResizeHooked = false;
     function modalOpen() {
       var ids = ["sheet", "cardSheet", "startConfirm"];
@@ -7693,14 +7948,28 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
       if (modal && bannerEl.contains(document.activeElement)) document.activeElement.blur();
     }
     function watchBannerAnchors() {
-      if (!window.MutationObserver) return;
-      if (bannerObserver) bannerObserver.disconnect();
-      bannerObserver = new MutationObserver(positionBanner);
       var ids = ["titleBackBtn", "saveWarn", "sheet", "cardSheet", "startConfirm"];
-      for (var i = 0; i < ids.length; i++) {
-        var el = document.getElementById(ids[i]);
-        if (el) bannerObserver.observe(el, { attributes: true, attributeFilter: ["hidden", "class", "style"] });
+      if (window.MutationObserver) {
+        if (bannerObserver) bannerObserver.disconnect();
+        bannerObserver = new MutationObserver(positionBanner);
+        for (var i = 0; i < ids.length; i++) {
+          var el = document.getElementById(ids[i]);
+          if (el) bannerObserver.observe(el, { attributes: true, attributeFilter: ["hidden", "class", "style"] });
+        }
       }
+      /* 属性変更を伴わない高さ変化（Webフォント読み込み完了など）にも追従する */
+      if (window.ResizeObserver) {
+        if (bannerResizeObserver) bannerResizeObserver.disconnect();
+        bannerResizeObserver = new ResizeObserver(positionBanner);
+        var anchorIds = ["titleBackBtn", "saveWarn"];
+        for (var j = 0; j < anchorIds.length; j++) {
+          var a = document.getElementById(anchorIds[j]);
+          if (a) bannerResizeObserver.observe(a);
+        }
+      }
+      try {
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(positionBanner);
+      } catch (e) {}
     }
     function maybeReshowBanner() {
       if (!updateAvailable || document.getElementById("slsUpdateBanner")) return;
@@ -7709,19 +7978,32 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
     function showUpdateBanner() {
       updateAvailable = true;
       if (document.getElementById("slsUpdateBanner")) return;
+      /* 「あとで」で消した直後に controllerchange 等が来ても、再表示待ちの
+         間隔を無視して即再表示しない。残り時間でタイマーを張り直す */
+      if (bannerDismissedAt) {
+        var wait = BANNER_RESHOW_MS - (Date.now() - bannerDismissedAt);
+        if (wait > 0) {
+          if (bannerTimer) clearTimeout(bannerTimer);
+          bannerTimer = setTimeout(maybeReshowBanner, wait);
+          return;
+        }
+      }
       var bar = document.createElement("div");
       bar.id = "slsUpdateBanner";
       bar.setAttribute("role", "status");
       /* 主ボタン（回す等）・タイトル戻り・保存失敗警告を覆わない。
          z-index はシート(70)・確認ダイアログ(85)・保存警告(90)より下。 */
-      bar.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top, 0px));z-index:65;width:min(94vw,480px);box-sizing:border-box;background:rgba(10,24,16,.95);color:#eef5ee;border:1px solid rgba(255,215,120,.6);border-radius:12px;padding:8px 12px;font-size:12.5px;line-height:1.45;box-shadow:0 8px 24px rgba(0,0,0,.45);display:flex;flex-wrap:wrap;gap:8px;align-items:center";
+      /* 狭い画面でも高さが膨らまないよう、文言を短くしボタンは右に縦積みする */
+      bar.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top, 0px));z-index:65;width:min(94vw,480px);box-sizing:border-box;background:rgba(10,24,16,.95);color:#eef5ee;border:1px solid rgba(255,215,120,.6);border-radius:12px;padding:8px 10px;font-size:12.5px;line-height:1.4;box-shadow:0 8px 24px rgba(0,0,0,.45);display:flex;gap:8px;align-items:center";
       var text = document.createElement("span");
-      text.style.cssText = "flex:1 1 150px;min-width:0";
-      text.textContent = "新しいバージョンがあります。現在のゲームを終えてから再読み込みすると更新されます（保存データはそのままです）。";
+      text.style.cssText = "flex:1 1 auto;min-width:0";
+      text.textContent = "新しいバージョンがあります。現在のゲームを終えてから再読み込みしてください（保存データはそのまま）。";
+      var btnBox = document.createElement("span");
+      btnBox.style.cssText = "flex:none;display:flex;flex-direction:column;gap:6px";
       var btn = document.createElement("button");
       btn.type = "button";
       btn.textContent = "再読み込み";
-      btn.style.cssText = "flex:none;padding:7px 13px;border-radius:999px;border:0;background:#ffd778;color:#20300f;font-weight:700;cursor:pointer";
+      btn.style.cssText = "padding:6px 12px;border-radius:999px;border:0;background:#ffd778;color:#20300f;font-weight:700;font-size:12.5px;cursor:pointer;white-space:nowrap";
       btn.addEventListener("click", function () {
         if (reloading) return;
         reloading = true;
@@ -7730,19 +8012,21 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
       var close = document.createElement("button");
       close.type = "button";
       close.textContent = "あとで";
-      close.style.cssText = "flex:none;padding:7px 10px;border-radius:999px;border:0;background:rgba(255,255,255,.14);color:#eef5ee;cursor:pointer";
+      close.style.cssText = "padding:6px 12px;border-radius:999px;border:0;background:rgba(255,255,255,.14);color:#eef5ee;font-size:12.5px;cursor:pointer;white-space:nowrap";
       close.addEventListener("click", function () {
         bar.remove();
         bannerEl = null;
         if (bannerObserver) { bannerObserver.disconnect(); bannerObserver = null; }
+        if (bannerResizeObserver) { bannerResizeObserver.disconnect(); bannerResizeObserver = null; }
         bannerDismissedAt = Date.now();
         /* 「あとで」でも旧版のまま忘れないよう、一定時間後に再表示する */
         if (bannerTimer) clearTimeout(bannerTimer);
         bannerTimer = setTimeout(maybeReshowBanner, BANNER_RESHOW_MS);
       });
+      btnBox.appendChild(btn);
+      btnBox.appendChild(close);
       bar.appendChild(text);
-      bar.appendChild(btn);
-      bar.appendChild(close);
+      bar.appendChild(btnBox);
       document.body.appendChild(bar);
       bannerEl = bar;
       if (!bannerResizeHooked) {
