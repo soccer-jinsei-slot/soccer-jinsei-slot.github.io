@@ -6433,7 +6433,7 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
        登録のたびに別チームが増殖しないよう、登録自体を止めて警告します。
      ============================================================ -->
 <style>
-.slsr-panel{margin:14px auto 0;max-width:560px;background:rgba(10,24,16,.72);border:1px solid rgba(255,215,120,.45);border-radius:14px;padding:14px 16px;color:#eef5ee;font-size:14px;text-align:left}
+.slsr-panel{margin:14px auto 0;max-width:560px;background:rgba(10,24,16,.72);border:1px solid rgba(255,215,120,.45);border-radius:14px;padding:14px 12px;color:#eef5ee;font-size:14px;text-align:left}
 .slsr-panel h3{margin:0 0 8px;font-size:16px;color:#ffd778;letter-spacing:.04em}
 .slsr-panel p{margin:6px 0;line-height:1.55}
 .slsr-panel .slsr-note{font-size:12px;opacity:.8}
@@ -6444,9 +6444,12 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
 .slsr-btn{padding:10px 16px;border-radius:999px;border:0;background:#ffd778;color:#20300f;font-weight:700;font-size:14px;cursor:pointer}
 .slsr-btn.sub{background:rgba(255,255,255,.14);color:#eef5ee;font-weight:400}
 .slsr-btn:disabled{opacity:.5;cursor:default}
-.slsr-table{width:100%;border-collapse:collapse;margin-top:8px;font-size:13px}
-.slsr-table th,.slsr-table td{padding:5px 6px;border-bottom:1px solid rgba(255,255,255,.14);text-align:left;white-space:nowrap}
+.slsr-table{width:100%;border-collapse:collapse;margin-top:8px;font-size:12px;table-layout:fixed}
+.slsr-table col.rk{width:32px}.slsr-table col.pw{width:42px}.slsr-table col.fm{width:56px}.slsr-table col.dt{width:44px}
+.slsr-table th,.slsr-table td{padding:5px 4px;border-bottom:1px solid rgba(255,255,255,.14);text-align:left;white-space:nowrap;overflow:hidden}
+.slsr-table td.nm{text-overflow:ellipsis}
 .slsr-table td.pw,.slsr-table th.pw{text-align:right;font-variant-numeric:tabular-nums}
+.slsr-table td.dt,.slsr-table th.dt{text-align:right;font-variant-numeric:tabular-nums}
 .slsr-table tr.me td{background:rgba(255,215,120,.16);font-weight:700}
 .slsr-big{font-size:17px}
 .slsr-big b{color:#ffd778}
@@ -6702,7 +6705,7 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
   function fmtDate(s) {
     var d = new Date(s);
     if (isNaN(d.getTime())) return "";
-    return d.getFullYear() + "/" + ("0" + (d.getMonth() + 1)).slice(-2) + "/" + ("0" + d.getDate()).slice(-2);
+    return (d.getMonth() + 1) + "/" + d.getDate();
   }
   function fmtDateKey(s) {
     var d = new Date(s);
@@ -6871,7 +6874,7 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
       /* サーバー応答に client_id が無いため「自分の行」は完全には特定できない。
          表示名・チーム力・フォーメーション・登録日がすべて一致した場合だけ強調し、
          その限界を注記する（同条件の別チームも強調され得る）。 */
-      var t = "<table class='slsr-table'><tr><th>順位</th><th>表示名</th><th class='pw'>チーム力</th><th>フォーメーション</th><th>日付</th></tr>";
+      var t = "<table class='slsr-table'><colgroup><col class='rk'><col class='nm'><col class='pw'><col class='fm'><col class='dt'></colgroup><tr><th>順位</th><th>表示名</th><th class='pw' title='チーム力'>力</th><th title='フォーメーション'>布陣</th><th class='dt'>日付</th></tr>";
       var anyMine = false;
       for (var i = 0; i < rows.length; i++) {
         var r = rows[i];
@@ -6881,7 +6884,7 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
           r.formation === id.registered_formation &&
           fmtDateKey(r.updated_at) === id.registered_date);
         if (mine) anyMine = true;
-        t += "<tr" + (mine ? " class='me' title='自分の登録と思われる行'" : "") + "><td>" + (i + 1) + "</td><td>" + esc(r.display_name) + "</td><td class='pw'>" + esc(r.team_power) + "</td><td>" + esc(r.formation) + "</td><td>" + esc(fmtDate(r.updated_at)) + "</td></tr>";
+        t += "<tr" + (mine ? " class='me' title='自分の登録と思われる行'" : "") + "><td>" + (i + 1) + "</td><td class='nm' title='" + esc(r.display_name) + "'>" + esc(r.display_name) + "</td><td class='pw'>" + esc(r.team_power) + "</td><td>" + esc(r.formation) + "</td><td class='dt' title='" + esc(fmtDateKey(r.updated_at)) + "'>" + esc(fmtDate(r.updated_at)) + "</td></tr>";
       }
       t += "</table>";
       if (anyMine) t += "<p class='slsr-note'>強調行は、表示名・チーム力・フォーメーション・登録日が自分の登録と一致する行です（同じ条件の別チームも強調される場合があります）。</p>";

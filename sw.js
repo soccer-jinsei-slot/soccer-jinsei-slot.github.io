@@ -7,7 +7,7 @@
    ・install は資産ごとに個別キャッシュし、1件失敗しても SW 自体は有効化する。
    ・install/裏側更新の取得は HTTP キャッシュを経由しない（古い index を取り込まない）。
    ※ ゲームを更新したら CACHE_NAME のバージョンを上げること（例: sls-pwa-v23）。 */
-var CACHE_NAME = "sls-pwa-v23";
+var CACHE_NAME = "sls-pwa-v24";
 var CORE_ASSETS = [
   "./index.html",
   "./share.html",
