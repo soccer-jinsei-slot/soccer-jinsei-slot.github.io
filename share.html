@@ -21,9 +21,10 @@
 <meta name="twitter:image" content="https://soccer-jinsei-slot.github.io/ogp.png" />
 <meta name="twitter:image:alt" content="サッカー人生スロット" />
 <meta http-equiv="refresh" content="0; url=./" />
-<script>location.replace('./');</script>
+<script>location.replace('./' + location.search + location.hash);</script>
 </head>
 <body>
-<p><a href="./">サッカー人生スロットを開く</a></p>
+<p><a id="open" href="./">サッカー人生スロットを開く</a></p>
+<script>document.getElementById('open').href = './' + location.search + location.hash;</script>
 </body>
 </html>

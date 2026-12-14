@@ -1,13 +1,18 @@
 /* サッカー人生スロット 公開版 Service Worker
    方針：同一オリジンの GET（ページ・マニフェスト・アイコン・share/ogp）と
-   Google Fonts だけをキャッシュファースト＋裏側でネットワーク更新する。
-   Supabase などその他のクロスオリジン通信には一切触らない。
-   ・裏側更新は event.waitUntil() で延命し、途中で打ち切られないようにする。
+   Google Fonts だけを扱う。Supabase などその他のクロスオリジン通信には触らない。
+   ・HTML（index/share）はキャッシュ即返し＋裏側で再検証して更新する。
+   ・アイコン・ogp・manifest・フォントはキャッシュ優先で、裏側の再取得はしない
+     （版が変われば CACHE_NAME の更新で取り直される）。
+   ・install は index.html の取得に失敗したら失敗扱いにし、新SWを有効化しない。
+     旧SW・旧キャッシュがそのまま残るので、オフラインで開ける旧版を失わない。
+     index 以外の資産は1件失敗しても install を止めない。
+   ・activate は新キャッシュに index.html があるときだけ旧キャッシュを消す。
    ・"./" と "./index.html"、クエリ付きURLは正規キーに寄せて二重管理しない。
-   ・install は資産ごとに個別キャッシュし、1件失敗しても SW 自体は有効化する。
-   ・install/裏側更新の取得は HTTP キャッシュを経由しない（古い index を取り込まない）。
+     未知のパス（末尾スラッシュ含む）は index.html に寄せない。
+   ・opaque（中身を確認できない）応答はキャッシュしない（エラー応答の固定化防止）。
    ※ ゲームを更新したら CACHE_NAME のバージョンを上げること（例: sls-pwa-v23）。 */
-var CACHE_NAME = "sls-pwa-v25";
+var CACHE_NAME = "sls-pwa-v26";
 var CORE_ASSETS = [
   "./index.html",
   "./share.html",
@@ -21,26 +26,38 @@ var CORE_ASSETS = [
 self.addEventListener("install", function (event) {
   event.waitUntil(
     caches.open(CACHE_NAME).then(function (cache) {
+      var indexOk = false;
       return Promise.all(CORE_ASSETS.map(function (asset) {
         var req = new Request(asset, { cache: "reload" });
         return fetch(req).then(function (res) {
-          if (res && res.ok) return cache.put(asset, res);
+          if (res && res.ok) {
+            if (asset === "./index.html") indexOk = true;
+            return cache.put(asset, res);
+          }
           return undefined;
-        }).catch(function () { return undefined; }); /* 1件失敗しても install を失敗させない */
-      }));
-    }).then(function () {
-      return self.skipWaiting();
+        }).catch(function () { return undefined; });
+      })).then(function () {
+        /* 本体が取れていない新版を有効化すると、旧キャッシュ削除で
+           オフラインで開ける旧版まで失う。install を失敗させて旧版を保持する。 */
+        if (!indexOk) throw new Error("index.html precache failed");
+        return self.skipWaiting();
+      });
     })
   );
 });
 
 self.addEventListener("activate", function (event) {
   event.waitUntil(
-    caches.keys().then(function (keys) {
-      return Promise.all(keys.map(function (key) {
-        if (key !== CACHE_NAME) return caches.delete(key);
-        return undefined;
-      }));
+    caches.open(CACHE_NAME).then(function (cache) {
+      return cache.match("./index.html");
+    }).then(function (indexCached) {
+      if (!indexCached) return undefined; /* 新版が不完全なら旧キャッシュを消さない */
+      return caches.keys().then(function (keys) {
+        return Promise.all(keys.map(function (key) {
+          if (key !== CACHE_NAME) return caches.delete(key);
+          return undefined;
+        }));
+      });
     }).then(function () {
       return self.clients.claim();
     })
@@ -48,10 +65,17 @@ self.addEventListener("activate", function (event) {
 });
 
 /* 同一オリジンURLを正規キャッシュキーへ寄せる。
-   ルート / index.html / クエリ付きはすべて ./index.html として扱う。 */
+   スコープ直下 / index.html / クエリ付きだけを ./index.html として扱い、
+   未知のパスはそのまま（クエリ・ハッシュ除去のみ）にする。 */
+function scopePath() {
+  try { return new URL(self.registration.scope).pathname; } catch (e) { return "/"; }
+}
+function isAppPath(path) {
+  var sp = scopePath();
+  return path === sp || path === sp + "index.html";
+}
 function canonicalKey(url) {
-  var path = url.pathname;
-  if (path === "/" || /\/$/.test(path) || /\/index\.html$/.test(path)) {
+  if (isAppPath(url.pathname)) {
     return new URL("./index.html", self.registration.scope).href;
   }
   var clean = new URL(url.href);
@@ -72,26 +96,37 @@ self.addEventListener("fetch", function (event) {
   if (!sameOrigin && !isFontUrl(url)) return; /* Supabase等は素通し */
 
   var key = sameOrigin ? canonicalKey(url) : url.href;
-  var isHtml = sameOrigin && (/\.html$/.test(new URL(key).pathname));
-  /* 裏側更新: HTMLは HTTP キャッシュを再検証し、古い版を取り込まない */
-  var network = fetch(req, isHtml ? { cache: "no-cache" } : undefined).then(function (res) {
-    if (res && (res.ok || res.type === "opaque")) {
-      var copy = res.clone();
-      return caches.open(CACHE_NAME).then(function (cache) {
-        return cache.put(key, copy);
-      }).then(function () { return res; }, function () { return res; });
-    }
-    return res;
-  });
-  /* respondWith の解決後も裏側 fetch/put が打ち切られないよう延命する */
-  event.waitUntil(network.then(function () {}, function () {}));
+  var isHtml = sameOrigin && /\.html$/.test(new URL(key).pathname);
+
+  function fetchAndCache() {
+    var opts;
+    if (isHtml) opts = { cache: "no-cache" }; /* 古いHTMLを取り込まない */
+    else if (isFontUrl(url)) opts = { mode: "cors", credentials: "omit" }; /* opaque化を避ける */
+    return fetch(req, opts).then(function (res) {
+      if (res && res.ok) { /* opaque・エラー応答はキャッシュしない */
+        var copy = res.clone();
+        return caches.open(CACHE_NAME).then(function (cache) {
+          return cache.put(key, copy);
+        }).then(function () { return res; }, function () { return res; });
+      }
+      return res;
+    });
+  }
 
   event.respondWith(
     caches.match(key).then(function (cached) {
-      if (cached) return cached; /* キャッシュ即返し、裏で network が更新する */
-      return network.catch(function () {
-        /* オフラインで未キャッシュ: ナビゲーションは本体へ寄せる */
-        if (req.mode === "navigate") return caches.match(new URL("./index.html", self.registration.scope).href);
+      if (cached) {
+        if (isHtml) {
+          /* HTMLだけ裏側で再検証する。respondWith解決後も打ち切られないよう延命 */
+          event.waitUntil(fetchAndCache().then(function () {}, function () {}));
+        }
+        return cached;
+      }
+      return fetchAndCache().catch(function () {
+        /* オフラインで未キャッシュ: アプリ本体へのナビゲーションだけ本体へ寄せる */
+        if (req.mode === "navigate" && sameOrigin && isAppPath(url.pathname)) {
+          return caches.match(new URL("./index.html", self.registration.scope).href);
+        }
         return Response.error();
       });
     })
