@@ -6445,7 +6445,7 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
 .slsr-btn.sub{background:rgba(255,255,255,.14);color:#eef5ee;font-weight:400}
 .slsr-btn:disabled{opacity:.5;cursor:default}
 .slsr-table{width:100%;border-collapse:collapse;margin-top:8px;font-size:12px;table-layout:fixed}
-.slsr-table col.rk{width:32px}.slsr-table col.pw{width:42px}.slsr-table col.fm{width:56px}.slsr-table col.dt{width:44px}
+.slsr-table col.rk{width:32px}.slsr-table col.pw{width:58px}.slsr-table col.fm{width:56px}.slsr-table col.dt{width:44px}
 .slsr-table th,.slsr-table td{padding:5px 4px;border-bottom:1px solid rgba(255,255,255,.14);text-align:left;white-space:nowrap;overflow:hidden}
 .slsr-table td.nm{text-overflow:ellipsis}
 .slsr-table td.pw,.slsr-table th.pw{text-align:right;font-variant-numeric:tabular-nums}
@@ -6874,7 +6874,7 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
       /* サーバー応答に client_id が無いため「自分の行」は完全には特定できない。
          表示名・チーム力・フォーメーション・登録日がすべて一致した場合だけ強調し、
          その限界を注記する（同条件の別チームも強調され得る）。 */
-      var t = "<table class='slsr-table'><colgroup><col class='rk'><col class='nm'><col class='pw'><col class='fm'><col class='dt'></colgroup><tr><th>順位</th><th>表示名</th><th class='pw' title='チーム力'>力</th><th title='フォーメーション'>布陣</th><th class='dt'>日付</th></tr>";
+      var t = "<table class='slsr-table'><colgroup><col class='rk'><col class='nm'><col class='pw'><col class='fm'><col class='dt'></colgroup><tr><th>順位</th><th>表示名</th><th class='pw'>チーム力</th><th title='フォーメーション'>布陣</th><th class='dt'>日付</th></tr>";
       var anyMine = false;
       for (var i = 0; i < rows.length; i++) {
         var r = rows[i];
