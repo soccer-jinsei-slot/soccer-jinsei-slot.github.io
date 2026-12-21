@@ -126,15 +126,34 @@
   }
   .tt-field select:focus{ border-color:rgba(245,197,66,.7); box-shadow:0 0 0 3px rgba(245,197,66,.18); }
   .pref-note{ margin:-6px 2px 0; font-size:12px; font-weight:700; line-height:1.55; color:var(--ink-dim); }
-  /* ---------- 二代目(家系) ---------- */
+  /* ---------- 家系候補(二代目・複数保留+横スライド) ---------- */
   .gen2-box{ border-radius:14px; background:rgba(46,20,44,.55); border:1px solid rgba(255,122,168,.45); padding:11px 13px 12px; }
   .gen2-box[hidden]{ display:none; }
   .gen2-head{ display:flex; align-items:center; gap:10px; }
   .gen2-title{ font-size:13.5px; font-weight:900; letter-spacing:.06em; color:#ffd3e4; flex:1; line-height:1.5; }
   .gen2-title small{ display:block; font-size:11.5px; font-weight:700; color:var(--ink-dim); letter-spacing:0; }
-  .gen2-toggle{ appearance:none; cursor:pointer; font-family:inherit; flex:none; min-width:64px; min-height:38px; padding:8px 14px; border-radius:999px; font-size:13px; font-weight:900; letter-spacing:.08em; color:var(--ink-dim); background:rgba(10,17,40,.85); border:1px solid var(--line); }
-  .gen2-toggle.on{ color:#2a0616; background:linear-gradient(180deg,#ffc2da,#ff7aa8); border-color:#ff7aa8; box-shadow:0 4px 16px rgba(255,122,168,.4); }
+  .gen2-count{ flex:none; font-family:"Rajdhani",sans-serif; font-size:14px; font-weight:700; color:#ffd3e4; background:rgba(255,122,168,.14); border:1px solid rgba(255,122,168,.45); border-radius:999px; padding:4px 10px; }
+  /* 横スライド: カード幅85%で次の候補が見える。縦スクロールと競合しないよう両方向のパンを受け、ブラウザの方向判定に任せる */
+  .gen2-track{ display:flex; gap:10px; overflow-x:auto; scroll-snap-type:x mandatory; margin:9px -2px 0; padding:2px 2px 4px; scrollbar-width:none; -webkit-overflow-scrolling:touch; touch-action:pan-x pan-y; overscroll-behavior-x:contain; }
+  .gen2-track::-webkit-scrollbar{ display:none; }
+  .gen2-card{ flex:0 0 85%; scroll-snap-align:start; display:flex; flex-direction:column; border-radius:12px; background:rgba(10,17,40,.72); border:1.5px solid rgba(255,122,168,.35); }
+  .gen2-track.single .gen2-card{ flex-basis:100%; }
+  .gen2-card.on{ border-color:#ff7aa8; background:rgba(74,24,52,.75); box-shadow:0 4px 16px rgba(255,122,168,.35); }
+  .gen2-pick{ appearance:none; cursor:pointer; font-family:inherit; text-align:left; color:var(--ink); background:none; border:0; padding:11px 12px 8px; display:flex; flex-direction:column; gap:5px; flex:1; }
+  .gen2-card-head{ display:flex; align-items:center; gap:8px; font-size:15px; font-weight:900; color:#ffd3e4; letter-spacing:.04em; }
+  .gen2-sel-badge{ display:none; font-size:10.5px; font-weight:900; color:#2a0616; background:linear-gradient(180deg,#ffc2da,#ff7aa8); border-radius:999px; padding:2px 8px; letter-spacing:.08em; }
+  .gen2-card.on .gen2-sel-badge{ display:inline-block; }
+  .gen2-card-sub{ font-size:11.5px; font-weight:700; line-height:1.55; color:var(--ink-dim); overflow-wrap:anywhere; }
+  .gen2-kids{ font-size:12.5px; font-weight:900; color:#ffe9b0; }
+  .gen2-kids.last{ color:#ffb3c8; }
+  .gen2-del{ appearance:none; cursor:pointer; font-family:inherit; align-self:flex-end; margin:0 8px 8px; font-size:11px; font-weight:700; color:var(--ink-dim); background:none; border:1px solid var(--line); border-radius:8px; padding:6px 10px; min-height:32px; }
+  .gen2-del.armed{ color:#fff; background:rgba(227,38,27,.85); border-color:#ff7847; }
+  .gen2-dots{ display:flex; justify-content:center; gap:6px; margin-top:6px; }
+  .gen2-dots i{ width:7px; height:7px; border-radius:50%; background:rgba(255,122,168,.3); }
+  .gen2-dots i.on{ background:#ff7aa8; }
   .gen2-note{ margin:8px 0 0; font-size:11.5px; font-weight:700; line-height:1.6; color:var(--ink-dim); }
+  .gen2-result-note{ text-align:center; font-size:13px; line-height:1.7; font-weight:700; color:#ffd3e4; background:rgba(46,20,44,.55); border:1px solid rgba(255,122,168,.45); border-radius:12px; padding:10px 12px; margin:14px 2px 0; }
+  .gen2-result-note[hidden]{ display:none; }
   .gen-chip{ background:rgba(255,122,168,.14); border-color:rgba(255,122,168,.5); color:#ffd3e4; }
   /* 名前と出身地は横並びにして、タイトル画面の縦の長さを従来並みに保つ */
   .tt-row2{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px; }
@@ -238,6 +257,9 @@
   .rail i.done{ background:#5f7099; }
   .rail i.now{ background:rgba(245,197,66,.35); }
   .rail i.now::after{ content:""; position:absolute; inset:0; background:var(--gold); transform-origin:left; animation:railpulse 1.1s ease-in-out infinite alternate; }
+  /* 回転中だけ現在年セグメントを灰色に(待機中は金パルス、確定後はその年のティア色。過去年は不変) */
+  .rail.spinning i.now{ background:rgba(154,168,189,.35); }
+  .rail.spinning i.now::after{ background:#9aa8bd; }
   @keyframes railpulse{ from{ transform:scaleX(.25);} to{ transform:scaleX(1);} }
 
   .cab{
@@ -1049,9 +1071,11 @@ const IMG_PRELOAD = Object.values(IMG).map(u => { const i = new Image(); i.src =
         <p class="pref-note" id="prefNote"></p>
         <div class="gen2-box" id="gen2Box" hidden>
           <div class="gen2-head">
-            <span class="gen2-title" id="gen2Title">二代目として始める<small id="gen2Sub"></small></span>
-            <button type="button" class="gen2-toggle" id="gen2Toggle" aria-pressed="false">OFF</button>
+            <span class="gen2-title">家系候補から始める<small id="gen2Sub"></small></span>
+            <span class="gen2-count" id="gen2Count"></span>
           </div>
+          <div class="gen2-track" id="gen2Track" role="group" aria-label="家系候補（横スライドで選択）"></div>
+          <div class="gen2-dots" id="gen2Dots" aria-hidden="true"></div>
           <p class="gen2-note" id="gen2Note"></p>
         </div>
       </form>
@@ -1082,7 +1106,7 @@ const IMG_PRELOAD = Object.values(IMG).map(u => { const i = new Image(); i.src =
       </div>
       <div class="bk" id="bkBox">
         <div class="bk-head">セーブデータ</div>
-        <p class="bk-note">マイチーム（登録選手・フォーメーション・入れ替え候補）と記録（人生回数・自己ベスト・名前の履歴・前回の出身地・家系）を1つの文字列に書き出せます。進行中の人生（つづき）と音量設定は含まれません。別の端末や、データが消えたように見えるときの復元用に控えておけます。</p>
+        <p class="bk-note">マイチーム（登録選手・フォーメーション・入れ替え候補）と記録（人生回数・自己ベスト・名前の履歴・前回の出身地・家系候補）を1つの文字列に書き出せます。進行中の人生（つづき）と音量設定は含まれません。別の端末や、データが消えたように見えるときの復元用に控えておけます。</p>
         <div class="bk-row">
           <button type="button" class="btn" id="bkExportBtn">書き出し</button>
           <button type="button" class="btn" id="bkImportBtn">読み込み</button>
@@ -1319,6 +1343,7 @@ const IMG_PRELOAD = Object.values(IMG).map(u => { const i = new Image(); i.src =
         </div>
         <button class="swap-hint" id="swapHint" type="button">▼ 入れ替え判断があります（タップで表示）</button>
         <p class="after" id="afterLine" hidden></p>
+        <p class="gen2-result-note" id="gen2ResultNote" hidden></p>
         <div class="res-actions">
           <button class="btn" id="shareBtn" type="button">結果をコピー</button>
           <button class="btn" id="saveBtn" type="button">画像を保存</button>
@@ -2731,14 +2756,19 @@ const NAME_HIST_MAX = 24;
 let nameHist = [];
 /* 前回選んだ出身地(タイトルの初期値)。"" はランダム。旧メタには無いので、その場合は "" のまま */
 let lastPref = "";
-/* ---------- 二代目(家系レコード) ----------
+/* ---------- 家系候補(二代目・複数保留) ----------
    GEN2_ENABLED を false にすると二代目モードは丸ごと無効になる(ライバルの RIVAL_ENABLED と同じ流儀)。
-   家系レコードは「結婚した人生が終わったとき」にだけ meta へ保存され、結婚していない人生では消えない。
+   結婚した人生が終わるたびに家系候補が meta の lineages 配列へ追加され(上限5件、超えたら最古を
+   押し出す)、結婚していない人生では候補は消えない。代数は候補ごとに独立(分家扱い)。
+   各候補は結婚時に抽選された「子どもの人数」(残数)を持ち、候補で開始するたび1減って
+   0になると消える。旧形式の単体 lineage は1件の候補として引き継ぎ、保存時は互換のため
+   meta.lineage に最新1件を併記する。
    父の素質は表示専用で継承しない(実測で素質+1の継承は没)。数値継承は
    「父と同じロールを選んだ場合のみ: 父の最高能力に初期+4・★一致・成長タイプ50%継承」と、
    相殺コストとして大会 need +0.02(父と比較される重圧)をセットで適用する */
 const GEN2_ENABLED = true;
-let lineage = null;
+const LINEAGE_MAX = 5;
+let lineages = [];
 function sanitizeLineage(x) {
 if (!GEN2_ENABLED) return null;
 if (!x || typeof x !== "object") return null;
@@ -2761,16 +2791,68 @@ if (!sOk(x.title, 40)) return null;
 if (!sOk(x.spouse, 20)) return null;
 return { name: x.name, role, pos: x.pos, bestKey: defs[bi][0], bestName: defs[bi][1], talent, type, gen, ov, title: x.title, spouse: x.spouse, pref: (typeof x.pref === "string" && PREF_MAP[x.pref])? x.pref: null };
 }
+/* 子どもの人数抽選: 結婚した夫婦が最終的に持つ子どもの数(完結出生児数、平均約1.9人)に
+   寄せた分布。1人40%・2人38%・3人16%・4人6%(平均1.88人) */
+function drawKids() { const r = Math.random(); return r < 0.40? 1: r < 0.78? 2: r < 0.94? 3: 4; }
+let lineageSeq = 0;
+function newLineageId() { return "lg" + Date.now().toString(36) + (lineageSeq++).toString(36) + Math.random().toString(36).slice(2, 7); }
+/* 候補1件の検証: 基本項目(sanitizeLineage)に一意IDと子ども残数を足す。
+   残数が無い/壊れている旧形式は分布で抽選して補い、残数0は使い切った候補として落とす */
+function sanitizeLineageEntry(x) {
+const base = sanitizeLineage(x);
+if (!base) return null;
+let kids = (x && typeof x.kids === "number" && isFinite(x.kids))? Math.round(x.kids): null;
+if (kids != null && kids <= 0) return null;
+if (kids == null || kids > 4) kids = drawKids();
+const id = (x && typeof x.id === "string" && x.id && x.id.length <= 40)? x.id: newLineageId();
+return Object.assign(base, { id, kids });
+}
+/* 候補リストの検証: 不正な要素は落とし、ID重複は振り直し、上限超過は新しい側を残す */
+function sanitizeLineages(arr) {
+if (!GEN2_ENABLED || !Array.isArray(arr)) return [];
+const out = [], seen = new Set();
+for (const x of arr) {
+const e = sanitizeLineageEntry(x);
+if (!e) continue;
+if (seen.has(e.id)) e.id = newLineageId();
+seen.add(e.id);
+out.push(e);
+}
+return out.slice(-LINEAGE_MAX);
+}
+/* meta/バックアップの家系項目を読む: lineages 配列があればそれを、無ければ旧単体 lineage を
+   1件の候補として引き継ぐ(残数は抽選)。どちらも無ければ undefined(=現在の候補を維持)。
+   prev は現在の候補リストで、単体移行時に同一候補ならID・残数を引き継いで抽選し直さない
+   (旧版タブの保存を取り込むたびに残数が変わるのを防ぐ) */
+function readLineagesFrom(p, prev) {
+if (!p || typeof p !== "object") return undefined;
+if (Array.isArray(p.lineages)) return sanitizeLineages(p.lineages);
+if (Object.prototype.hasOwnProperty.call(p, "lineage")) {
+const one = sanitizeLineage(p.lineage);
+if (!one) return [];
+const same = (prev || []).find(e => e.name === one.name && e.gen === one.gen && e.ov === one.ov && e.spouse === one.spouse);
+if (same) return [Object.assign(one, { id: same.id, kids: same.kids })];
+return [Object.assign(one, { id: newLineageId(), kids: drawKids() })];
+}
+return undefined;
+}
+function latestLineage() { return lineages.length? lineages[lineages.length - 1]: null; }
 /* フルネームから姓を取り出す: 空白区切りの先頭トークン(空白が無ければ名前全体を姓として扱う) */
 function seiOf(full) { const t = String(full || "").trim().split(/\s+/); return t[0] || "";}
-function saveMeta() { return storeSet(META_KEY, JSON.stringify({ lifeCount, bestRank, nameHist, rankScale: "uni1", lastPref, lineage }));}
+/* lineage 併記は旧版互換(最新1件だけが見える)。正は lineages 配列 */
+function saveMeta() { return storeSet(META_KEY, JSON.stringify({ lifeCount, bestRank, nameHist, rankScale: "uni1", lastPref, lineages, lineage: latestLineage() }));}
 (function loadMeta() { try { const raw = localStorage.getItem(META_KEY); storeBase[META_KEY] = raw; if (raw) { const p = JSON.parse(raw); if (!p || typeof p !== "object" || Array.isArray(p)) throw new Error("bad meta"); if (typeof p.lifeCount === "number" && isFinite(p.lifeCount)) lifeCount = clamp(Math.floor(p.lifeCount), 0, 999999); if (typeof p.bestRank === "number" && isFinite(p.bestRank) && p.bestRank >= 1 && p.bestRank <= COHORT) bestRank = Math.round(p.bestRank); if (Array.isArray(p.nameHist)) nameHist = p.nameHist.filter(m => typeof m === "string" && m).map(m => m.slice(0, 20)).slice(-NAME_HIST_MAX);
 if (typeof p.lastPref === "string" && (p.lastPref === "" || PREF_MAP[p.lastPref])) lastPref = p.lastPref;
-lineage = sanitizeLineage(p.lineage);
+const lgRead = readLineagesFrom(p, []);
+if (lgRead !== undefined) lineages = lgRead;
+/* 旧単体 lineage からの移行や、残数・IDの補完抽選は保存し直して固定する
+   (読み込むたびに子どもの人数が抽選し直されないように) */
+const lgDirty = lgRead !== undefined && (!Array.isArray(p.lineages) || p.lineages.some(x => !x || typeof x.kids !== "number" || typeof x.id !== "string" || !x.id));
 /* 順位の物差し統一(rankScale:"uni1")より前の自己ベストは、結果カード専用の旧分布で計算された値で
    新しい物差しとは比較できないため引き継がない(人生回数と名の履歴はそのまま引き継ぐ)。
    印付きで保存し直すので、このリセットは初回だけ起きる */
 if (p.rankScale !== "uni1") { bestRank = null; saveMeta(); }
+else if (lgDirty) saveMeta();
 }} catch (e) {}})();
 /* フルネームから名を取り出す: 空白区切りの末尾トークン(空白が無ければ名前全体を名として扱う) */
 function meiOf(full) { const t = String(full || "").trim().split(/\s+/); return t[t.length - 1] || "";}
@@ -3502,10 +3584,10 @@ if (typeof m === "string" && m) nh.unshift(m.slice(0, 20));
 /* 前回の出身地も任意項目: 無い旧バックアップでは null(=現在の選択を維持) */
 let lp = null;
 if (p.meta.lastPref != null) { if (typeof p.meta.lastPref !== "string" || (p.meta.lastPref !== "" && !PREF_MAP[p.meta.lastPref])) return null; lp = p.meta.lastPref;}
-/* 家系レコードも任意項目: 項目自体が無い旧バックアップでは undefined(=現在のレコードを維持)。
-   項目がある場合は検証を通し、不正値はレコードなし(null)として扱う(バックアップ全体は弾かない) */
-let lg = undefined;
-if (Object.prototype.hasOwnProperty.call(p.meta, "lineage")) lg = sanitizeLineage(p.meta.lineage);
+/* 家系候補も任意項目: 項目自体が無い旧バックアップでは undefined(=現在の候補を維持)。
+   lineages 配列があればそれを、旧形式の単体 lineage だけなら1件の候補として読み込む
+   (子ども残数は抽選)。不正値は候補なしとして扱う(バックアップ全体は弾かない) */
+const lgs = readLineagesFrom(p.meta, []);
 const bkPend = sanitizePendingSwap(p.team.pendingSwap, bkSumScale);
 /* 候補キューも上限64件分だけ正規化し、超過分は軽い妥当性チェックで数えるだけにする */
 const bkPendQ = [];
@@ -3521,13 +3603,13 @@ bkPendQValid++;
 if (bkPendQ.length < 64) { const sx = sanitizePendingSwap(x, bkSumScale); if (sx) bkPendQ.push(sx); }
 }
 }
-return { formation: form, pool, lifeCount: lc, bestRank: br, nameHist: nh, lastPref: lp, lineage: lg, pendingSwap: bkPend, pendingSwapQueue: bkPendQ, truncatedQueue: Math.max(0, bkPendQValid - 64) };
+return { formation: form, pool, lifeCount: lc, bestRank: br, nameHist: nh, lastPref: lp, lineages: lgs, pendingSwap: bkPend, pendingSwapQueue: bkPendQ, truncatedQueue: Math.max(0, bkPendQValid - 64) };
 }
 let bkLastExport = "";
 $("bkExportBtn").addEventListener("click", () => {
 Sound.ensure(); Sound.click();
 const now = new Date();
-const data = { app: "soccer-life-slot", ver: BK_VER, ovScale: "sum", rankScale: "uni1", exportedAt: now.toISOString(), team: { formation, pool: team, pendingSwap, pendingSwapQueue }, meta: { lifeCount, bestRank, nameHist, lastPref, lineage } };
+const data = { app: "soccer-life-slot", ver: BK_VER, ovScale: "sum", rankScale: "uni1", exportedAt: now.toISOString(), team: { formation, pool: team, pendingSwap, pendingSwapQueue }, meta: { lifeCount, bestRank, nameHist, lastPref, lineages, lineage: latestLineage() } };
 bkLastExport = bkEncode(data);
 $("bkExportText").value = bkLastExport;
 $("bkWhen").textContent = "書き出し日時：" + now.toLocaleString("ja-JP");
@@ -3602,7 +3684,7 @@ if (bkExternal) {
 bkMsg("別の画面でデータが更新されていたため、復元は行わず最新の内容を取り込みました。もう一度読み込むと上書きできます。", false);
 return;
 }
-const bkOld = { team, formation, lifeCount, bestRank, pendingSwap, pendingSwapQueue, nameHist, lastPref, lineage, gen2On,
+const bkOld = { team, formation, lifeCount, bestRank, pendingSwap, pendingSwapQueue, nameHist, lastPref, lineages, gen2SelId,
 rawTeam: storeRaw(TEAM_KEY), rawMeta: storeRaw(META_KEY) };
 /* ロールバック: 自分が書いた分だけを戻す。書き換えの前後で外部更新が入っていたら
    その側は上書きせず外部更新を取り込み、もう一方は元の値へ戻して部分取込を残さない */
@@ -3621,12 +3703,12 @@ if (curT !== bkOld.rawTeam) { try { if (bkOld.rawTeam == null) localStorage.remo
 }
 const curM = storeRaw(META_KEY);
 if (curM !== undefined && curM !== bkOld.rawMeta && curM !== bkWrote.meta) {
-gen2On = false;
+gen2SelId = null;
 handleExternalStore(META_KEY, curM);
 if (rb === "ok") rb = "external";
 } else {
 lifeCount = bkOld.lifeCount; bestRank = bkOld.bestRank; nameHist = bkOld.nameHist;
-lastPref = bkOld.lastPref; lineage = bkOld.lineage; gen2On = bkOld.gen2On;
+lastPref = bkOld.lastPref; lineages = bkOld.lineages; gen2SelId = bkOld.gen2SelId;
 if (curM !== bkOld.rawMeta) { try { if (bkOld.rawMeta == null) localStorage.removeItem(META_KEY); else localStorage.setItem(META_KEY, bkOld.rawMeta); storeBase[META_KEY] = bkOld.rawMeta; } catch (e) { rb = "fail"; noteSaveFail(META_KEY); } }
 }
 renderTeam(); renderPendingSwapUI(); syncTitleMetaUI();
@@ -3641,7 +3723,7 @@ team = v.pool; formation = v.formation; lifeCount = v.lifeCount; bestRank = v.be
 pendingSwap = v.pendingSwap || null; pendingSwapQueue = v.pendingSwapQueue || []; renderPendingSwapUI();
 if (v.nameHist) nameHist = v.nameHist;
 if (v.lastPref != null) { lastPref = v.lastPref; syncPrefSelect(); }
-if (v.lineage !== undefined) { lineage = v.lineage; gen2On = false; refreshGen2UI(); }
+if (v.lineages !== undefined) { lineages = v.lineages; gen2SelId = null; refreshGen2UI(); }
 const okBkT = saveTeam();
 if (okBkT) bkWrote.team = storeBase[TEAM_KEY];
 if (!okBkT) { bkMsg(bkFailMsg(storeWasExternal()), false); return; }
@@ -4311,7 +4393,7 @@ const row = document.createElement("div");
 row.className = "reel" + (i === L.good? " good": "");
 row.innerHTML = `<span class="rname">${esc(name)}</span><span class="rgrade">G</span><span class="rbar"><i style="width:0%"></i></span><span class="rval"><span class="rv">0</span><span class="delta"></span></span>`;
 reelsEl.appendChild(row);
-reelRows.push({ row, grade: row.querySelector(".rgrade"), bar: row.querySelector(".rbar i"), val: row.querySelector(".rv"), delta: row.querySelector(".delta"), key: k, settled: true});
+reelRows.push({ row, grade: row.querySelector(".rgrade"), bar: row.querySelector(".rbar i"), val: row.querySelector(".rv"), delta: row.querySelector(".delta"), key: k });
 });
 }
 function paintReels(final) {
@@ -4322,11 +4404,8 @@ const g = gradeOf(v);
 r.val.textContent = Math.round(v);
 r.grade.textContent = g[1]; r.grade.style.color = g[2];
 r.bar.style.width = clamp(v, 0, 120) / 1.2 + "%";
-/* 能力バーは未停止(回転中)の行だけ灰色にし、止まった行はその時点で
-   従来どおりグレード色に戻す。溜め/ニアミス中も確定済みの行は色が戻り、
-   最終リールだけ灰色のままになる。回す前の待機表示も final 描画なので
-   従来どおりグレード色のまま。グレード文字・増分の色は従来どおり変えない */
-r.bar.style.background = (final || r.settled)? `linear-gradient(90deg, ${g[2]}88, ${g[2]})`: "linear-gradient(90deg, #8a919e, #b8bcc4)";
+/* 能力バーは回転中も含め常に従来どおりグレード色(黄色のDグレード含む) */
+r.bar.style.background = `linear-gradient(90deg, ${g[2]}88, ${g[2]})`;
 });
 }
 /* 順位・立場・背番号の表示値を、現在の総合と学年の物差しから切り取る(表示専用)。
@@ -4706,6 +4785,7 @@ const myEpoch = lifeEpoch;
 Sound.ensure(); U.busy = true; U.skip = false;
 const spinBtn = $("spinBtn");
 spinBtn.disabled = true; spinBtn.classList.add("spinning");
+$("rail").classList.add("spinning"); /* 回転中はレールの現在年セグメントを灰色に */
 /* 前の年のカテゴリ色(cm-*)も外し、通常年のコメントが前の色を引き継がないようにする */
 $("yearComment").className = "year-comment"; $("yearComment").textContent = "";
 /* 順位・立場・背番号はスピン開始では切り替えない。前の学年の確定表示(いま画面に出ている総合と
@@ -4721,7 +4801,7 @@ const restorePreSpin = () => {
 if (!preSpinL || myEpoch !== lifeEpoch) return false;
 L = JSON.parse(JSON.stringify(preSpinL));
 L.abildisp = null;
-try { reelRows.forEach(r => { r.settled = true; r.row.classList.remove("spinning", "stopped", "taming", "nearmiss"); r.delta.textContent = ""; }); paintReels(true); paintHUD(null); updateRushUI(); updateHeatUI(); setMarquee("タップして1年を回す", ""); } catch (e) {}
+try { reelRows.forEach(r => { r.row.classList.remove("spinning", "stopped", "taming", "nearmiss"); r.delta.textContent = ""; }); $("rail").classList.remove("spinning"); paintReels(true); paintHUD(null); updateRushUI(); updateHeatUI(); setMarquee("タップして1年を回す", ""); } catch (e) {}
 return true;
 };
 try {
@@ -4735,7 +4815,7 @@ if (relEv) { const applied = relApplyCap(relEv.d); o.gains.mental = (o.gains.men
 if (RIVAL_ENABLED && !relEv && L.stage === "school") rvEv = rollRivalYear(o);
 } catch (e) {
 console.error(e);
-U.busy = false; spinBtn.disabled = false; spinBtn.classList.remove("spinning");
+U.busy = false; spinBtn.disabled = false; spinBtn.classList.remove("spinning"); $("rail").classList.remove("spinning");
 /* 消費済みの中途半端な状態は保存しない(保存済みデータは回す前のまま) */
 if (L && myEpoch === lifeEpoch) { restorePreSpin(); toast("処理で問題が起きました。もう一度回せます"); }
 return;
@@ -4774,7 +4854,7 @@ if (relEv) tmpC.hist.push({ year: evC.year, text: relText(relEv), tier: relEv.ap
 if (rvEv) tmpC.hist.push({ year: evC.year, text: rivalText(rvEv), tier: rvEv.appliedDisp < 0? 0: 1, rel: true });
 tmpC.yearIdx++; tmpC.pendingAdvance = true; tmpC.abildisp = null; tmpC.lastDelta = o.effTotal;
 const okCommit = saveLife("slot");
-if (!okCommit && storeWasExternal()) { U.busy = false; spinBtn.classList.remove("spinning"); Sound.stopCrowd(); return; }
+if (!okCommit && storeWasExternal()) { U.busy = false; spinBtn.classList.remove("spinning"); $("rail").classList.remove("spinning"); Sound.stopCrowd(); return; }
 committed = tmpC;
 L = curL0;
 } catch (e) { console.error(e); committed = null; if (L !== curL0 && myEpoch === lifeEpoch) L = curL0; }
@@ -4788,7 +4868,7 @@ const startVals = abilList().map(([k]) => L.abils[k]);
 const startGrades = abilList().map(([k]) => gradeOf(L.abils[k])[1]);
 const spinMs = U.skip? 100: (o.tier >= 6 || o.freeze)? 1180: isHigh? 950: o.tier >= 2? 680: 400;
 let t0 = performance.now();
-reelRows.forEach(r => { r.settled = false; r.row.classList.add("spinning"); r.row.classList.remove("stopped", "taming"); r.grade.classList.remove("rankup"); r.delta.textContent = "";});
+reelRows.forEach(r => { r.row.classList.add("spinning"); r.row.classList.remove("stopped", "taming"); r.grade.classList.remove("rankup"); r.delta.textContent = "";});
 const scrambleDone = new Promise(res => {
 const stepScr = () => {
 if (!L || myEpoch !== lifeEpoch) { res(); return;}
@@ -4874,7 +4954,6 @@ setMarquee("回転中…", "");
 }
 }
 L.abildisp = abilList().map(([k], j) => j <= i? L.abils[k] - (k === "mental"? deferMental: 0): clamp(startVals[j] + rnd(-9, 14), 0, 120));
-r.settled = true; /* 止まった行は全確定を待たず、この時点でグレード色に戻す */
 paintReels();
 r.row.classList.remove("spinning");
 if (!RM && !U.skip) { r.row.classList.remove("stopped"); void r.row.offsetWidth; r.row.classList.add("stopped");}
@@ -4981,6 +5060,7 @@ else { spinFailed = true; spinBtn.disabled = false; if (L && myEpoch === lifeEpo
 } finally {
 Sound.stopCrowd();
 spinBtn.classList.remove("spinning");
+$("rail").classList.remove("spinning");
 U.busy = false;
 }
 if (!spinFailed) {
@@ -6199,13 +6279,23 @@ const _rvM = RIVAL_ENABLED? L.rival: null;
 const rvMeta = _rvM? (_rvM.kind === "peer"? " ・ 生涯のライバル " + _rvM.name + (_rvM.wins + _rvM.losses? "（通算" + _rvM.wins + "勝" + _rvM.losses + "敗）": "（対決なし）"): " ・ 壁 " + _rvM.name + " ― " + (_rvM.beaten? (_rvM.metStage || "") + "で撃破": "生涯未撃破")): "";
 const genMeta = (GEN2_ENABLED && L.gen2)? L.gen2.gen + "代目（父 " + L.gen2.fatherName + "） ・ ": "";
 $("cardMeta").textContent = (L.pref? L.pref + "出身 ・ ": "") + genMeta + TYPES[L.type] + " / 同学年 " + fmt(r.rank) + "位" + (L.married? " ・ " + (_spouseM && _spouseM.job? _spouseM.job + "の": "") + L.married + "と結婚": _lover? " ・ 恋人 " + (_lover.job? _lover.job + "の": "") + _lover.name: "") + rvMeta;
-/* 家系レコードの保存: 結婚した人生が終わったときだけ、最新に上書きする。
-   結婚していない人生が終わっても既存レコードは消さない。父の素質は表示専用で継承しない */
+/* 家系候補の追加: 結婚した人生が終わったときだけ、子どもの人数を抽選して候補リストへ追加する
+   (上限5件。超えたら最古を押し出して結果画面で知らせる)。結婚していない人生では候補は
+   変わらない。父の素質は表示専用で継承しない。代数は候補ごとに独立(分家) */
+let gen2NoteText = "";
 if (GEN2_ENABLED && L.married) {
 const ba = bestAbil();
-lineage = sanitizeLineage({ name: L.name, role: L.role, pos: L.pos, bestKey: ba.k, bestName: ba.n, talent: L.talent, type: L.type, gen: (L.gen2? L.gen2.gen: 1), ov, title: cardTitle(), spouse: L.married, pref: L.pref || null });
+const entry = sanitizeLineageEntry({ name: L.name, role: L.role, pos: L.pos, bestKey: ba.k, bestName: ba.n, talent: L.talent, type: L.type, gen: (L.gen2? L.gen2.gen: 1), ov, title: cardTitle(), spouse: L.married, pref: L.pref || null, kids: drawKids() });
+if (entry) {
+lineages.push(entry);
+let pushed = null;
+while (lineages.length > LINEAGE_MAX) pushed = lineages.shift();
+gen2NoteText = (pushed? "家系候補の保留が上限（" + LINEAGE_MAX + "件）のため、最古の" + (pushed.gen + 1) + "代目候補（父：" + pushed.name + "）と入れ替わりました。": "家系候補に追加されました。")
++ "タイトル画面で" + (entry.gen + 1) + "代目として始められます（子どもあと" + entry.kids + "人／保留中" + lineages.length + "件）";
+}
 }
 const aft = $("afterLine"); aft.hidden = false; aft.textContent = afterText();
+const gn = $("gen2ResultNote"); if (gn) { gn.hidden = !gen2NoteText; gn.textContent = gen2NoteText; }
 $("againSub").textContent = (lifeCount + 1) + "回目の人生へ";
 const okMetaFin = saveMeta(); const extMetaFin = !okMetaFin && storeWasExternal();
 resultEntryCid = "life" + lifeCount; /* 入れ替え欄の候補が今回の選手かどうかの判定用 */
@@ -6392,31 +6482,125 @@ sel.addEventListener("change", () => { Sound.ensure(); Sound.click("select"); la
 updatePrefNote();
 }
 function syncPrefSelect() { const sel = $("ttPref"); if (sel) { sel.value = lastPref || ""; updatePrefNote(); } }
-/* ---------- 二代目トグル(タイトル画面) ---------- */
-let gen2On = false;
+/* ---------- 家系候補カード(タイトル画面・横スライド) ----------
+   カード選択=従来の二代目トグルON相当、再タップ解除=通常の人生。
+   スペースキーでは選択決定しない(全体のスペース処理が既定動作を止めている。Enterは可) */
+let gen2SelId = null;
+let gen2DelArmId = null, gen2DelTimer = 0;
+let gen2RenderedSig = null;
+function gen2Selected() { return gen2SelId? lineages.find(e => e.id === gen2SelId) || null: null; }
 function refreshGen2UI() {
 const box = $("gen2Box"); if (!box) return;
-if (!GEN2_ENABLED || !lineage) { box.hidden = true; gen2On = false; return; }
+if (!GEN2_ENABLED || !lineages.length) { box.hidden = true; gen2SelId = null; gen2RenderedSig = null; return; }
 box.hidden = false;
-$("gen2Title").firstChild.textContent = "二代目として始める";
-$("gen2Sub").textContent = "父：" + lineage.name + "（" + lineage.pos + "／総合" + lineage.ov + "）の子として、" + (lineage.gen + 1) + "代目の人生を始める";
-$("gen2Note").textContent = "父と同じロール（" + (lineage.role === "gk"? "GK": "フィールド") + "）を選ぶと継承が効きます：父の最高能力「" + lineage.bestName + "」の初期値+4、★も" + lineage.bestName + "に一致、成長タイプは50%で父（" + TYPES[lineage.type] + "）を継承。代わりに「父と比較される重圧」として、大会の通過ラインが全回戦+0.02上がります。父と違うロールでは数値の継承も重圧も付かず、姓と代数の物語だけになります。名前を空欄にすると父の姓を引き継ぎ、出身地の初期値は父の出身地になります。父の素質（設定" + lineage.talent + "）は引き継ぎません。";
-const t = $("gen2Toggle");
-t.classList.toggle("on", gen2On);
-t.textContent = gen2On? "ON": "OFF";
-t.setAttribute("aria-pressed", gen2On? "true": "false");
+/* 選択中の候補が消えていたら(削除・押し出し・別タブ更新)選択を解除し、出身地も戻す */
+if (gen2SelId && !gen2Selected()) {
+gen2SelId = null;
+const sel0 = $("ttPref"); if (sel0) { sel0.value = lastPref || ""; updatePrefNote(); }
 }
-$("gen2Toggle").addEventListener("click", () => {
+$("gen2Sub").textContent = "保留中" + lineages.length + "件（上限" + LINEAGE_MAX + "件）" + (lineages.length > 1? "・横スライドで選ぶ": "");
+$("gen2Count").textContent = lineages.length + " / " + LINEAGE_MAX;
+const track = $("gen2Track");
+/* 候補の顔ぶれ・残数が変わったときだけ作り直す(選択だけの更新でスクロール位置と
+   フォーカスを失わないため) */
+const sig = lineages.map(e => e.id + ":" + e.kids).join("|");
+if (sig !== gen2RenderedSig) {
+gen2RenderedSig = sig;
+disarmGen2Delete();
+const keepScroll = track.scrollLeft;
+track.classList.toggle("single", lineages.length === 1);
+track.innerHTML = lineages.map(e => {
+const last = e.kids <= 1;
+return `<div class="gen2-card" data-id="${esc(e.id)}">
+<button type="button" class="gen2-pick" data-pick="${esc(e.id)}" aria-pressed="false">
+<span class="gen2-card-head"><b>${e.gen + 1}代目として始める</b><span class="gen2-sel-badge">選択中</span></span>
+<span class="gen2-card-sub">父：${esc(e.name)}（${esc(e.pos)}／総合${e.ov}）・母：${esc(e.spouse)}</span>
+<span class="gen2-card-sub">継承（父と同じ${e.role === "gk"? "GK": "フィールド"}時）：「${esc(e.bestName)}」初期+4・★一致・成長タイプ50%／重圧で大会ライン+0.02</span>
+<span class="gen2-kids${last? " last": ""}">子どもあと${e.kids}人${last? "（この候補で始められるのは今回が最後）": ""}</span>
+</button>
+<button type="button" class="gen2-del" data-del="${esc(e.id)}" aria-label="${e.gen + 1}代目候補（父：${esc(e.name)}）を削除">この候補を削除</button>
+</div>`;
+}).join("");
+track.scrollLeft = keepScroll;
+}
+track.querySelectorAll(".gen2-card").forEach(card => {
+const on = card.dataset.id === gen2SelId;
+card.classList.toggle("on", on);
+const pick = card.querySelector(".gen2-pick");
+if (pick) pick.setAttribute("aria-pressed", on? "true": "false");
+});
+const sel = gen2Selected();
+$("gen2Note").textContent = sel?
+"選択中：" + (sel.gen + 1) + "代目（父：" + sel.name + "）。父と同じロール（" + (sel.role === "gk"? "GK": "フィールド") + "）を選ぶと継承が効きます：父の最高能力「" + sel.bestName + "」の初期値+4、★も" + sel.bestName + "に一致、成長タイプは50%で父（" + TYPES[sel.type] + "）を継承。代わりに「父と比較される重圧」として、大会の通過ラインが全回戦+0.02上がります。父と違うロールでは数値の継承も重圧も付かず、姓と代数の物語だけになります。名前を空欄にすると父の姓を引き継ぎ、出身地の初期値は父の出身地になります。父の素質（設定" + sel.talent + "）は引き継ぎません。開始すると子どもが1人減り、" + (sel.kids <= 1? "この候補は今回で最後になります。": "あと" + (sel.kids - 1) + "人残ります。") + "カードを再タップすると解除できます。"
+: "カードをタップすると、その家系の子どもとして始められます（再タップで解除＝通常の人生）。候補は結婚した人生が終わるたびに追加され、最大" + LINEAGE_MAX + "件まで保留できます。子どもの人数は結婚時に抽選され（1人40%・2人38%・3人16%・4人6%、平均約1.9人）、候補で始めるたびに1人減って、0人になるとその候補は消えます。";
+updateGen2Dots();
+}
+function updateGen2Dots() {
+const dots = $("gen2Dots"); if (!dots) return;
+if (lineages.length <= 1) { dots.innerHTML = ""; return; }
+if (dots.children.length !== lineages.length) dots.innerHTML = lineages.map(() => "<i></i>").join("");
+const track = $("gen2Track");
+const card = track.querySelector(".gen2-card");
+const step = card? card.offsetWidth + 10: track.clientWidth;
+const idx = step? clamp(Math.round(track.scrollLeft / step), 0, lineages.length - 1): 0;
+Array.from(dots.children).forEach((d, i) => d.classList.toggle("on", i === idx));
+}
+function disarmGen2Delete() {
+gen2DelArmId = null; clearTimeout(gen2DelTimer);
+const track = $("gen2Track"); if (!track) return;
+track.querySelectorAll(".gen2-del.armed").forEach(b => { b.classList.remove("armed"); b.textContent = "この候補を削除"; });
+}
+function onGen2Pick(id) {
 Sound.ensure(); Sound.click("select");
-if (!lineage) return;
-gen2On = !gen2On;
+disarmGen2Delete();
+const entry = lineages.find(e => e.id === id);
+if (!entry) { refreshGen2UI(); return; }
+gen2SelId = gen2SelId === id? null: id;
 const sel = $("ttPref");
 if (sel) {
-if (gen2On && lineage.pref) sel.value = lineage.pref;
-else if (!gen2On) sel.value = lastPref || "";
+sel.value = (gen2SelId && entry.pref)? entry.pref: (lastPref || "");
 updatePrefNote();
 }
 refreshGen2UI();
+}
+/* 手動削除は二段階タップ確認(武装直後の連打では確定しない) */
+function onGen2Delete(btn) {
+const id = btn.dataset.del;
+const entry = lineages.find(e => e.id === id);
+if (!entry) { refreshGen2UI(); return; }
+Sound.ensure();
+if (gen2DelArmId !== id) {
+disarmGen2Delete();
+gen2DelArmId = id; markArmed("gen2Del");
+btn.classList.add("armed"); btn.textContent = "本当に削除？ もう一度タップ";
+Sound.click("select");
+clearTimeout(gen2DelTimer); gen2DelTimer = setTimeout(disarmGen2Delete, 4000);
+return;
+}
+if (confirmTooSoon("gen2Del", btn)) return;
+disarmGen2Delete();
+Sound.click("confirm");
+const idx = lineages.findIndex(e => e.id === id);
+lineages = lineages.filter(e => e.id !== id);
+if (gen2SelId === id) {
+gen2SelId = null;
+const sel = $("ttPref"); if (sel) { sel.value = lastPref || ""; updatePrefNote(); }
+}
+const okDel = saveMeta();
+refreshGen2UI();
+if (!okDel && storeWasExternal()) { syncTitleMetaUI(); toast("別の画面で記録が更新されたため、最新の内容を取り込みました"); return; }
+toast((entry.gen + 1) + "代目候補（父：" + entry.name + "）を削除しました");
+/* 作り直しでフォーカスが落ちるので、近くのカードか開始ボタンへ移す */
+const picks = $("gen2Track").querySelectorAll(".gen2-pick");
+const next = picks.length? picks[Math.min(idx, picks.length - 1)]: $("ttStart");
+if (next) next.focus();
+}
+$("gen2Track").addEventListener("scroll", () => { requestAnimationFrame(updateGen2Dots); }, { passive: true });
+$("gen2Track").addEventListener("click", ev => {
+const delBtn = ev.target.closest? ev.target.closest("[data-del]"): null;
+if (delBtn) { onGen2Delete(delBtn); return; }
+const pickBtn = ev.target.closest? ev.target.closest("[data-pick]"): null;
+if (pickBtn) onGen2Pick(pickBtn.dataset.pick);
 });
 function startLife() {
 const rawLife = storeRaw(LIFE_KEY);
@@ -6430,8 +6614,18 @@ return;
 lifeEpoch++;
 lifeCount++;
 const nameIn = $("ttName").value.trim();
-const asGen2 = GEN2_ENABLED && gen2On && !!lineage;
-const name = nameIn || (asGen2? genAutoName(seiOf(lineage.name)): genAutoName());
+const gen2Entry = GEN2_ENABLED? gen2Selected(): null;
+const asGen2 = !!gen2Entry;
+const name = nameIn || (asGen2? genAutoName(seiOf(gen2Entry.name)): genAutoName());
+/* 候補で開始したら子ども残数を1減らす(0で候補は消える)。人生回数と同じく開始時の
+   saveMeta で一緒に保存し、外部更新で開始が中止されたら取り込み側の値に戻る */
+let gen2LastChild = false;
+if (asGen2) {
+gen2Entry.kids--;
+gen2LastChild = gen2Entry.kids <= 0;
+if (gen2LastChild) lineages = lineages.filter(e => e.id !== gen2Entry.id);
+gen2SelId = null;
+}
 const okStartMeta = saveMeta();
 if (!okStartMeta && storeWasExternal()) { syncTitleMetaUI(); refreshResumeUI(); show("scrTitle"); toast("別の画面で記録が更新されたため、最新の内容を取り込みました。もう一度はじめてください"); return; }
 const pos = form.pos;
@@ -6440,15 +6634,15 @@ const pref = prefSel || pick(PREFS)[0];
 L = newLife(form.role, pos, name, pref);
 if (asGen2) {
 /* 継承は1代ごとに固定の+4のみ。父の能力値そのものや、父が受けた継承分は引き継がない */
-const applied = form.role === lineage.role;
-L.gen2 = { fatherName: lineage.name, gen: lineage.gen + 1, bestKey: lineage.bestKey, applied };
+const applied = form.role === gen2Entry.role;
+L.gen2 = { fatherName: gen2Entry.name, gen: gen2Entry.gen + 1, bestKey: gen2Entry.bestKey, applied };
 if (applied) {
-L.abils[lineage.bestKey] = clamp(L.abils[lineage.bestKey] + 4, 0, 120);
-const gi = ABIL[L.role].findIndex(d => d[0] === lineage.bestKey);
+L.abils[gen2Entry.bestKey] = clamp(L.abils[gen2Entry.bestKey] + 4, 0, 120);
+const gi = ABIL[L.role].findIndex(d => d[0] === gen2Entry.bestKey);
 if (gi >= 0) L.good = gi;
-if (Math.random() < 0.5) L.type = lineage.type;
+if (Math.random() < 0.5) L.type = gen2Entry.type;
 }
-gen2On = false; refreshGen2UI();
+refreshGen2UI();
 }
 L.abildisp = null;
 /* 前の人生のイベントテキストを新しい人生の画面に残さない */
@@ -6462,9 +6656,10 @@ $("spinBtn").disabled = false;
 setMarquee("タップして1年を回す", "");
 $("ttLife").textContent = lifeCount + "回目の人生";
 if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "位";
+if (gen2LastChild) toast("この家系の子どもは今回が最後です（候補はリストから消えました）");
 }
 /* 新規開始の確認: 「つづきから」できる途中セーブがある状態で「はじめる」を押したら、
-   上書きで途中の人生が消える前にダイアログで確認する(二代目トグルONの開始も同じ
+   上書きで途中の人生が消える前にダイアログで確認する(家系候補を選んだ開始も同じ
    フォーム経由なので同じ確認が出る)。途中セーブが無ければ従来どおり即開始。
    「やめる」・背景タップ・Escではタイトルに留まり、途中セーブはそのまま保持される */
 function closeStartConfirm() { const wasOpen = !$("startConfirm").hidden; $("startConfirm").hidden = true; syncModalLock(); if (wasOpen) armTapGuard(340); }
@@ -6787,7 +6982,7 @@ return true;
 if (key === META_KEY) {
 storeBase[key] = raw;
 if (!raw) { /* 別画面で記録が削除された: ローカルの古い値を復活させない */
-lifeCount = 0; bestRank = null; nameHist = []; lastPref = ""; lineage = null; gen2On = false;
+lifeCount = 0; bestRank = null; nameHist = []; lastPref = ""; lineages = []; gen2SelId = null;
 } else {
 try {
 const p = JSON.parse(raw);
@@ -6796,7 +6991,8 @@ if (typeof p.lifeCount === "number" && isFinite(p.lifeCount)) lifeCount = clamp(
 bestRank = (typeof p.bestRank === "number" && isFinite(p.bestRank) && p.bestRank >= 1 && p.bestRank <= COHORT)? Math.round(p.bestRank): null;
 if (Array.isArray(p.nameHist)) nameHist = p.nameHist.filter(m => typeof m === "string" && m).map(m => m.slice(0, 20)).slice(-NAME_HIST_MAX);
 if (typeof p.lastPref === "string" && (p.lastPref === "" || PREF_MAP[p.lastPref])) lastPref = p.lastPref;
-lineage = sanitizeLineage(p.lineage);
+const lgExt = readLineagesFrom(p, lineages);
+if (lgExt !== undefined) lineages = lgExt;
 }
 } catch (e) {}
 }
@@ -6816,6 +7012,7 @@ lifeEpoch++; L = null;
 clearOverlays(); U.busy = false; U.skip = false; Sound.stopCrowd();
 try { bmBusy = false; offerBusy = false; } catch (e) {}
 const sbExt = $("spinBtn"); if (sbExt) { sbExt.disabled = false; sbExt.classList.remove("spinning"); }
+const railExt = $("rail"); if (railExt) railExt.classList.remove("spinning");
 const tbExt = $("tierBanner"); if (tbExt) tbExt.classList.remove("on");
 renderTeam(); renderPendingSwapUI(); refreshResumeUI(); refreshGen2UI();
 show("scrTitle"); syncTitleMetaUI();
@@ -6986,19 +7183,21 @@ const SHEET_HTML = `
 <p>統一に合わせて、スカウト提示の閾値と大会の通過ラインは、従来の実効レートに合うよう再調整しました。検証としてルート別に30万人生ずつシミュレーションした結果、当時の実測ではプロ到達率は強豪ルート約0.40%・公立ルート約0.18%で、選手権出場率は約71%、スカウト提示率・選手権優勝率も統一前と同水準でした(現行版の再測値は冒頭のとおり強豪約0.39%・公立約0.20%です)。立場が正しい物差しで評価されるようになった分、大学・社会人へ進む人生の割合はわずかに増えています。</p>
 <h3>演出と音について</h3>
 <p>スピン中の予告は「チャンス→大チャンス→激アツ」と段階的に発展します。最終段階はその年の実際の結果に対応し、赤でチャンス、金で大チャンス、虹または覚醒で激アツまで発展します(覚醒は目とは独立なので、ハズレや通常の目でも覚醒の年は激アツになります。ガセ発展はありません)。また、最後のリール(メンタル)が開始時109未満で確定値103〜108となり、Sグレードの境界(109)まであと少しに迫った年は、そのリールが一瞬だけ109(S)に触れて滑り落ちる「ニアミス」の見せ方をしますが、能力値そのものは変わりません(虹の年と演出スキップ時は出ません)。</p>
-<p>「プチュン」(画面と音がプツッと切れて真っ暗・無音になり、間を置いてから爆発する演出)は、虹の年(基礎確率0.3%。強豪・RUSHでは上がります)とプロ内定のときだけ発動します。プロ編では、出来が上限際まで届いた虹級のシーズン(出来0.95以上)でも発動します。動きを減らす設定(Reduced Motion)では発動せず、演出スキップ中は虹の年・プロ編シーズンでは出ません(プロ内定だけはスキップ中でも出ます)。終えた年で好調(青以上か覚醒)が続くと「熱」のメーターに直近の連続年数が溜まっていきますが、これは表示専用で、抽選や判定には影響しません。学年レールの色も終えた年の記録で、金色に光る区切りが今年です。</p>
+<p>「プチュン」(画面と音がプツッと切れて真っ暗・無音になり、間を置いてから爆発する演出)は、虹の年(基礎確率0.3%。強豪・RUSHでは上がります)とプロ内定のときだけ発動します。プロ編では、出来が上限際まで届いた虹級のシーズン(出来0.95以上)でも発動します。動きを減らす設定(Reduced Motion)では発動せず、演出スキップ中は虹の年・プロ編シーズンでは出ません(プロ内定だけはスキップ中でも出ます)。終えた年で好調(青以上か覚醒)が続くと「熱」のメーターに直近の連続年数が溜まっていきますが、これは表示専用で、抽選や判定には影響しません。学年レールの色も終えた年の記録で、光る区切りが今年です(回転中は灰色になり、確定するとその年のティア色に変わります。能力バーは回転中もグレード色のままです)。</p>
 <p>音量はタイトル画面とスロット画面のスライダーで段階調整でき、設定はこの端末に保存されて次回も維持されます。スライダーを0にすると無音になります。</p>
 <h3>二代目モード</h3>
-<p>結婚した人生が終わると、その夫婦の子どもとして次の人生を始める「二代目」がタイトル画面で選べるようになります(結婚していない人生が終わっても、解放済みの家系は消えません。新しい結婚人生が終われば家系はそちらに更新されます)。結婚まで行く人生は、実測当時(社会人の長期編が入る前)で全体の約3.5%(強豪ルート3.42%・公立ルート3.56%)でした。現在の全体の結婚率は長期編の分だけこれより上がる見込みですが、それでも二代目はレアな特典です。</p>
+<p>結婚した人生が終わると、その夫婦の子どもとして次の人生を始める「家系候補」がタイトル画面に追加されます。候補は最大5件まで保留でき、横スライドで選んでカードをタップすると選択、再タップで解除(通常の人生)になります。結婚していない人生が終わっても保留中の候補は消えません。候補が5件ある状態で新しい結婚人生が終わると、最古の候補と入れ替わり、その旨が結果画面に表示されます。候補はカードのボタンから手動で削除もできます。代数は候補ごとに独立していて(分家扱い)、選んだ候補の子が結婚して人生を終えれば、その代数+1の候補が新たに追加されます。</p>
+<p>候補で始められる回数は、結婚時に抽選される「子どもの人数」で決まります。人数は結婚した夫婦が最終的に持つ子どもの数(完結出生児数、平均約1.9人)に寄せた分布で、1人40%・2人38%・3人16%・4人6%(平均1.88人)です。カードに「子どもあと○人」と残数が表示され、候補で始めるたびに1人減って、0人になるとその候補は消えます(最後の1人のときはカードの表示と開始時の通知で分かります)。</p>
+<p>結婚まで行く人生は、実測当時(社会人の長期編が入る前)で全体の約3.5%(強豪ルート3.42%・公立ルート3.56%)でした。現在の全体の結婚率は長期編の分だけこれより上がる見込みですが、それでも二代目はレアな特典です。</p>
 <p>継承が数値として効くのは、父と同じロール(フィールド同士／GK同士)を選んだときだけです(同じロール内ならポジションが違っても構いません)。内容は「父の最高能力の初期値+4(上限120)」「★能力が父の最高能力に一致」「成長タイプを50%の確率で継承」の3点で、世代を重ねても+4は固定で、父の能力値そのものや父が受けた継承分は引き継ぎません。父の素質(設定)は表示専用で、継承しません。名前を空欄にすると父の姓を引き継ぎ、出身地の初期値は父の出身地になります。父と違うロールを選んだ場合は、数値の継承も下の重圧も付かず、姓と「○代目」の表示だけの物語枠になります。</p>
-<p>相殺コストとして、継承が効いた二代目は「父と比較される重圧」で、大会の全回戦の通過ラインが+0.02上がります(出身地の補正やライバルの壁の加算とは別の項です。隠し補正にはしていません)。</p>
-<p>この仕様は実装前に実コードを複製したペアードシミュレーションで実測しました(フィールダー各ルート40万人生×条件別、GK各10万人生、父世代の分布確認に各15万人生。2026年12月10日)。継承だけだと二代目コホート内のプロ到達率の変化は強豪+0.013ポイント・公立+0.018ポイントで設計ゲート(±0.03ポイント)の内側でしたが、選手権出場率は+2.54〜+2.78ポイントとゲート(±1ポイント)を超過しました。分解すると効果はほぼ「初期+4」が運んでいて、「★一致+成長タイプ継承」だけなら数値効果はほぼゼロ(プロ率-0.007ポイント/選手権+0.01ポイント)でした。そこで相殺の+0.02を付けると選手権出場率はベースライン比-0.32ポイントまで戻ってゲート内に入ります(+0.03は-1.73ポイントと過剰でした)。当時の結婚率約3.5%を掛けた全人生ベースへの影響は、プロ率で+0.0005ポイント程度と無視できる水準です。</p>
+<p>相殺コストとして、継承が効いた候補の子は「父と比較される重圧」で、大会の全回戦の通過ラインが+0.02上がります(出身地の補正やライバルの壁の加算とは別の項です。隠し補正にはしていません)。</p>
+<p>この仕様は実装前に実コードを複製したペアードシミュレーションで実測しました(フィールダー各ルート40万人生×条件別、GK各10万人生、父世代の分布確認に各15万人生。2026年12月10日)。継承だけだと二代目コホート内のプロ到達率の変化は強豪+0.013ポイント・公立+0.018ポイントで設計ゲート(±0.03ポイント)の内側でしたが、選手権出場率は+2.54〜+2.78ポイントとゲート(±1ポイント)を超過しました。分解すると効果はほぼ「初期+4」が運んでいて、「★一致+成長タイプ継承」だけなら数値効果はほぼゼロ(プロ率-0.007ポイント/選手権+0.01ポイント)でした。そこで相殺の+0.02を付けると選手権出場率はベースライン比-0.32ポイントまで戻ってゲート内に入ります(+0.03は-1.73ポイントと過剰でした)。当時の結婚率約3.5%を掛けた全人生ベースへの影響は、プロ率で+0.0005ポイント程度と無視できる水準です。複数候補の保留と子どもの人数抽選は、候補で開始できる回数の配分を決めるだけで、1人生あたりの継承・重圧の数値効果は上記の実測どおり変わりません。</p>
 <h3>遊び方</h3>
 <p>名前と出身地、ポジションを決めて「はじめる」。あとは毎年「回す」を押すだけです(スペースキーでも回せます。大会や進路の「次へ」、プロ編の「結果を見る」もスペースキーで進めます。回転中やプロ編の開示・大一番の決着演出中に押すと演出をスキップします。進学先や大一番の方向、海外オファーなどの選択はスペースキーでは決まりません)。小学6年・中学3年・高校3年の終わりには大会(高校3年は選手権)があり、成績が良ければユースや強豪校からスカウトが来ます。高校卒業後は、評価次第でプロ内定・大学・社会人へ進路が分かれ、評価が低い場合はそのまま引退することもあります。大学卒業後も、プロ・社会人へ進めなければ引退となります。大学から社会人へ進むと地域リーグからJFL昇格を目指す2段階の挑戦になり、プロに届かなくてもその所属のまま引退までプレーを続けられます。高校から直接社会人へ進むとプロ判定のない代わりに、引退まで長くプレーし切る人生になります。</p>
 <p>人生の途中でも、画面左上の「タイトル」ボタンから保存してタイトルに戻れます(タイトルの「つづきから」で、確定済みの結果・選択肢・進路発表は同じ内容から再開できます。演出の途中や、選びかけの選択肢そのものは再開されません。破棄ではありません)。回転中・大会中・演出中・結果カード表示中は戻れません(大会と結果カードではボタン自体が出ません)。つづきがある状態で「はじめる」を押すと、途中の人生が消える前に確認が出るので、間違って上書きすることはありません。保存に失敗している間(警告表示中)は、確定した結果や選択が画面を閉じたときに残らず、引き直しになることがあります。</p>
 <h3>マイチームとバックアップ</h3>
 <p>人生が終わると、その選手はポジションのライン別プール(GK2人・DF6人・MF6人・FW4人、合計18人まで)に登録されます。スタメン11人はフォーメーションに合わせてライン内の総合順に自動選出され、配置は適正ポジションが優先されます(配置でスタメンの顔ぶれやチーム力=スタメン総合合計は変わりません)。プールが満杯で最弱の登録選手より総合が上のときは入れ替え候補になり、人生終了直後の結果画面でそのまま判断することも、判断を保留してタイトル画面で後から判断することもできます(候補は保留中の1件と待ち64件の最大65件まで保持)。最弱以下のときは登録されません。推定順位はスタメン11人が揃ったときだけ、チーム力から推定して表示します。</p>
-<p>バックアップはマイチームと記録を1つの文字列に書き出すもので、進行中の人生と音量設定は含まれません。旧形式(平均スケール時代)のバックアップも読み込めますが、その場合は総合を合計スケールへ換算し、物差し統一前の自己ベストは引き継ぎません。名前の履歴・前回の出身地・家系の項目がない旧バックアップでは、それらは現在の値を維持します。</p>`;
+<p>バックアップはマイチームと記録を1つの文字列に書き出すもので、進行中の人生と音量設定は含まれません。旧形式(平均スケール時代)のバックアップも読み込めますが、その場合は総合を合計スケールへ換算し、物差し統一前の自己ベストは引き継ぎません。名前の履歴・前回の出身地・家系候補の項目がない旧バックアップでは、それらは現在の値を維持します。旧形式の単体「家系」だけのバックアップは、家系候補1件として読み込まれます(子どもの残数は抽選)。</p>`;
 $("sheetBody").innerHTML = SHEET_HTML;
 document.querySelectorAll("[data-sheet]").forEach(b => b.addEventListener("click", () => { Sound.ensure(); Sound.click("select"); openModalSheet("sheet", b, "sheetClose"); }));
 function trapSheetKeys(sheetId, closeId) {
