@@ -150,7 +150,6 @@
   .gen2-kids.last{ color:#ffb3c8; }
   .gen2-del{ appearance:none; cursor:pointer; font-family:inherit; align-self:flex-end; margin:0 8px 8px; font-size:11.5px; font-weight:700; color:var(--ink-dim); background:none; border:1px solid var(--line); border-radius:8px; padding:10px 14px; min-height:44px; }
   .gen2-pick:focus-visible, .gen2-del:focus-visible{ outline:2px solid #ff7aa8; outline-offset:-2px; }
-  .gen2-del.armed{ color:#fff; background:rgba(227,38,27,.85); border-color:#ff7847; }
   .gen2-dots{ display:flex; justify-content:center; gap:6px; margin-top:4px; }
   .gen2-dots i{ width:7px; height:7px; border-radius:50%; background:rgba(255,122,168,.3); }
   .gen2-dots i.on{ background:#ff7aa8; }
@@ -798,6 +797,10 @@
     background:rgba(8,30,20,.88); border:1px solid rgba(126,226,184,.45); color:#dcffef;
   }
   .confirm-in .confirm-save small{ display:block; font-size:11px; font-weight:700; color:#9fd8bb; }
+  .confirm-in .confirm-save.danger{
+    background:rgba(46,10,10,.88); border-color:rgba(255,138,112,.5); color:#ffe3da; overflow-wrap:anywhere;
+  }
+  .confirm-in .confirm-save.danger small{ color:#ffb59f; }
   .confirm-btns{ display:flex; gap:9px; margin-top:16px; }
   .confirm-cancel, .confirm-go{
     appearance:none; cursor:pointer; font-family:inherit; min-height:50px; border-radius:12px;
@@ -1153,7 +1156,7 @@ const IMG_PRELOAD = Object.values(IMG).map(u => { const i = new Image(); i.src =
       </div>
       <button class="btn-again tt-start" id="ttStart" type="button"><b>はじめる</b><small id="ttLife">1回目の人生</small></button>
       <!-- バージョン: パッケージ刷新時に CACHE_NAME (sls-pwa-vNN) と同期して書き換える -->
-      <button type="button" class="tt-ver" id="ttVer" data-version="35" aria-haspopup="dialog" aria-label="ver.35 アップデート履歴を開く">ver.35</button>
+      <button type="button" class="tt-ver" id="ttVer" data-version="36" aria-haspopup="dialog" aria-label="ver.36 アップデート履歴を開く">ver.36</button>
     </section>
 
     <!-- スロット -->
@@ -1402,6 +1405,17 @@ const IMG_PRELOAD = Object.values(IMG).map(u => { const i = new Image(); i.src =
         <div class="confirm-btns">
           <button type="button" class="confirm-cancel" id="startConfirmCancel">やめる</button>
           <button type="button" class="confirm-go" id="startConfirmGo">新しく始める</button>
+        </div>
+      </div>
+    </div>
+    <div class="confirm-dialog" id="gen2DelConfirm" role="alertdialog" aria-modal="true" aria-labelledby="gen2DelConfirmTitle" aria-describedby="gen2DelConfirmText" hidden>
+      <div class="confirm-in">
+        <h2 id="gen2DelConfirmTitle">この候補を削除しますか？</h2>
+        <p id="gen2DelConfirmText">削除すると元に戻せません。この家系候補で人生を始めることはできなくなります。よろしいですか？</p>
+        <p class="confirm-save danger"><small>削除する候補</small><span id="gen2DelConfirmTarget"></span></p>
+        <div class="confirm-btns">
+          <button type="button" class="confirm-cancel" id="gen2DelCancel">キャンセル</button>
+          <button type="button" class="confirm-go" id="gen2DelGo">削除する</button>
         </div>
       </div>
     </div>
@@ -2423,7 +2437,7 @@ toastTimer = setTimeout(() => { el.classList.remove("on"); toastUntil = 0; }, du
 /* シート/ダイアログ共通: 背景スクロール固定・閉じたときのフォーカス復帰・開いた直後の連打ガード */
 const modalOpeners = {};
 function syncModalLock() {
-const anyOpen = ["sheet", "historySheet", "cardSheet", "startConfirm"].some(id => { const el = $(id); return el && !el.hidden; });
+const anyOpen = ["sheet", "historySheet", "cardSheet", "startConfirm", "gen2DelConfirm"].some(id => { const el = $(id); return el && !el.hidden; });
 document.body.classList.toggle("modal-open", anyOpen);
 }
 function openModalSheet(id, opener, focusId) {
@@ -2451,7 +2465,7 @@ pendingFocusRestore = { opener: op, until: performance.now() + 700 };
 setTimeout(() => { if (!openModalElSafe()) restoreFocusIfLost(); }, 400);
 }
 }
-function openModalElSafe() { return ["sheet", "historySheet", "cardSheet", "startConfirm"].some(id => { const el = $(id); return el && !el.hidden; }); }
+function openModalElSafe() { return ["sheet", "historySheet", "cardSheet", "startConfirm", "gen2DelConfirm"].some(id => { const el = $(id); return el && !el.hidden; }); }
 /* ---------- 保存(localStorage)と失敗時の警告 ---------- */
 const saveFailKeys = new Set();
 function noteSaveFail(key) {
@@ -6646,7 +6660,7 @@ function syncPrefSelect() { const sel = $("ttPref"); if (sel) { sel.value = last
    カード選択=従来の二代目トグルON相当、再タップ解除=通常の人生。
    スペースキーでは選択決定しない(全体のスペース処理が既定動作を止めている。Enterは可) */
 let gen2SelId = null;
-let gen2DelArmId = null, gen2DelTimer = 0;
+let gen2DelTargetId = null, gen2DelSnap = null;
 let gen2RenderedSig = null;
 function gen2Selected() { return gen2SelId? lineages.find(e => e.id === gen2SelId) || null: null; }
 function refreshGen2UI() {
@@ -6667,7 +6681,6 @@ const track = $("gen2Track");
 const sig = lineages.map(e => e.id + ":" + e.kids).join("|");
 if (sig !== gen2RenderedSig) {
 gen2RenderedSig = sig;
-disarmGen2Delete();
 const keepScroll = track.scrollLeft;
 track.classList.toggle("single", lineages.length === 1);
 track.innerHTML = lineages.map(e => {
@@ -6708,11 +6721,6 @@ const step = card? card.offsetWidth + 10: track.clientWidth;
 const idx = step? clamp(Math.round(track.scrollLeft / step), 0, lineages.length - 1): 0;
 Array.from(dots.children).forEach((d, i) => d.classList.toggle("on", i === idx));
 }
-function disarmGen2Delete() {
-gen2DelArmId = null; clearTimeout(gen2DelTimer);
-const track = $("gen2Track"); if (!track) return;
-track.querySelectorAll(".gen2-del.armed").forEach(b => { b.classList.remove("armed"); b.textContent = "この候補を削除"; });
-}
 let lastGen2Pick = { id: null, at: 0 };
 function onGen2Pick(id, btn) {
 /* 同じカードの連打で選択→即解除にならないよう最小間隔を置く(再タップ解除自体は維持) */
@@ -6720,7 +6728,6 @@ const nowPick = performance.now();
 if (lastGen2Pick.id === id && nowPick - lastGen2Pick.at < 450) { guardFeedback(btn); return; }
 lastGen2Pick = { id, at: nowPick };
 Sound.ensure(); Sound.click("select");
-disarmGen2Delete();
 const entry = lineages.find(e => e.id === id);
 if (!entry) { refreshGen2UI(); return; }
 gen2SelId = gen2SelId === id? null: id;
@@ -6731,23 +6738,60 @@ updatePrefNote();
 }
 refreshGen2UI();
 }
-/* 手動削除は二段階タップ確認(武装直後の連打では確定しない) */
+/* 手動削除は確認ボックス(モーダル)で確認する。「キャンセル」・背景タップ・Escでは
+   候補はそのまま残り、開いた削除ボタンへフォーカスが戻る。確定は開いた直後の
+   連打では効かず(450ms)、初期フォーカスは安全側の「キャンセル」。
+   スペースキーでは確定しない(全体のスペース処理がモーダル表示中は既定動作を止める) */
+function gen2DelLabel(entry) {
+return (entry.gen + 1) + "代目候補（父：" + entry.name + "／" + entry.pos + "・総合" + entry.ov + "）・母：" + entry.spouse + "・子どもあと" + entry.kids + "人";
+}
+function gen2DelSnapshot(entry) { return [entry.id, entry.gen, entry.name, entry.spouse, entry.kids].join("|"); }
+function focusNextGen2(idx) {
+/* 作り直しでフォーカスが落ちるので、近くのカードか開始ボタンへ移す */
+const picks = $("gen2Track").querySelectorAll(".gen2-pick");
+const next = picks.length? picks[Math.min(Math.max(idx || 0, 0), picks.length - 1)]: $("ttStart");
+if (next) next.focus();
+}
 function onGen2Delete(btn) {
+if (!$("gen2DelConfirm").hidden) return;
 const id = btn.dataset.del;
 const entry = lineages.find(e => e.id === id);
 if (!entry) { refreshGen2UI(); return; }
-Sound.ensure();
-if (gen2DelArmId !== id) {
-disarmGen2Delete();
-gen2DelArmId = id; markArmed("gen2Del");
-btn.classList.add("armed"); btn.textContent = "本当に削除？ もう一度タップ";
-Sound.click("select");
-clearTimeout(gen2DelTimer); gen2DelTimer = setTimeout(disarmGen2Delete, 4000);
+Sound.ensure(); Sound.click("deny");
+gen2DelTargetId = id; gen2DelSnap = gen2DelSnapshot(entry);
+$("gen2DelConfirmTarget").textContent = gen2DelLabel(entry);
+openModalSheet("gen2DelConfirm", btn, "gen2DelCancel");
+markArmed("gen2Del"); /* 開いた直後の連打で確定しない(取消は即時) */
+}
+function cancelGen2Delete() {
+if ($("gen2DelConfirm").hidden) return;
+gen2DelTargetId = null; gen2DelSnap = null;
+closeModalSheet("gen2DelConfirm"); /* 開いた削除ボタンへフォーカス復帰 */
+}
+$("gen2DelCancel").addEventListener("click", () => { Sound.ensure(); Sound.click("back"); cancelGen2Delete(); });
+$("gen2DelConfirm").addEventListener("click", e => { if (e.target === e.currentTarget) { Sound.ensure(); Sound.click("back"); cancelGen2Delete(); } });
+$("gen2DelGo").addEventListener("click", () => {
+if ($("gen2DelConfirm").hidden || !gen2DelTargetId) return;
+if (confirmTooSoon("gen2Del", $("gen2DelGo"))) return;
+const id = gen2DelTargetId;
+const entry = lineages.find(e => e.id === id);
+if (!entry) {
+cancelGen2Delete(); refreshGen2UI(); focusNextGen2(0);
+toast("この候補はすでにありません");
 return;
 }
-if (confirmTooSoon("gen2Del", btn)) return;
-disarmGen2Delete();
-Sound.click("confirm");
+/* 確認中に別タブが候補を更新していたら、内容を出し直して再確認させる */
+if (gen2DelSnapshot(entry) !== gen2DelSnap) {
+gen2DelSnap = gen2DelSnapshot(entry);
+$("gen2DelConfirmTarget").textContent = gen2DelLabel(entry);
+markArmed("gen2Del");
+Sound.ensure(); Sound.click("deny"); toast("候補が更新されました。内容を確認してください");
+$("gen2DelCancel").focus();
+return;
+}
+gen2DelTargetId = null; gen2DelSnap = null; /* 二重送信防止: 先に対象を消す */
+Sound.ensure(); Sound.click("confirm");
+closeModalSheet("gen2DelConfirm");
 addLineageGone(entry); /* 旧形式の取り込みで削除済み候補が復活しないよう墓標を残す */
 const idx = lineages.findIndex(e => e.id === id);
 lineages = lineages.filter(e => e.id !== id);
@@ -6757,13 +6801,10 @@ const sel = $("ttPref"); if (sel) { sel.value = lastPref || ""; updatePrefNote()
 }
 const okDel = saveMeta();
 refreshGen2UI();
-if (!okDel && storeWasExternal()) { syncTitleMetaUI(); toast("別の画面で記録が更新されたため、最新の内容を取り込みました"); return; }
+if (!okDel && storeWasExternal()) { syncTitleMetaUI(); focusNextGen2(idx); toast("別の画面で記録が更新されたため、最新の内容を取り込みました"); return; }
 toast((entry.gen + 1) + "代目候補（父：" + entry.name + "）を削除しました");
-/* 作り直しでフォーカスが落ちるので、近くのカードか開始ボタンへ移す */
-const picks = $("gen2Track").querySelectorAll(".gen2-pick");
-const next = picks.length? picks[Math.min(idx, picks.length - 1)]: $("ttStart");
-if (next) next.focus();
-}
+focusNextGen2(idx);
+});
 $("gen2Track").addEventListener("scroll", () => { requestAnimationFrame(updateGen2Dots); }, { passive: true });
 $("gen2Track").addEventListener("click", ev => {
 const delBtn = ev.target.closest? ev.target.closest("[data-del]"): null;
@@ -7062,7 +7103,7 @@ if (ev.key === "Enter" && ev.repeat) { ev.preventDefault(); ev.stopPropagation()
 }, true);
 /* シート/ダイアログ表示中は背後を操作できないよう、フォーカスを内部に閉じ込める */
 function openModalEl() {
-for (const id of ["startConfirm", "sheet", "historySheet", "cardSheet"]) { const el = $(id); if (el && !el.hidden) return el; }
+for (const id of ["startConfirm", "gen2DelConfirm", "sheet", "historySheet", "cardSheet"]) { const el = $(id); if (el && !el.hidden) return el; }
 return null;
 }
 document.addEventListener("keydown", ev => {
@@ -7071,7 +7112,7 @@ if (!modal) return;
 if (ev.key === "Escape") {
 ev.preventDefault(); ev.stopPropagation();
 Sound.ensure(); Sound.click("close");
-if (modal.id === "startConfirm") cancelStartConfirm(); else closeModalSheet(modal.id);
+if (modal.id === "startConfirm") cancelStartConfirm(); else if (modal.id === "gen2DelConfirm") cancelGen2Delete(); else closeModalSheet(modal.id);
 return;
 }
 if (ev.key !== "Tab") return;
@@ -7094,7 +7135,7 @@ if (!spaceKey(ev)) return;
 ev.preventDefault();
 spaceHeld = true;
 if (ev.repeat) return;
-if (!$("sheet").hidden || !$("historySheet").hidden || !$("cardSheet").hidden || !$("startConfirm").hidden) return;
+if (!$("sheet").hidden || !$("historySheet").hidden || !$("cardSheet").hidden || !$("startConfirm").hidden || !$("gen2DelConfirm").hidden) return;
 /* 高速連打が遷移ガードを素通りしないよう、進行アクションには最小間隔を置く(スキップは除く) */
 const spaceTooSoon = () => performance.now() < tapGuardUntil || performance.now() - lastSpaceActionAt < 300;
 if ($("scrSlot").classList.contains("is-on")) {
@@ -7450,6 +7491,7 @@ trapSheetKeys("historySheet", "historyClose");
 trapSheetKeys("cardSheet", "cardSheetClose");
 /* アップデート履歴: 新しい順。更新時は先頭に1件足す(ver.24/26/29は未公開・短命のため載せない) */
 const UPDATE_HISTORY = [
+{ ver: "ver.36", date: "2026/12/21", text: "家系候補の削除時に確認ボックスを表示" },
 { ver: "ver.35", date: "2026/12/21", text: "不具合修正" },
 { ver: "ver.34", date: "2026/12/21", text: "家系候補まわりの不具合修正、学校・クラブ名の地名核を96件に拡張、細部の表示調整" },
 { ver: "ver.33", date: "2026/12/21", text: "回す前のレール現在年も灰色に" },
