@@ -127,31 +127,34 @@
   .tt-field select:focus{ border-color:rgba(245,197,66,.7); box-shadow:0 0 0 3px rgba(245,197,66,.18); }
   .pref-note{ margin:-6px 2px 0; font-size:12px; font-weight:700; line-height:1.55; color:var(--ink-dim); }
   /* ---------- 家系候補(二代目・複数保留+横スライド) ---------- */
-  .gen2-box{ border-radius:14px; background:rgba(46,20,44,.55); border:1px solid rgba(255,122,168,.45); padding:11px 13px 12px; }
+  .gen2-box{ border-radius:14px; background:rgba(46,20,44,.55); border:1px solid rgba(255,122,168,.45); padding:10px 12px; }
   .gen2-box[hidden]{ display:none; }
   .gen2-head{ display:flex; align-items:center; gap:10px; }
   .gen2-title{ font-size:13.5px; font-weight:900; letter-spacing:.06em; color:#ffd3e4; flex:1; line-height:1.5; }
   .gen2-title small{ display:block; font-size:11.5px; font-weight:700; color:var(--ink-dim); letter-spacing:0; }
   .gen2-count{ flex:none; font-family:"Rajdhani",sans-serif; font-size:14px; font-weight:700; color:#ffd3e4; background:rgba(255,122,168,.14); border:1px solid rgba(255,122,168,.45); border-radius:999px; padding:4px 10px; }
   /* 横スライド: カード幅85%で次の候補が見える。縦スクロールと競合しないよう両方向のパンを受け、ブラウザの方向判定に任せる */
-  .gen2-track{ display:flex; gap:10px; overflow-x:auto; scroll-snap-type:x mandatory; margin:9px -2px 0; padding:2px 2px 4px; scrollbar-width:none; -webkit-overflow-scrolling:touch; touch-action:pan-x pan-y; overscroll-behavior-x:contain; }
+  .gen2-track{ display:flex; gap:10px; overflow-x:auto; scroll-snap-type:x mandatory; margin:7px -2px 0; padding:2px 2px 3px; scrollbar-width:none; -webkit-overflow-scrolling:touch; touch-action:pan-x pan-y; overscroll-behavior-x:contain; }
   .gen2-track::-webkit-scrollbar{ display:none; }
   .gen2-card{ flex:0 0 85%; scroll-snap-align:start; display:flex; flex-direction:column; border-radius:12px; background:rgba(10,17,40,.72); border:1.5px solid rgba(255,122,168,.35); }
   .gen2-track.single .gen2-card{ flex-basis:100%; }
+  /* 最後のカードも左端スナップ位置まで送れるよう、末尾に余白分のスペーサーを置く */
+  .gen2-track:not(.single)::after{ content:""; flex:0 0 calc(15% - 10px); }
   .gen2-card.on{ border-color:#ff7aa8; background:rgba(74,24,52,.75); box-shadow:0 4px 16px rgba(255,122,168,.35); }
-  .gen2-pick{ appearance:none; cursor:pointer; font-family:inherit; text-align:left; color:var(--ink); background:none; border:0; padding:11px 12px 8px; display:flex; flex-direction:column; gap:5px; flex:1; }
+  .gen2-pick{ appearance:none; cursor:pointer; font-family:inherit; text-align:left; color:var(--ink); background:none; border:0; padding:9px 11px 6px; display:flex; flex-direction:column; gap:4px; flex:1; }
   .gen2-card-head{ display:flex; align-items:center; gap:8px; font-size:15px; font-weight:900; color:#ffd3e4; letter-spacing:.04em; }
   .gen2-sel-badge{ display:none; font-size:10.5px; font-weight:900; color:#2a0616; background:linear-gradient(180deg,#ffc2da,#ff7aa8); border-radius:999px; padding:2px 8px; letter-spacing:.08em; }
   .gen2-card.on .gen2-sel-badge{ display:inline-block; }
   .gen2-card-sub{ font-size:11.5px; font-weight:700; line-height:1.55; color:var(--ink-dim); overflow-wrap:anywhere; }
   .gen2-kids{ font-size:12.5px; font-weight:900; color:#ffe9b0; }
   .gen2-kids.last{ color:#ffb3c8; }
-  .gen2-del{ appearance:none; cursor:pointer; font-family:inherit; align-self:flex-end; margin:0 8px 8px; font-size:11px; font-weight:700; color:var(--ink-dim); background:none; border:1px solid var(--line); border-radius:8px; padding:6px 10px; min-height:32px; }
+  .gen2-del{ appearance:none; cursor:pointer; font-family:inherit; align-self:flex-end; margin:0 8px 8px; font-size:11.5px; font-weight:700; color:var(--ink-dim); background:none; border:1px solid var(--line); border-radius:8px; padding:10px 14px; min-height:44px; }
+  .gen2-pick:focus-visible, .gen2-del:focus-visible{ outline:2px solid #ff7aa8; outline-offset:-2px; }
   .gen2-del.armed{ color:#fff; background:rgba(227,38,27,.85); border-color:#ff7847; }
-  .gen2-dots{ display:flex; justify-content:center; gap:6px; margin-top:6px; }
+  .gen2-dots{ display:flex; justify-content:center; gap:6px; margin-top:4px; }
   .gen2-dots i{ width:7px; height:7px; border-radius:50%; background:rgba(255,122,168,.3); }
   .gen2-dots i.on{ background:#ff7aa8; }
-  .gen2-note{ margin:8px 0 0; font-size:11.5px; font-weight:700; line-height:1.6; color:var(--ink-dim); }
+  .gen2-note{ margin:5px 0 0; font-size:11.5px; font-weight:700; line-height:1.5; color:var(--ink-dim); }
   .gen2-result-note{ text-align:center; font-size:13px; line-height:1.7; font-weight:700; color:#ffd3e4; background:rgba(46,20,44,.55); border:1px solid rgba(255,122,168,.45); border-radius:12px; padding:10px 12px; margin:14px 2px 0; }
   .gen2-result-note[hidden]{ display:none; }
   .gen-chip{ background:rgba(255,122,168,.14); border-color:rgba(255,122,168,.5); color:#ffd3e4; }
@@ -196,6 +199,20 @@
   .tt-foot{ display:flex; align-items:center; gap:6px; margin-top:14px; }
   .tt-foot .sp{ flex:1; }
   #ttBest{ font-size:12px; color:var(--ink-dim); font-weight:700; }
+  /* バージョン表示(タイトル画面の一番下・「はじめる」の下)。公開版パッケージ刷新時に
+     CACHE_NAME (sls-pwa-vNN) の数字と同期して data-version と表示の両方を書き換える */
+  .tt-ver{ flex:none; margin:6px auto 0; display:block; appearance:none; cursor:pointer; background:none; border:0;
+    padding:12px 28px; min-height:44px; text-align:center; font-family:"Rajdhani","Noto Sans JP",sans-serif;
+    font-size:11.5px; font-weight:600; letter-spacing:.1em; line-height:1.2; color:var(--ink-dim); opacity:.85;
+    text-decoration:underline dotted rgba(159,176,208,.55); text-underline-offset:3px; }
+  .tt-ver:focus-visible{ outline:2px solid var(--gold); outline-offset:2px; border-radius:8px; opacity:1; }
+  /* アップデート履歴シート */
+  .hist-list{ list-style:none; margin:6px 0 0; padding:0; }
+  .hist-list li{ display:grid; grid-template-columns:92px 1fr; gap:10px; padding:9px 2px; border-bottom:1px solid rgba(160,180,230,.13); }
+  .hist-list .hv{ font-family:"Rajdhani","Noto Sans JP",sans-serif; font-weight:700; color:var(--gold-hi); line-height:1.45; }
+  .hist-list .hv small{ display:block; font-size:11px; font-weight:600; color:var(--ink-faint); letter-spacing:.04em; }
+  .hist-list .ht{ line-height:1.65; }
+  @media (max-width:340px){ .hist-list li{ grid-template-columns:78px 1fr; gap:8px; } }
 
   /* ---------- スロット ---------- */
   .scr-slot{ padding:12px 16px 16px; }
@@ -248,18 +265,16 @@
   .snd.muted .snd-on{ display:none; }
   .snd.muted .snd-off{ display:block; }
   /* 学年レール: 終えた年の区切りはその年のティア色で塗る(色の履歴。paintHUD が履歴から導出して
-     インラインで色を指定する)。現在年は金パルス、未来は灰色のまま */
+     インラインで色を指定する)。現在年は待機中・回転中とも灰色パルス、未来も灰色のまま */
   .age-chip{ background:rgba(255,255,255,.09); border-color:rgba(255,255,255,.38); color:#eef2ff; }
   .league-chip{ border-color:rgba(160,180,230,.45); color:#c9d6f2; }
   .league-chip.jfl{ border-color:rgba(190,160,120,.75); color:#f0e2c4; background:rgba(80,62,28,.55); letter-spacing:.08em; }
   .rail{ display:flex; gap:5px; margin:10px 0 2px; }
   .rail i{ flex:1; height:8px; border-radius:4px; background:rgba(150,170,220,.18); position:relative; overflow:hidden; }
   .rail i.done{ background:#5f7099; }
-  .rail i.now{ background:rgba(245,197,66,.35); }
-  .rail i.now::after{ content:""; position:absolute; inset:0; background:var(--gold); transform-origin:left; animation:railpulse 1.1s ease-in-out infinite alternate; }
-  /* 回転中だけ現在年セグメントを灰色に(待機中は金パルス、確定後はその年のティア色。過去年は不変) */
-  .rail.spinning i.now{ background:rgba(154,168,189,.35); }
-  .rail.spinning i.now::after{ background:#9aa8bd; }
+  /* 現在年セグメントは待機中・回転中とも灰色(確定後はその年のティア色。過去年は不変) */
+  .rail i.now{ background:rgba(154,168,189,.35); }
+  .rail i.now::after{ content:""; position:absolute; inset:0; background:#9aa8bd; transform-origin:left; animation:railpulse 1.1s ease-in-out infinite alternate; }
   @keyframes railpulse{ from{ transform:scaleX(.25);} to{ transform:scaleX(1);} }
 
   .cab{
@@ -1137,6 +1152,8 @@ const IMG_PRELOAD = Object.values(IMG).map(u => { const i = new Image(); i.src =
       </div>
       </div>
       <button class="btn-again tt-start" id="ttStart" type="button"><b>はじめる</b><small id="ttLife">1回目の人生</small></button>
+      <!-- バージョン: パッケージ刷新時に CACHE_NAME (sls-pwa-vNN) と同期して書き換える -->
+      <button type="button" class="tt-ver" id="ttVer" data-version="35" aria-haspopup="dialog" aria-label="ver.35 アップデート履歴を開く">ver.35</button>
     </section>
 
     <!-- スロット -->
@@ -1394,6 +1411,12 @@ const IMG_PRELOAD = Object.values(IMG).map(u => { const i = new Image(); i.src =
         <div class="sheet-body" id="sheetBody" tabindex="0"></div>
       </div>
     </div>
+    <div class="sheet" id="historySheet" role="dialog" aria-modal="true" aria-label="アップデート履歴" hidden>
+      <div class="sheet-in">
+        <header><h2>アップデート履歴</h2><button type="button" id="historyClose">閉じる</button></header>
+        <div class="sheet-body" id="historyBody" tabindex="0"></div>
+      </div>
+    </div>
     <div class="sheet" id="cardSheet" role="dialog" aria-modal="true" aria-label="登録時の最終カード" hidden>
       <div class="sheet-in card-sheet-in">
         <header><h2>登録時の最終カード</h2><button type="button" id="cardSheetClose">閉じる</button></header>
@@ -1552,7 +1575,7 @@ const MEI = ["陽翔", "蓮", "湊", "悠真", "大和", "颯太", "樹", "陸",
    人生ごとに地名核を決め、地元の所属はその核から一貫して派生させる(FC若葉→若葉中学校→若葉高校)。
    ユース・強豪校・強豪大学は別の地名核で「地元を離れた」感じを出す。
    プロクラブは内定のタイミングで「地名核 × 接尾」を生成する(入団クラブは固定。プロ編では移籍で変わる) */
-const NAME_CORES = ["若葉", "東雲", "青葉", "星川", "蒼浜", "白鷺", "千早", "朝凪", "夕凪", "瑞穂", "常盤", "柏原", "浅葱", "雪代", "風早", "鳴瀬", "汐見", "翠嵐", "陽向", "望月", "神楽", "茜", "蛍川", "月島", "羽衣", "千歳", "小春", "七瀬"];
+const NAME_CORES = ["若葉", "東雲", "青葉", "星川", "蒼浜", "白鷺", "千早", "朝凪", "夕凪", "瑞穂", "常盤", "柏原", "浅葱", "雪代", "風早", "鳴瀬", "汐見", "翠嵐", "陽向", "望月", "神楽", "茜", "蛍川", "月島", "羽衣", "千歳", "小春", "七瀬", "潮凪", "帆影", "澪音", "霧笛", "沖灯", "波紋", "汐路", "凪海", "蒼波", "碧潮", "風鈴", "梔子", "木蓮", "撫子", "桔梗", "竜胆", "紫苑", "葵空", "霜月", "寒椿", "白妙", "銀嶺", "霧峰", "雲海", "空蝉", "霞野", "陽炎", "夏雲", "夕映", "朝露", "星屑", "月影", "月白", "天河", "彗星", "流星", "北辰", "若竹", "青竹", "楓原", "花筏", "藤波", "麦秋", "稲穂", "灯影", "坂道", "丘風", "草原", "凪空", "潮風", "磯波", "渚辺", "清流", "滝音", "森影", "林檎", "柚子", "蜜柑", "葡萄", "杏子", "梅香", "桜霞", "藤霞", "蓮華", "睡蓮", "朝顔", "夕顔", "蛍火"]; /* 地名核96件(架空地名。実在の市区町村・著名校/クラブ名を避けて選定) */
 function pickCore(excl) { const pool = NAME_CORES.filter(c => (excl || []).indexOf(c) < 0); return pick(pool.length? pool: NAME_CORES); }
 /* JFLクラブ名: 企業チーム型とクラブ型を混ぜ、地域リーグ所属(地元核)とは別の地名核で生成する */
 function genJflClub(exclCore) {
@@ -1640,7 +1663,7 @@ const OVERSEAS_BREAK_P = 0.50;  /* 限界突破の発動抽選の確率(条件�
 const OVERSEAS_BONUS = 0.08;    /* 限界突破の quality ボーナス(総合換算で約+14.4点相当) */
 const OVERSEAS_TENURE = 3;      /* 海外の契約年数(満了でJ1へ帰国) */
 const OVERSEAS_EARLY_P = 0.50;  /* 低調シーズン後に即帰国する確率(帰国先はJ2) */
-const OV_CORES = ["ヴェルデ", "アルデン", "ノルドヴィク", "カステルブラン", "セレステ", "ヴァルデマール", "リンデン", "アズーリ", "サン・ヴェリオ", "ポルト・ノーヴァ", "グラン・ヴェール", "アルカディア", "エストレーラ", "ベルモンテ", "カンポ・ヴェルデ", "ノルドハーフェン"];
+const OV_CORES = ["ヴェルデ", "アルデン", "ノルドヴィク", "カステルブラン", "セレステ", "ヴァルデマール", "リンデン", "アズーリ", "サン・ヴェリオ", "ポルト・ノーヴァ", "グラン・ヴェール", "アルカディア", "エストレーラ", "ベルモンテ", "カンポ・ヴェルデ", "ノルドハーフェン", "ノルヴェン", "カルヴェーラ", "セルヴァーノ", "ミラヴェル", "オルティヴェン", "ヴァルセーナ", "ロヴェッラ", "ブレヴィアーノ", "タラヴェーラ", "モンテヴェル", "サルヴェーナ", "ヴェントゥーラ", "アルドヴェーラ", "ノルドヴェーラ", "セレヴェーナ", "グラヴェーラ"]; /* 海外核32件(架空地名) */
 const OV_CLUB_STYLE = [
 c => "FC" + c, c => c + "FC", c => "AC" + c, c => c + "ユナイテッド", c => c + "ロイヤルズ",
 c => "SV" + c, c => c + "アトレティコ", c => c + "シティ", c => "US" + c, c => c + "スポルティング"
@@ -2400,13 +2423,16 @@ toastTimer = setTimeout(() => { el.classList.remove("on"); toastUntil = 0; }, du
 /* シート/ダイアログ共通: 背景スクロール固定・閉じたときのフォーカス復帰・開いた直後の連打ガード */
 const modalOpeners = {};
 function syncModalLock() {
-const anyOpen = ["sheet", "cardSheet", "startConfirm"].some(id => { const el = $(id); return el && !el.hidden; });
+const anyOpen = ["sheet", "historySheet", "cardSheet", "startConfirm"].some(id => { const el = $(id); return el && !el.hidden; });
 document.body.classList.toggle("modal-open", anyOpen);
 }
 function openModalSheet(id, opener, focusId) {
 const el = $(id); if (!el) return;
 modalOpeners[id] = opener || document.activeElement;
 el.hidden = false;
+/* 開くたび本文の先頭から読めるよう、前回のスクロール位置を持ち越さない */
+const scroller = el.querySelector(".sheet-body, .cardview-body");
+if (scroller) scroller.scrollTop = 0;
 armTapGuard(340);
 syncModalLock();
 const f = focusId? $(focusId): el.querySelector("button:not([disabled])");
@@ -2425,7 +2451,7 @@ pendingFocusRestore = { opener: op, until: performance.now() + 700 };
 setTimeout(() => { if (!openModalElSafe()) restoreFocusIfLost(); }, 400);
 }
 }
-function openModalElSafe() { return ["sheet", "cardSheet", "startConfirm"].some(id => { const el = $(id); return el && !el.hidden; }); }
+function openModalElSafe() { return ["sheet", "historySheet", "cardSheet", "startConfirm"].some(id => { const el = $(id); return el && !el.hidden; }); }
 /* ---------- 保存(localStorage)と失敗時の警告 ---------- */
 const saveFailKeys = new Set();
 function noteSaveFail(key) {
@@ -2640,10 +2666,15 @@ const onResult = $("scrResult") && $("scrResult").classList.contains("is-on");
 let showHint = false;
 if (onResult && pendingSwap && box.classList.contains("on")) {
 const r = box.getBoundingClientRect();
-/* 欄が画面内に収まりきっていない間だけ出す(下にはみ出している場合も含む)。
-   欄を通り過ぎて「もう1回」付近まで来たら出さない(ボタンを覆わない。
-   未回答で進もうとしたときの確認+スクロール救済は従来どおり効く) */
-showHint = r.top > 0 && r.bottom > window.innerHeight;
+/* 誘導は判断ボタンがまだ誘導帯(画面下部固定48px+下余白)より下にある間だけ出す。
+   スクロール途中でボタンが誘導帯に入ったら消し、ボタン自体を覆わない。
+   欄を通り過ぎた場合も出さない(未回答で進もうとしたときの確認+スクロール救済は従来どおり) */
+const btnEl = $("swapYes");
+const btnTop = btnEl? btnEl.getBoundingClientRect().top: r.bottom;
+let bottomPad = 0;
+try { bottomPad = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--bottom-pad")) || 0; } catch (e) {}
+const hintZoneBottom = window.innerHeight - 12 - bottomPad;
+showHint = r.top > 0 && btnTop >= hintZoneBottom;
 }
 hint.textContent = "▼ 入れ替え判断があります（タップで表示）";
 if (showHint) hint.classList.add("on");
@@ -2768,6 +2799,7 @@ let lastPref = "";
    相殺コストとして大会 need +0.02(父と比較される重圧)をセットで適用する */
 const GEN2_ENABLED = true;
 const LINEAGE_MAX = 5;
+const GEN_MAX = 999999999; /* 代数の上限(表示・保存でずれないよう十分大きく。999999境界で止まらない) */
 let lineages = [];
 function sanitizeLineage(x) {
 if (!GEN2_ENABLED) return null;
@@ -2785,7 +2817,7 @@ if (!sOk(x.bestName, 12) || x.bestName !== defs[bi][1]) return null;
 const num = (v, d) => (typeof v === "number" && isFinite(v)? v: d);
 const talent = Math.round(num(x.talent, 0)); if (talent < 1 || talent > 6) return null;
 const type = Math.round(num(x.type, -1)); if (type < 0 || type > 2) return null;
-const gen = Math.round(num(x.gen, 0)); if (gen < 1 || gen > 99) return null;
+const gen = Math.round(num(x.gen, 0)); if (gen < 1 || gen > GEN_MAX) return null; /* 代数は99で止めず進める */
 const ov = Math.round(num(x.ov, -1)); if (ov < 0 || ov > 720) return null;
 if (!sOk(x.title, 40)) return null;
 if (!sOk(x.spouse, 20)) return null;
@@ -2810,29 +2842,125 @@ return Object.assign(base, { id, kids });
 /* 候補リストの検証: 不正な要素は落とし、ID重複は振り直し、上限超過は新しい側を残す */
 function sanitizeLineages(arr) {
 if (!GEN2_ENABLED || !Array.isArray(arr)) return [];
+/* 切り捨て先行: 巨大配列でも末尾128件だけ検証し、新しい側から上限5件を拾う
+   (改竄データで読み込みが固まらないように。ID重複は新しい側のIDを残す) */
+const tail = arr.length > 128? arr.slice(-128): arr;
 const out = [], seen = new Set();
-for (const x of arr) {
-const e = sanitizeLineageEntry(x);
+for (let i = tail.length - 1; i >= 0 && out.length < LINEAGE_MAX; i--) {
+const e = sanitizeLineageEntry(tail[i]);
 if (!e) continue;
 if (seen.has(e.id)) e.id = newLineageId();
 seen.add(e.id);
 out.push(e);
 }
-return out.slice(-LINEAGE_MAX);
+return out.reverse();
+}
+/* 削除・使い切り済み候補の墓標: 旧形式(単体 lineage のみ)の取り込みで、消したはずの
+   候補が新しい残数で復活しないよう、候補のIDと署名(名前・代数・総合・配偶者)を覚える。
+   旧版タブは meta を上書きしてしまうため、墓標は旧版が触らない別キーにも保存する
+   (meta 側にも併記し、次回保存で同期する)。新規追加・バックアップ復元は正規の
+   候補として墓標を解除/置き換える */
+const LINEAGE_GONE_KEY = "sls_lineage_gone_v1";
+const LINEAGE_GONE_MAX = 50;
+let lineageGone = [];
+let lineageGoneRaw = undefined; /* 最後に読んだ別キーの生データ(undefined=未読) */
+let lastMergePushed = []; /* 直近の旧形式マージで上限押し出しされた候補(通知用) */
+let suppressMergePushToast = false; /* finishLife 中は結果画面の注記で知らせる */
+let pendingMergePushed = [];
+function lineageSig(e) { return JSON.stringify([e.name, e.gen, e.ov, e.spouse]); }
+function sanitizeLineageGone(arr) {
+if (!Array.isArray(arr)) return [];
+const out = [], seen = new Set();
+arr.slice(-LINEAGE_GONE_MAX * 2).forEach(x => {
+if (!x || typeof x !== "object") return;
+const id = (typeof x.id === "string" && x.id && x.id.length <= 40)? x.id: null;
+const sig = (typeof x.sig === "string" && x.sig && x.sig.length <= 200)? x.sig: null;
+if (!id && !sig) return;
+const k = (id || "") + "|" + (sig || "");
+if (seen.has(k)) return;
+seen.add(k); out.push({ id, sig });
+});
+return out.slice(-LINEAGE_GONE_MAX);
+}
+function refreshLineageGone() {
+const raw = storeRaw(LINEAGE_GONE_KEY);
+if (raw === undefined || raw === lineageGoneRaw) return;
+lineageGoneRaw = raw; storeBase[LINEAGE_GONE_KEY] = raw;
+if (!raw) { lineageGone = []; return; }
+try { const p = JSON.parse(raw); if (p && typeof p === "object" && Array.isArray(p.gone)) lineageGone = sanitizeLineageGone(p.gone); } catch (e) { /* 壊れた墓標で現在の保持を壊さない */ }
+}
+function persistLineageGone() {
+const v = JSON.stringify({ gone: lineageGone });
+if (storeSet(LINEAGE_GONE_KEY, v)) { lineageGoneRaw = v; return true; }
+return false;
+}
+/* 墓標の変更は、別画面の更新を取り込んだら変更を当て直して保存する */
+function mutateLineageGone(fn) {
+for (let i = 0; i < 3; i++) {
+refreshLineageGone();
+fn();
+lineageGone = lineageGone.slice(-LINEAGE_GONE_MAX);
+if (persistLineageGone()) return true;
+if (!storeWasExternal()) return false;
+}
+return false;
+}
+function addLineageGone(entry) {
+if (!entry) return;
+const id = entry.id || null, sig = lineageSig(entry);
+mutateLineageGone(() => { lineageGone = lineageGone.filter(g => g.id !== id && g.sig !== sig); lineageGone.push({ id, sig }); });
+}
+function clearLineageGoneFor(entry) {
+if (!entry) return;
+const id = entry.id || null, sig = lineageSig(entry);
+refreshLineageGone();
+if (!lineageGone.some(g => (id && g.id === id) || g.sig === sig)) return;
+mutateLineageGone(() => { lineageGone = lineageGone.filter(g => !(id && g.id === id) && g.sig !== sig); });
+}
+function setLineageGone(arr) { mutateLineageGone(() => { lineageGone = sanitizeLineageGone(arr || []); }); }
+function unionLineageGone(arr) {
+const add = sanitizeLineageGone(arr);
+if (!add.length) return;
+refreshLineageGone();
+if (!add.some(a => !lineageGone.some(g => g.id === a.id && g.sig === a.sig))) return;
+mutateLineageGone(() => { add.forEach(a => { if (!lineageGone.some(g => g.id === a.id && g.sig === a.sig)) lineageGone.push(a); }); });
 }
 /* meta/バックアップの家系項目を読む: lineages 配列があればそれを、無ければ旧単体 lineage を
-   1件の候補として引き継ぐ(残数は抽選)。どちらも無ければ undefined(=現在の候補を維持)。
-   prev は現在の候補リストで、単体移行時に同一候補ならID・残数を引き継いで抽選し直さない
-   (旧版タブの保存を取り込むたびに残数が変わるのを防ぐ) */
-function readLineagesFrom(p, prev) {
+   候補として引き継ぐ(残数は抽選)。どちらも無ければ undefined(=現在の候補を維持)。
+   prev は現在の候補リストで、旧形式の取り込みでは他候補を保持したまま単体分をマージし、
+   同一候補ならID・残数を引き継いで抽選し直さない(旧版タブの保存で候補が消えたり
+   残数が変わったりするのを防ぐ)。authoritative(バックアップ復元)は墓標で弾かず上書きのまま */
+function readLineagesFrom(p, prev, authoritative) {
+lastMergePushed = [];
 if (!p || typeof p !== "object") return undefined;
-if (Array.isArray(p.lineages)) return sanitizeLineages(p.lineages);
+if (!authoritative) {
+refreshLineageGone();
+if (Array.isArray(p.lineageGone)) unionLineageGone(p.lineageGone);
+}
+if (Array.isArray(p.lineages)) {
+const kept = sanitizeLineages(p.lineages);
+if (authoritative) return kept;
+/* 削除・使い切り済み(ID一致)が古い配列保存で戻ってきても復活させない */
+return kept.filter(e => !lineageGone.some(g => g.id && g.id === e.id));
+}
 if (Object.prototype.hasOwnProperty.call(p, "lineage")) {
+const keep = Array.isArray(prev)? prev.slice(): [];
 const one = sanitizeLineage(p.lineage);
-if (!one) return [];
-const same = (prev || []).find(e => e.name === one.name && e.gen === one.gen && e.ov === one.ov && e.spouse === one.spouse);
-if (same) return [Object.assign(one, { id: same.id, kids: same.kids })];
-return [Object.assign(one, { id: newLineageId(), kids: drawKids() })];
+/* 旧形式(単体lineageのみ)の取り込み: 旧版タブは最新1件しか知らないので、
+   現在保留中の他候補は消さずに保持する(通知なく候補が減るのを防ぐ)。
+   lineage が無い/不正な場合も、保持中の候補はそのまま残す */
+if (!one) return keep;
+const sameIdx = keep.findIndex(e => e.name === one.name && e.gen === one.gen && e.ov === one.ov && e.spouse === one.spouse);
+if (sameIdx >= 0) {
+keep[sameIdx] = Object.assign(one, { id: keep[sameIdx].id, kids: keep[sameIdx].kids });
+return keep;
+}
+/* 削除・使い切り済み候補は旧形式から復活させない(保持マージ自体は維持) */
+if (!authoritative && lineageGone.some(g => g.sig === lineageSig(one))) return keep;
+keep.push(Object.assign(one, { id: newLineageId(), kids: drawKids() }));
+const out = keep.slice(-LINEAGE_MAX);
+if (out.length < keep.length) lastMergePushed = keep.slice(0, keep.length - out.length).map(e => ({ id: e.id, gen: e.gen, name: e.name }));
+return out;
 }
 return undefined;
 }
@@ -2840,14 +2968,17 @@ function latestLineage() { return lineages.length? lineages[lineages.length - 1]
 /* フルネームから姓を取り出す: 空白区切りの先頭トークン(空白が無ければ名前全体を姓として扱う) */
 function seiOf(full) { const t = String(full || "").trim().split(/\s+/); return t[0] || "";}
 /* lineage 併記は旧版互換(最新1件だけが見える)。正は lineages 配列 */
-function saveMeta() { return storeSet(META_KEY, JSON.stringify({ lifeCount, bestRank, nameHist, rankScale: "uni1", lastPref, lineages, lineage: latestLineage() }));}
+function saveMeta() { refreshLineageGone(); return storeSet(META_KEY, JSON.stringify({ lifeCount, bestRank, nameHist, rankScale: "uni1", lastPref, lineages, lineage: latestLineage(), lineageGone })); }
 (function loadMeta() { try { const raw = localStorage.getItem(META_KEY); storeBase[META_KEY] = raw; if (raw) { const p = JSON.parse(raw); if (!p || typeof p !== "object" || Array.isArray(p)) throw new Error("bad meta"); if (typeof p.lifeCount === "number" && isFinite(p.lifeCount)) lifeCount = clamp(Math.floor(p.lifeCount), 0, 999999); if (typeof p.bestRank === "number" && isFinite(p.bestRank) && p.bestRank >= 1 && p.bestRank <= COHORT) bestRank = Math.round(p.bestRank); if (Array.isArray(p.nameHist)) nameHist = p.nameHist.filter(m => typeof m === "string" && m).map(m => m.slice(0, 20)).slice(-NAME_HIST_MAX);
 if (typeof p.lastPref === "string" && (p.lastPref === "" || PREF_MAP[p.lastPref])) lastPref = p.lastPref;
 const lgRead = readLineagesFrom(p, []);
 if (lgRead !== undefined) lineages = lgRead;
-/* 旧単体 lineage からの移行や、残数・IDの補完抽選は保存し直して固定する
-   (読み込むたびに子どもの人数が抽選し直されないように) */
-const lgDirty = lgRead !== undefined && (!Array.isArray(p.lineages) || p.lineages.some(x => !x || typeof x.kids !== "number" || typeof x.id !== "string" || !x.id));
+/* 旧単体 lineage からの移行や、残数・IDの補完(範囲外・重複・小数・長すぎるID等)は
+   正規化結果と生データの比較で検出し、保存し直して固定する
+   (読み込むたびに残数・IDが変わらないように) */
+const lgDirty = lgRead !== undefined && (!Array.isArray(p.lineages)
+|| JSON.stringify(lgRead) !== JSON.stringify(p.lineages)
+|| JSON.stringify(latestLineage()) !== JSON.stringify(p.lineage === undefined? null: p.lineage));
 /* 順位の物差し統一(rankScale:"uni1")より前の自己ベストは、結果カード専用の旧分布で計算された値で
    新しい物差しとは比較できないため引き継がない(人生回数と名の履歴はそのまま引き継ぐ)。
    印付きで保存し直すので、このリセットは初回だけ起きる */
@@ -2952,7 +3083,7 @@ lastLifeSave = { phase, extra, pathHtml };
 let snap;
 try {
 snap = {};
-["role", "pos", "name", "talent", "type", "abils", "good", "stage", "yearIdx", "envJH", "envHS", "env", "rush", "hist", "tourBest", "senshuken", "champ", "schoolApps", "schoolGoals", "schoolCS", "num", "path", "proTeam", "proTier", "proLeague", "proDirectOverseas", "pro", "proEntryAge", "corpFrom", "corpTier", "corpYears", "corpJflYears", "jflReached", "corpRetireAge", "forkJH", "forkHS", "collegeEnv", "captain", "aceCollege", "teamHandled", "people", "relNet", "married", "pref", "rival", "rivalTech", "affil", "gen2", "pendingAdvance", "cupResult", "captainCollege", "hsStar", "lastDelta"].forEach(k => { snap[k] = L[k];});
+["role", "pos", "name", "talent", "type", "abils", "good", "stage", "yearIdx", "envJH", "envHS", "env", "rush", "hist", "tourBest", "senshuken", "champ", "schoolApps", "schoolGoals", "schoolCS", "num", "path", "proTeam", "proTier", "proLeague", "proDirectOverseas", "pro", "proEntryAge", "corpFrom", "corpTier", "corpYears", "corpJflYears", "jflReached", "corpRetireAge", "forkJH", "forkHS", "collegeEnv", "captain", "aceCollege", "teamHandled", "gen2Handled", "people", "relNet", "married", "pref", "rival", "rivalTech", "affil", "gen2", "pendingAdvance", "cupResult", "captainCollege", "hsStar", "lastDelta"].forEach(k => { snap[k] = L[k];});
 snap.v = 2; snap.phase = phase;
 if (phase === "cup") snap.cupKind = extra;
 if (phase === "fork") snap.forkKind = extra;
@@ -3038,7 +3169,7 @@ const rival = (p.rival && typeof p.rival === "object" && typeof p.rival.name ===
 const rivalTech = { peer: clamp(Math.round(num(p.rivalTech && p.rivalTech.peer, 0)), 0, 4), total: clamp(Math.round(num(p.rivalTech && p.rivalTech.total, 0)), 0, 4) };
 /* 二代目情報: 形の正しいものだけを通す。二代目実装前の旧途中セーブ(情報なし)は null=通常の人生として安全に復元する */
 const gen2 = (GEN2_ENABLED && p.gen2 && typeof p.gen2 === "object" && typeof p.gen2.fatherName === "string" && p.gen2.fatherName && p.gen2.fatherName.length <= 20)
-? { fatherName: p.gen2.fatherName, gen: clamp(Math.round(num(p.gen2.gen, 1)), 1, 99), bestKey: (typeof p.gen2.bestKey === "string" && ABIL[p.role].some(d => d[0] === p.gen2.bestKey))? p.gen2.bestKey: null, applied: !!p.gen2.applied }
+? { fatherName: p.gen2.fatherName, gen: clamp(Math.round(num(p.gen2.gen, 1)), 1, GEN_MAX), bestKey: (typeof p.gen2.bestKey === "string" && ABIL[p.role].some(d => d[0] === p.gen2.bestKey))? p.gen2.bestKey: null, applied: !!p.gen2.applied }
 : null;
 /* 社会人→JFLの状態: 新フィールドが無い旧途中セーブは地域リーグ在籍として移行する
    (高校経由はそのまま長期編へ、大学経由は残りの窓で昇格・プロ判定を受け、窓を過ぎていれば
@@ -3086,7 +3217,7 @@ corpTier, corpYears, corpJflYears, jflReached, corpRetireAge,
 forkJH: (p.forkJH === "elite" || p.forkJH === "public")? p.forkJH: null,
 forkHS: (p.forkHS === "elite" || p.forkHS === "public")? p.forkHS: null,
 collegeEnv: env(p.collegeEnv), captain: !!p.captain, aceCollege: !!p.aceCollege,
-teamHandled: !!p.teamHandled, abildisp: null,
+teamHandled: !!p.teamHandled, gen2Handled: !!p.gen2Handled, abildisp: null,
 people, relNet: clamp(Math.round(num(p.relNet, 0)), -6, 6),
 married: (typeof p.married === "string" && p.married)? p.married.slice(0, 24): null,
 /* 所属名: 有効なものは引き継ぐ。所属名の無い旧途中セーブ(この機能より前)は、
@@ -3587,7 +3718,8 @@ if (p.meta.lastPref != null) { if (typeof p.meta.lastPref !== "string" || (p.met
 /* 家系候補も任意項目: 項目自体が無い旧バックアップでは undefined(=現在の候補を維持)。
    lineages 配列があればそれを、旧形式の単体 lineage だけなら1件の候補として読み込む
    (子ども残数は抽選)。不正値は候補なしとして扱う(バックアップ全体は弾かない) */
-const lgs = readLineagesFrom(p.meta, []);
+const lgs = readLineagesFrom(p.meta, [], true);
+const lgGone = Array.isArray(p.meta.lineageGone)? sanitizeLineageGone(p.meta.lineageGone): null;
 const bkPend = sanitizePendingSwap(p.team.pendingSwap, bkSumScale);
 /* 候補キューも上限64件分だけ正規化し、超過分は軽い妥当性チェックで数えるだけにする */
 const bkPendQ = [];
@@ -3603,13 +3735,13 @@ bkPendQValid++;
 if (bkPendQ.length < 64) { const sx = sanitizePendingSwap(x, bkSumScale); if (sx) bkPendQ.push(sx); }
 }
 }
-return { formation: form, pool, lifeCount: lc, bestRank: br, nameHist: nh, lastPref: lp, lineages: lgs, pendingSwap: bkPend, pendingSwapQueue: bkPendQ, truncatedQueue: Math.max(0, bkPendQValid - 64) };
+return { formation: form, pool, lifeCount: lc, bestRank: br, nameHist: nh, lastPref: lp, lineages: lgs, lineageGone: lgGone, pendingSwap: bkPend, pendingSwapQueue: bkPendQ, truncatedQueue: Math.max(0, bkPendQValid - 64) };
 }
 let bkLastExport = "";
 $("bkExportBtn").addEventListener("click", () => {
 Sound.ensure(); Sound.click();
 const now = new Date();
-const data = { app: "soccer-life-slot", ver: BK_VER, ovScale: "sum", rankScale: "uni1", exportedAt: now.toISOString(), team: { formation, pool: team, pendingSwap, pendingSwapQueue }, meta: { lifeCount, bestRank, nameHist, lastPref, lineages, lineage: latestLineage() } };
+const data = { app: "soccer-life-slot", ver: BK_VER, ovScale: "sum", rankScale: "uni1", exportedAt: now.toISOString(), team: { formation, pool: team, pendingSwap, pendingSwapQueue }, meta: { lifeCount, bestRank, nameHist, lastPref, lineages, lineage: latestLineage(), lineageGone } };
 bkLastExport = bkEncode(data);
 $("bkExportText").value = bkLastExport;
 $("bkWhen").textContent = "書き出し日時：" + now.toLocaleString("ja-JP");
@@ -3684,7 +3816,8 @@ if (bkExternal) {
 bkMsg("別の画面でデータが更新されていたため、復元は行わず最新の内容を取り込みました。もう一度読み込むと上書きできます。", false);
 return;
 }
-const bkOld = { team, formation, lifeCount, bestRank, pendingSwap, pendingSwapQueue, nameHist, lastPref, lineages, gen2SelId,
+refreshLineageGone();
+const bkOld = { team, formation, lifeCount, bestRank, pendingSwap, pendingSwapQueue, nameHist, lastPref, lineages, lineageGone: lineageGone.slice(), gen2SelId,
 rawTeam: storeRaw(TEAM_KEY), rawMeta: storeRaw(META_KEY) };
 /* ロールバック: 自分が書いた分だけを戻す。書き換えの前後で外部更新が入っていたら
    その側は上書きせず外部更新を取り込み、もう一方は元の値へ戻して部分取込を残さない */
@@ -3693,6 +3826,7 @@ const bkRollback = () => {
 /* 戻り値: "ok"=元のデータに戻せた / "external"=外部更新を取り込んだ /
    "fail"=容量不足などで元に戻せなかった(表示を実態に合わせるため区別する) */
 let rb = "ok";
+setLineageGone(bkOld.lineageGone);
 const curT = storeRaw(TEAM_KEY);
 if (curT !== undefined && curT !== bkOld.rawTeam && curT !== bkWrote.team) {
 handleExternalStore(TEAM_KEY, curT);
@@ -3723,7 +3857,7 @@ team = v.pool; formation = v.formation; lifeCount = v.lifeCount; bestRank = v.be
 pendingSwap = v.pendingSwap || null; pendingSwapQueue = v.pendingSwapQueue || []; renderPendingSwapUI();
 if (v.nameHist) nameHist = v.nameHist;
 if (v.lastPref != null) { lastPref = v.lastPref; syncPrefSelect(); }
-if (v.lineages !== undefined) { lineages = v.lineages; gen2SelId = null; refreshGen2UI(); }
+if (v.lineages !== undefined) { lineages = v.lineages; gen2SelId = null; setLineageGone(v.lineageGone || []); refreshGen2UI(); }
 const okBkT = saveTeam();
 if (okBkT) bkWrote.team = storeBase[TEAM_KEY];
 if (!okBkT) { bkMsg(bkFailMsg(storeWasExternal()), false); return; }
@@ -4433,7 +4567,7 @@ const nchip = $("numChip"); if (nchip) { nchip.textContent = s.num + "番"; nchi
 $("totalRank").innerHTML = s.rank;
 }
 /* 学年レールの色付け(色の履歴・表示専用): 終えた年の区切りを、その年のスロットの
-   ティア色で塗る(虹は虹色グラデーション)。現在年は金パルス、未来は灰色のまま。
+   ティア色で塗る(虹は虹色グラデーション)。現在年は待機中・回転中とも灰色、未来も灰色のまま。
    データ源は L.hist の本編の年エントリのみ(rel=人間関係/ライバル、cup=大会は除く)を
    年ラベルで引くため、学校12年の後の大学/社会人ステージでも、そのステージの年に対応する
    エントリだけが当たって対応がずれない。新しい保存項目は持たず履歴から導出するので、
@@ -4785,7 +4919,7 @@ const myEpoch = lifeEpoch;
 Sound.ensure(); U.busy = true; U.skip = false;
 const spinBtn = $("spinBtn");
 spinBtn.disabled = true; spinBtn.classList.add("spinning");
-$("rail").classList.add("spinning"); /* 回転中はレールの現在年セグメントを灰色に */
+$("rail").classList.add("spinning"); /* レールの現在年セグメントは待機中・回転中とも灰色(CSS側) */
 /* 前の年のカテゴリ色(cm-*)も外し、通常年のコメントが前の色を引き継がないようにする */
 $("yearComment").className = "year-comment"; $("yearComment").textContent = "";
 /* 順位・立場・背番号はスピン開始では切り替えない。前の学年の確定表示(いま画面に出ている総合と
@@ -6282,22 +6416,48 @@ $("cardMeta").textContent = (L.pref? L.pref + "出身 ・ ": "") + genMeta + TYP
 /* 家系候補の追加: 結婚した人生が終わったときだけ、子どもの人数を抽選して候補リストへ追加する
    (上限5件。超えたら最古を押し出して結果画面で知らせる)。結婚していない人生では候補は
    変わらない。父の素質は表示専用で継承しない。代数は候補ごとに独立(分家) */
-let gen2NoteText = "";
-if (GEN2_ENABLED && L.married) {
+/* 候補追加は冪等にする: push後に例外が起きて finishLife が再実行されても
+   同じ結婚人生の候補を二重に追加しない(teamHandled と同じ流儀) */
+let gen2Added = (GEN2_ENABLED && L.married && L.gen2AddedInfo)? L.gen2AddedInfo: null;
+if (GEN2_ENABLED && L.married && !L.gen2Handled) {
+L.gen2Handled = true;
 const ba = bestAbil();
 const entry = sanitizeLineageEntry({ name: L.name, role: L.role, pos: L.pos, bestKey: ba.k, bestName: ba.n, talent: L.talent, type: L.type, gen: (L.gen2? L.gen2.gen: 1), ov, title: cardTitle(), spouse: L.married, pref: L.pref || null, kids: drawKids() });
 if (entry) {
 lineages.push(entry);
 let pushed = null;
 while (lineages.length > LINEAGE_MAX) pushed = lineages.shift();
-gen2NoteText = (pushed? "家系候補の保留が上限（" + LINEAGE_MAX + "件）のため、最古の" + (pushed.gen + 1) + "代目候補（父：" + pushed.name + "）と入れ替わりました。": "家系候補に追加されました。")
-+ "タイトル画面で" + (entry.gen + 1) + "代目として始められます（子どもあと" + entry.kids + "人／保留中" + lineages.length + "件）";
+gen2Added = { id: entry.id, gen: entry.gen, kids: entry.kids,
+pushedId: pushed? pushed.id: null, pushedGen: pushed? pushed.gen: null, pushedName: pushed? pushed.name: null };
+L.gen2AddedInfo = gen2Added;
 }
 }
 const aft = $("afterLine"); aft.hidden = false; aft.textContent = afterText();
-const gn = $("gen2ResultNote"); if (gn) { gn.hidden = !gen2NoteText; gn.textContent = gen2NoteText; }
 $("againSub").textContent = (lifeCount + 1) + "回目の人生へ";
-const okMetaFin = saveMeta(); const extMetaFin = !okMetaFin && storeWasExternal();
+pendingMergePushed = []; suppressMergePushToast = true;
+const okMetaFin = saveMeta(); suppressMergePushToast = false; const extMetaFin = !okMetaFin && storeWasExternal();
+if (gen2Added && lineages.some(e => e.id === gen2Added.id)) clearLineageGoneFor({ id: gen2Added.id, name: L.name, gen: gen2Added.gen, ov, spouse: L.married });
+if (extMetaFin) $("againSub").textContent = (lifeCount + 1) + "回目の人生へ";
+/* 追加・押し出し通知は保存結果に合わせる: 外部更新で保存が捨てられ候補が残らなかった
+   場合は成功表示にせず、旧形式マージで候補が保持された場合は実態どおり知らせる */
+let gen2NoteText = "";
+if (gen2Added) {
+const stillThere = lineages.some(e => e.id === gen2Added.id);
+const pushedGone = gen2Added.pushedId && !lineages.some(e => e.id === gen2Added.pushedId);
+if (stillThere) {
+gen2NoteText = (pushedGone? "家系候補の保留が上限（" + LINEAGE_MAX + "件）のため、最古の" + (gen2Added.pushedGen + 1) + "代目候補（父：" + gen2Added.pushedName + "）と入れ替わりました。": "家系候補に追加されました。")
++ "タイトル画面で" + (gen2Added.gen + 1) + "代目として始められます（子どもあと" + gen2Added.kids + "人／保留中" + lineages.length + "件）"
++ (!okMetaFin && !extMetaFin? "（保存できていません。再読み込みで消えることがあります）": "");
+} else {
+gen2NoteText = "別の画面で記録が更新されていたため、今回の家系候補は追加されませんでした。タイトル画面で保留中の候補を確認してください。";
+}
+}
+if (pendingMergePushed.length) {
+const mergePushedText = "別の画面の記録を取り込んだ際、家系候補の保留が上限（" + LINEAGE_MAX + "件）のため、最古の" + pendingMergePushed.map(e => (e.gen + 1) + "代目候補（父：" + e.name + "）").join("と") + "が保留から外れました。";
+gen2NoteText = gen2NoteText? gen2NoteText + (/。$/.test(gen2NoteText)? "": "。") + mergePushedText: mergePushedText;
+pendingMergePushed = [];
+}
+const gn = $("gen2ResultNote"); if (gn) { gn.hidden = !gen2NoteText; gn.textContent = gen2NoteText; }
 resultEntryCid = "life" + lifeCount; /* 入れ替え欄の候補が今回の選手かどうかの判定用 */
 handleTeamRegistration();
 if (extMetaFin) toast("別の画面で記録が更新されたため、自己ベスト等の記録は最新の内容を取り込みました");
@@ -6491,7 +6651,8 @@ let gen2RenderedSig = null;
 function gen2Selected() { return gen2SelId? lineages.find(e => e.id === gen2SelId) || null: null; }
 function refreshGen2UI() {
 const box = $("gen2Box"); if (!box) return;
-if (!GEN2_ENABLED || !lineages.length) { box.hidden = true; gen2SelId = null; gen2RenderedSig = null; return; }
+if (!GEN2_ENABLED || !lineages.length) { box.hidden = true; gen2SelId = null; gen2RenderedSig = null;
+const nm0 = $("ttName"); if (nm0) nm0.placeholder = "空欄でランダム"; return; }
 box.hidden = false;
 /* 選択中の候補が消えていたら(削除・押し出し・別タブ更新)選択を解除し、出身地も戻す */
 if (gen2SelId && !gen2Selected()) {
@@ -6530,9 +6691,11 @@ const pick = card.querySelector(".gen2-pick");
 if (pick) pick.setAttribute("aria-pressed", on? "true": "false");
 });
 const sel = gen2Selected();
+const nmIn = $("ttName");
+if (nmIn) nmIn.placeholder = sel? "空欄で父の姓を引き継ぐ": "空欄でランダム";
 $("gen2Note").textContent = sel?
-"選択中：" + (sel.gen + 1) + "代目（父：" + sel.name + "）。父と同じロール（" + (sel.role === "gk"? "GK": "フィールド") + "）を選ぶと継承が効きます：父の最高能力「" + sel.bestName + "」の初期値+4、★も" + sel.bestName + "に一致、成長タイプは50%で父（" + TYPES[sel.type] + "）を継承。代わりに「父と比較される重圧」として、大会の通過ラインが全回戦+0.02上がります。父と違うロールでは数値の継承も重圧も付かず、姓と代数の物語だけになります。名前を空欄にすると父の姓を引き継ぎ、出身地の初期値は父の出身地になります。父の素質（設定" + sel.talent + "）は引き継ぎません。開始すると子どもが1人減り、" + (sel.kids <= 1? "この候補は今回で最後になります。": "あと" + (sel.kids - 1) + "人残ります。") + "カードを再タップすると解除できます。"
-: "カードをタップすると、その家系の子どもとして始められます（再タップで解除＝通常の人生）。候補は結婚した人生が終わるたびに追加され、最大" + LINEAGE_MAX + "件まで保留できます。子どもの人数は結婚時に抽選され（1人40%・2人38%・3人16%・4人6%、平均約1.9人）、候補で始めるたびに1人減って、0人になるとその候補は消えます。";
+"選択中：" + (sel.gen + 1) + "代目（父：" + sel.name + "）。名前空欄で父の姓を引き継ぎ、" + (sel.pref? "出身地の初期値は父の出身地（" + sel.pref + "）です。": "父の出身地の記録がないため出身地は前回の選択のままです。") + "違うロールでは姓と代数だけ、父の素質（設定" + sel.talent + "）は引き継ぎません。開始で子どもが1人減り、" + (sel.kids <= 1? "この候補は今回で最後です。": "あと" + (sel.kids - 1) + "人残ります。") + "再タップで解除。"
+: "カードをタップで選択、再タップで解除。候補は結婚した人生の終了ごとに追加され最大" + LINEAGE_MAX + "件まで保留。子どもの人数は結婚時に抽選（1人40%・2人38%・3人16%・4人6%）され、始めるたび1人減って0人で消えます。";
 updateGen2Dots();
 }
 function updateGen2Dots() {
@@ -6550,7 +6713,12 @@ gen2DelArmId = null; clearTimeout(gen2DelTimer);
 const track = $("gen2Track"); if (!track) return;
 track.querySelectorAll(".gen2-del.armed").forEach(b => { b.classList.remove("armed"); b.textContent = "この候補を削除"; });
 }
-function onGen2Pick(id) {
+let lastGen2Pick = { id: null, at: 0 };
+function onGen2Pick(id, btn) {
+/* 同じカードの連打で選択→即解除にならないよう最小間隔を置く(再タップ解除自体は維持) */
+const nowPick = performance.now();
+if (lastGen2Pick.id === id && nowPick - lastGen2Pick.at < 450) { guardFeedback(btn); return; }
+lastGen2Pick = { id, at: nowPick };
 Sound.ensure(); Sound.click("select");
 disarmGen2Delete();
 const entry = lineages.find(e => e.id === id);
@@ -6580,6 +6748,7 @@ return;
 if (confirmTooSoon("gen2Del", btn)) return;
 disarmGen2Delete();
 Sound.click("confirm");
+addLineageGone(entry); /* 旧形式の取り込みで削除済み候補が復活しないよう墓標を残す */
 const idx = lineages.findIndex(e => e.id === id);
 lineages = lineages.filter(e => e.id !== id);
 if (gen2SelId === id) {
@@ -6600,7 +6769,7 @@ $("gen2Track").addEventListener("click", ev => {
 const delBtn = ev.target.closest? ev.target.closest("[data-del]"): null;
 if (delBtn) { onGen2Delete(delBtn); return; }
 const pickBtn = ev.target.closest? ev.target.closest("[data-pick]"): null;
-if (pickBtn) onGen2Pick(pickBtn.dataset.pick);
+if (pickBtn) onGen2Pick(pickBtn.dataset.pick, pickBtn);
 });
 function startLife() {
 const rawLife = storeRaw(LIFE_KEY);
@@ -6612,6 +6781,14 @@ requestStart();
 return;
 }
 lifeEpoch++;
+/* 開始に失敗したら候補の残数消費・人生回数・名前履歴を巻き戻すための控え */
+const startSnap = { lifeCount, nameHist: nameHist.slice(), lineages: lineages.slice(), gen2SelId,
+kids: new Map(lineages.map(e => [e.id, e.kids])) };
+const rollbackStart = () => {
+lifeCount = startSnap.lifeCount; nameHist = startSnap.nameHist;
+lineages = startSnap.lineages; gen2SelId = startSnap.gen2SelId;
+lineages.forEach(e => { if (startSnap.kids.has(e.id)) e.kids = startSnap.kids.get(e.id); });
+};
 lifeCount++;
 const nameIn = $("ttName").value.trim();
 const gen2Entry = GEN2_ENABLED? gen2Selected(): null;
@@ -6628,6 +6805,11 @@ gen2SelId = null;
 }
 const okStartMeta = saveMeta();
 if (!okStartMeta && storeWasExternal()) { syncTitleMetaUI(); refreshResumeUI(); show("scrTitle"); toast("別の画面で記録が更新されたため、最新の内容を取り込みました。もう一度はじめてください"); return; }
+if (!okStartMeta) {
+/* 保存できないまま始めると残数消費だけが記録されず再読み込みで戻るため、開始自体を取り消す */
+rollbackStart(); syncTitleMetaUI(); refreshResumeUI(); show("scrTitle");
+toast("記録を保存できないため、人生を開始しませんでした。空き容量を確認してください"); return;
+}
 const pos = form.pos;
 const prefSel = $("ttPref")? $("ttPref").value: "";
 const pref = prefSel || pick(PREFS)[0];
@@ -6648,7 +6830,29 @@ L.abildisp = null;
 /* 前の人生のイベントテキストを新しい人生の画面に残さない */
 $("yearComment").className = "year-comment"; $("yearComment").textContent = "";
 const okStartLife = saveLife("slot");
-if (!okStartLife && storeWasExternal()) return;
+if (!okStartLife && storeWasExternal()) {
+/* 人生が始まらなかったのに候補だけ消費されないよう、meta側の消費も戻して保存し直す */
+rollbackStart();
+L = null; lastLifeSave = null; lifeEpoch++;
+const okRb = saveMeta();
+syncTitleMetaUI(); refreshResumeUI(); show("scrTitle");
+toast(okRb? "別の画面で人生が更新されたため、開始を取り消しました。候補の残数はそのままです"
+: "別の画面で人生が更新されたため、開始を取り消しました（候補の残数を戻せなかったため、再読み込みで変わることがあります）");
+return;
+}
+if (!okStartLife) {
+/* 容量不足等で人生セーブに失敗したまま始めると、再読み込みで人生だけ消えて
+   候補の残数消費・人生回数だけ残るため、開始自体を取り消して巻き戻す */
+rollbackStart();
+L = null; lastLifeSave = null; lifeEpoch++;
+const okRb2 = saveMeta();
+syncTitleMetaUI(); refreshResumeUI(); show("scrTitle");
+toast(okRb2? "人生の記録を保存できないため、開始を取り消しました。候補の残数はそのままです。空き容量を確認してください"
+: storeWasExternal()? "別の画面で記録が更新されたため、開始を取り消しました。最新の内容を取り込みました"
+: "人生の記録を保存できないため、開始を取り消しました（候補の残数を戻せなかったため、再読み込みで変わることがあります）");
+return;
+}
+if (gen2LastChild) addLineageGone(gen2Entry); /* 使い切り済み候補が旧形式から復活しないよう墓標を残す */
 startConfirmRaw = null; /* 確認済みの途中セーブは上書き済み。古い確認を再利用しない */
 show("scrSlot");
 buildReels(); paintReels(true); paintHUD(null);
@@ -6858,7 +7062,7 @@ if (ev.key === "Enter" && ev.repeat) { ev.preventDefault(); ev.stopPropagation()
 }, true);
 /* シート/ダイアログ表示中は背後を操作できないよう、フォーカスを内部に閉じ込める */
 function openModalEl() {
-for (const id of ["startConfirm", "sheet", "cardSheet"]) { const el = $(id); if (el && !el.hidden) return el; }
+for (const id of ["startConfirm", "sheet", "historySheet", "cardSheet"]) { const el = $(id); if (el && !el.hidden) return el; }
 return null;
 }
 document.addEventListener("keydown", ev => {
@@ -6890,7 +7094,7 @@ if (!spaceKey(ev)) return;
 ev.preventDefault();
 spaceHeld = true;
 if (ev.repeat) return;
-if (!$("sheet").hidden || !$("cardSheet").hidden || !$("startConfirm").hidden) return;
+if (!$("sheet").hidden || !$("historySheet").hidden || !$("cardSheet").hidden || !$("startConfirm").hidden) return;
 /* 高速連打が遷移ガードを素通りしないよう、進行アクションには最小間隔を置く(スキップは除く) */
 const spaceTooSoon = () => performance.now() < tapGuardUntil || performance.now() - lastSpaceActionAt < 300;
 if ($("scrSlot").classList.contains("is-on")) {
@@ -6969,6 +7173,11 @@ if (!raw) { Sound.vol = 1; Sound.muted = false; Sound.applyVol(); syncVolUI(); r
 try { const p = JSON.parse(raw); if (typeof p.v === "number") Sound.vol = clamp(p.v, 0, 100) / 100; if (typeof p.m === "boolean") Sound.muted = p.m; Sound.applyVol(); syncVolUI(); } catch (e) {}
 return true;
 }
+if (key === LINEAGE_GONE_KEY) {
+storeBase[key] = raw;
+refreshLineageGone();
+return true;
+}
 if (key === TEAM_KEY) {
 storeBase[key] = raw;
 const d = loadTeamData();
@@ -6981,6 +7190,7 @@ return true;
 }
 if (key === META_KEY) {
 storeBase[key] = raw;
+lastMergePushed = [];
 if (!raw) { /* 別画面で記録が削除された: ローカルの古い値を復活させない */
 lifeCount = 0; bestRank = null; nameHist = []; lastPref = ""; lineages = []; gen2SelId = null;
 } else {
@@ -6992,9 +7202,21 @@ bestRank = (typeof p.bestRank === "number" && isFinite(p.bestRank) && p.bestRank
 if (Array.isArray(p.nameHist)) nameHist = p.nameHist.filter(m => typeof m === "string" && m).map(m => m.slice(0, 20)).slice(-NAME_HIST_MAX);
 if (typeof p.lastPref === "string" && (p.lastPref === "" || PREF_MAP[p.lastPref])) lastPref = p.lastPref;
 const lgExt = readLineagesFrom(p, lineages);
-if (lgExt !== undefined) lineages = lgExt;
+if (lgExt !== undefined) {
+lineages = lgExt;
+/* 旧形式のマージ結果や補完した残数・IDは保存し直して固定する。
+   保存しないと再読み込みで他候補が消えたり残数・IDが変わったりする。
+   storeBase は取り込んだ生データに合わせてあるので、この保存は外部更新として弾かれない */
+if (!Array.isArray(p.lineages) || JSON.stringify(lineages) !== JSON.stringify(p.lineages)) saveMeta();
+}
 }
 } catch (e) {}
+}
+if (lastMergePushed.length) {
+const pushedText = lastMergePushed.map(e => (e.gen + 1) + "代目候補（父：" + e.name + "）").join("と");
+if (suppressMergePushToast) pendingMergePushed = pendingMergePushed.concat(lastMergePushed);
+else if (!quiet) toast("別の画面の記録を取り込んだ際、家系候補の保留が上限（" + LINEAGE_MAX + "件）のため、最古の" + pushedText + "が保留から外れました");
+lastMergePushed = [];
 }
 disarmAgainConfirm();
 syncTitleMetaUI();
@@ -7029,6 +7251,7 @@ if (!e.key) {
 /* storage.clear(): 全キーが消えた外部更新として取り込む */
 handleExternalStore("sls_sound_v1", null, true);
 handleExternalStore(TEAM_KEY, null, true);
+handleExternalStore(LINEAGE_GONE_KEY, null, true);
 handleExternalStore(META_KEY, null, true);
 handleExternalStore(LIFE_KEY, null, true);
 toast("別の画面でデータが消去されたため、最新の状態に合わせました");
@@ -7038,6 +7261,7 @@ if (e.key === "sls_sound_v1") {
 try { const p = e.newValue? JSON.parse(e.newValue): null; if (p) { if (typeof p.v === "number") Sound.vol = clamp(p.v, 0, 100) / 100; if (typeof p.m === "boolean") Sound.muted = p.m; Sound.applyVol(); syncVolUI(); } } catch (err) {}
 return;
 }
+if (e.key === LINEAGE_GONE_KEY) { refreshLineageGone(); return; }
 if ([TEAM_KEY, META_KEY, LIFE_KEY].indexOf(e.key) < 0) return;
 if (e.newValue === storeBase[e.key]) return;
 handleExternalStore(e.key, e.newValue);
@@ -7144,7 +7368,7 @@ const SHEET_HTML = `
 <p>年齢による衰えもあります。能力は27歳(シーズン終了時)まで通常どおり伸び、28歳から成長量に係数が掛かって鈍り(28歳0.75倍→33歳以降0.05倍)、29歳からはスピードなどの身体系を中心に毎年少しずつ直接衰えます(スピード/反射が最も大きく、メンタルと判断力は衰えません。32歳から1.5倍、34歳から2倍)。GKはピークを2歳遅らせています。衰えがないと35歳まで続けた社会人選手がプロ級の総合に届いてしまうため、長期化とセットで入れています。実装当時の測定では高校直接経路の最終総合は平均約480前後で、プロ入団時(平均約630〜680)より明確に下に収まります。大学経由でも、衰えは判定の窓(最大27歳)が閉じた後に効くため、昇格・プロ判定の校正には影響しません。プロ編には衰えを重ねず、従来の年齢カーブと引退判定で年齢を表現します。</p>
 <h3>移籍</h3>
 <p>プロ編では、そのシーズンの出来に応じてオフシーズンに移籍が起こることがあります。ステップアップ移籍は、金シーズン(そのシーズンの出来が上位帯)か、そのシーズンにタイトル(得点王・ベストイレブンなど)を獲得したときに、確率30%で隣接する上位リーグ(J3→J2、J2→J1)の新しいクラブへ移るものです(J1所属時は対象外)。ステップダウン移籍は、低調なシーズン(出来が下位帯)の後に、確率50%で隣接する下位リーグ(J1→J2、J2→J3)の新しいクラブへ、出場機会を求めて移るものです(J3所属時は対象外で、プロ契約終了後のJFL降下は従来どおり契約終了後のみです)。</p>
-<p>移籍はキャリア通算2回までで、移籍した後2シーズンは再移籍しません(クールダウン)。引退が決まった最終シーズンのオフと、プロ契約終了後のJFL期間中には発生しません。移籍先のクラブ名は入団時と同じ生成器(地名核 × 接尾、336通り)で新しく作られ、元のクラブと同名になった場合は引き直します。</p>
+<p>移籍はキャリア通算2回までで、移籍した後2シーズンは再移籍しません(クールダウン)。引退が決まった最終シーズンのオフと、プロ契約終了後のJFL期間中には発生しません。移籍先のクラブ名は入団時と同じ生成器(地名核 × 接尾、1152通り)で新しく作られ、元のクラブと同名になった場合は引き直します。</p>
 <p>昇降格との競合ルールとして、同じオフシーズンのリーグ移動は移籍と昇降格を合わせて±1リーグまでとし、移籍が成立したオフはそのシーズンの旧クラブの昇格/降格は無効化されます(移籍優先)。移籍しなかったオフは従来どおりクラブの昇降格が起きます。移籍はプロ入りが決まった後の出来事としてだけ追加され、プロ判定・スカウト評価・入団リーグの割り振りには一切触れていません。引退判定のリーグ補正や出場率補正、タイトル、日本代表(J1・海外シーズン限定)といった既存の仕様は、移籍後のリーグでそのまま評価されます。</p>
 <p>この設定(アップ30% / ダウン50%)は、実装前に現行の実コードでプロ到達者10,506人を同一条件で比べるペアード実測をして決めました(2026年12月10日)。平均現役年数のドリフトは全条件で +0.04〜+0.06年と小さく、ステップアップ30%のとき J1シーズンの経験率は 24.8%→31.1%、日本代表率は 4.5%→6.1% で、現行水準(約5〜6%)をほぼ保ちます。移籍を経験する選手はプロ全体のおおむね2〜3割です。ステップダウンは数値的にはほぼ効きません(低調なシーズンは引退判定でキャリアが終わることが多く、移籍の機会は最大でも約0.10回/キャリアしか生まれないため)ので、バランス調整ではなく「出場機会を求めて移る」という物語上の救済として置いています。不正な遷移(J3→J1の2段ジャンプなど)は全条件で0件でした。</p>
 <h3>海外移籍と限界突破</h3>
@@ -7183,13 +7407,13 @@ const SHEET_HTML = `
 <p>統一に合わせて、スカウト提示の閾値と大会の通過ラインは、従来の実効レートに合うよう再調整しました。検証としてルート別に30万人生ずつシミュレーションした結果、当時の実測ではプロ到達率は強豪ルート約0.40%・公立ルート約0.18%で、選手権出場率は約71%、スカウト提示率・選手権優勝率も統一前と同水準でした(現行版の再測値は冒頭のとおり強豪約0.39%・公立約0.20%です)。立場が正しい物差しで評価されるようになった分、大学・社会人へ進む人生の割合はわずかに増えています。</p>
 <h3>演出と音について</h3>
 <p>スピン中の予告は「チャンス→大チャンス→激アツ」と段階的に発展します。最終段階はその年の実際の結果に対応し、赤でチャンス、金で大チャンス、虹または覚醒で激アツまで発展します(覚醒は目とは独立なので、ハズレや通常の目でも覚醒の年は激アツになります。ガセ発展はありません)。また、最後のリール(メンタル)が開始時109未満で確定値103〜108となり、Sグレードの境界(109)まであと少しに迫った年は、そのリールが一瞬だけ109(S)に触れて滑り落ちる「ニアミス」の見せ方をしますが、能力値そのものは変わりません(虹の年と演出スキップ時は出ません)。</p>
-<p>「プチュン」(画面と音がプツッと切れて真っ暗・無音になり、間を置いてから爆発する演出)は、虹の年(基礎確率0.3%。強豪・RUSHでは上がります)とプロ内定のときだけ発動します。プロ編では、出来が上限際まで届いた虹級のシーズン(出来0.95以上)でも発動します。動きを減らす設定(Reduced Motion)では発動せず、演出スキップ中は虹の年・プロ編シーズンでは出ません(プロ内定だけはスキップ中でも出ます)。終えた年で好調(青以上か覚醒)が続くと「熱」のメーターに直近の連続年数が溜まっていきますが、これは表示専用で、抽選や判定には影響しません。学年レールの色も終えた年の記録で、光る区切りが今年です(回転中は灰色になり、確定するとその年のティア色に変わります。能力バーは回転中もグレード色のままです)。</p>
+<p>「プチュン」(画面と音がプツッと切れて真っ暗・無音になり、間を置いてから爆発する演出)は、虹の年(基礎確率0.3%。強豪・RUSHでは上がります)とプロ内定のときだけ発動します。プロ編では、出来が上限際まで届いた虹級のシーズン(出来0.95以上)でも発動します。動きを減らす設定(Reduced Motion)では発動せず、演出スキップ中は虹の年・プロ編シーズンでは出ません(プロ内定だけはスキップ中でも出ます)。終えた年で好調(青以上か覚醒)が続くと「熱」のメーターに直近の連続年数が溜まっていきますが、これは表示専用で、抽選や判定には影響しません。学年レールの色も終えた年の記録で、灰色に光る区切りが今年です(待機中・回転中とも灰色で、確定するとその年のティア色に変わります。能力バーは回転中もグレード色のままです)。</p>
 <p>音量はタイトル画面とスロット画面のスライダーで段階調整でき、設定はこの端末に保存されて次回も維持されます。スライダーを0にすると無音になります。</p>
 <h3>二代目モード</h3>
 <p>結婚した人生が終わると、その夫婦の子どもとして次の人生を始める「家系候補」がタイトル画面に追加されます。候補は最大5件まで保留でき、横スライドで選んでカードをタップすると選択、再タップで解除(通常の人生)になります。結婚していない人生が終わっても保留中の候補は消えません。候補が5件ある状態で新しい結婚人生が終わると、最古の候補と入れ替わり、その旨が結果画面に表示されます。候補はカードのボタンから手動で削除もできます。代数は候補ごとに独立していて(分家扱い)、選んだ候補の子が結婚して人生を終えれば、その代数+1の候補が新たに追加されます。</p>
 <p>候補で始められる回数は、結婚時に抽選される「子どもの人数」で決まります。人数は結婚した夫婦が最終的に持つ子どもの数(完結出生児数、平均約1.9人)に寄せた分布で、1人40%・2人38%・3人16%・4人6%(平均1.88人)です。カードに「子どもあと○人」と残数が表示され、候補で始めるたびに1人減って、0人になるとその候補は消えます(最後の1人のときはカードの表示と開始時の通知で分かります)。</p>
 <p>結婚まで行く人生は、実測当時(社会人の長期編が入る前)で全体の約3.5%(強豪ルート3.42%・公立ルート3.56%)でした。現在の全体の結婚率は長期編の分だけこれより上がる見込みですが、それでも二代目はレアな特典です。</p>
-<p>継承が数値として効くのは、父と同じロール(フィールド同士／GK同士)を選んだときだけです(同じロール内ならポジションが違っても構いません)。内容は「父の最高能力の初期値+4(上限120)」「★能力が父の最高能力に一致」「成長タイプを50%の確率で継承」の3点で、世代を重ねても+4は固定で、父の能力値そのものや父が受けた継承分は引き継ぎません。父の素質(設定)は表示専用で、継承しません。名前を空欄にすると父の姓を引き継ぎ、出身地の初期値は父の出身地になります。父と違うロールを選んだ場合は、数値の継承も下の重圧も付かず、姓と「○代目」の表示だけの物語枠になります。</p>
+<p>継承が数値として効くのは、父と同じロール(フィールド同士／GK同士)を選んだときだけです(同じロール内ならポジションが違っても構いません)。内容は「父の最高能力の初期値+4(上限120)」「★能力が父の最高能力に一致」「成長タイプを50%の確率で継承」の3点で、世代を重ねても+4は固定で、父の能力値そのものや父が受けた継承分は引き継ぎません。父の素質(設定)は表示専用で、継承しません。名前を空欄にすると父の姓を引き継ぎ、出身地の初期値は父の出身地になります(父の出身地の記録がない候補では、前回の選択のままです)。父と違うロールを選んだ場合は、数値の継承も下の重圧も付かず、姓と「○代目」の表示だけの物語枠になります。</p>
 <p>相殺コストとして、継承が効いた候補の子は「父と比較される重圧」で、大会の全回戦の通過ラインが+0.02上がります(出身地の補正やライバルの壁の加算とは別の項です。隠し補正にはしていません)。</p>
 <p>この仕様は実装前に実コードを複製したペアードシミュレーションで実測しました(フィールダー各ルート40万人生×条件別、GK各10万人生、父世代の分布確認に各15万人生。2026年12月10日)。継承だけだと二代目コホート内のプロ到達率の変化は強豪+0.013ポイント・公立+0.018ポイントで設計ゲート(±0.03ポイント)の内側でしたが、選手権出場率は+2.54〜+2.78ポイントとゲート(±1ポイント)を超過しました。分解すると効果はほぼ「初期+4」が運んでいて、「★一致+成長タイプ継承」だけなら数値効果はほぼゼロ(プロ率-0.007ポイント/選手権+0.01ポイント)でした。そこで相殺の+0.02を付けると選手権出場率はベースライン比-0.32ポイントまで戻ってゲート内に入ります(+0.03は-1.73ポイントと過剰でした)。当時の結婚率約3.5%を掛けた全人生ベースへの影響は、プロ率で+0.0005ポイント程度と無視できる水準です。複数候補の保留と子どもの人数抽選は、候補で開始できる回数の配分を決めるだけで、1人生あたりの継承・重圧の数値効果は上記の実測どおり変わりません。</p>
 <h3>遊び方</h3>
@@ -7222,7 +7446,39 @@ focusables[(i + (e.shiftKey? focusables.length - 1: 1)) % focusables.length].foc
 });
 }
 trapSheetKeys("sheet", "sheetClose");
+trapSheetKeys("historySheet", "historyClose");
 trapSheetKeys("cardSheet", "cardSheetClose");
+/* アップデート履歴: 新しい順。更新時は先頭に1件足す(ver.24/26/29は未公開・短命のため載せない) */
+const UPDATE_HISTORY = [
+{ ver: "ver.35", date: "2026/12/21", text: "不具合修正" },
+{ ver: "ver.34", date: "2026/12/21", text: "家系候補まわりの不具合修正、学校・クラブ名の地名核を96件に拡張、細部の表示調整" },
+{ ver: "ver.33", date: "2026/12/21", text: "回す前のレール現在年も灰色に" },
+{ ver: "ver.32", date: "2026/12/21", text: "バージョン表示を追加" },
+{ ver: "ver.31", date: "2026/12/21", text: "家系候補を5件まで保留して横スライド選択、結婚時に子どもの人数を抽選、レールの現在年は回転中灰色" },
+{ ver: "ver.30", date: "2026/12/21", text: "結果画面でも選手の入れ替え判断が可能に、誘導ボタン追加、不具合修正" },
+{ ver: "ver.28", date: "2026/12/15", text: "不具合修正（ボタン重なり解消、更新バナー改善など）" },
+{ ver: "ver.27", date: "2026/12/15", text: "成長期RUSHは高校卒業で終了、大学・社会人の成長係数を調整しプロ入り率を約250人に1人へ" },
+{ ver: "ver.25", date: "2026/12/14", text: "全国ランキング表の右側見切れを修正" },
+{ ver: "ver.23", date: "2026/12/14", text: "不具合を一括修正、確率説明の実測値を更新" }
+];
+(function renderHistory() {
+const body = $("historyBody"); if (!body) return;
+const ul = document.createElement("ul"); ul.className = "hist-list";
+UPDATE_HISTORY.forEach(h => {
+const li = document.createElement("li");
+const hv = document.createElement("span"); hv.className = "hv"; hv.textContent = h.ver;
+const dt = document.createElement("small"); dt.textContent = h.date; hv.appendChild(dt);
+const ht = document.createElement("span"); ht.className = "ht"; ht.textContent = h.text;
+li.appendChild(hv); li.appendChild(ht); ul.appendChild(li);
+});
+body.appendChild(ul);
+const note = document.createElement("p"); note.className = "src";
+note.textContent = "ver.23より前の履歴は記録が残っていないため省略しています。";
+body.appendChild(note);
+})();
+$("ttVer").addEventListener("click", () => { Sound.ensure(); Sound.click("select"); openModalSheet("historySheet", $("ttVer"), "historyClose"); });
+$("historyClose").addEventListener("click", () => { Sound.ensure(); Sound.click("close"); closeModalSheet("historySheet"); });
+$("historySheet").addEventListener("click", e => { if (e.target === $("historySheet")) { Sound.ensure(); Sound.click("close"); closeModalSheet("historySheet"); } });
 $("sheetClose").addEventListener("click", () => { Sound.ensure(); Sound.click("close"); closeModalSheet("sheet");});
 $("sheet").addEventListener("click", e => { if (e.target === $("sheet")) { Sound.ensure(); Sound.click("close"); closeModalSheet("sheet"); } });
 
@@ -7261,9 +7517,12 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
 .slsr-btn.sub{background:rgba(255,255,255,.14);color:#eef5ee;font-weight:400}
 .slsr-btn:disabled{opacity:.5;cursor:default}
 .slsr-table{width:100%;border-collapse:collapse;margin-top:8px;font-size:12px;table-layout:fixed}
-.slsr-table col.rk{width:32px}.slsr-table col.pw{width:58px}.slsr-table col.fm{width:56px}.slsr-table col.dt{width:60px}
-.slsr-table th,.slsr-table td{padding:5px 4px;border-bottom:1px solid rgba(255,255,255,.14);text-align:left;white-space:nowrap;overflow:hidden}
+.slsr-table col.rk{width:30px}.slsr-table col.pw{width:54px}.slsr-table col.fm{width:54px}.slsr-table col.dt{width:40px}
+.slsr-table th,.slsr-table td{padding:5px 3px;border-bottom:1px solid rgba(255,255,255,.14);text-align:left;white-space:nowrap;overflow:hidden}
 .slsr-table td.nm{text-overflow:ellipsis}
+.slsr-nmbtn{display:block;width:100%;min-height:0;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.slsr-nmbtn.open{white-space:normal;overflow-wrap:anywhere;text-overflow:clip}
+.slsr-dt-y{display:block;font-size:10px;line-height:1.2;opacity:.75}
 .slsr-table td.pw,.slsr-table th.pw{text-align:right;font-variant-numeric:tabular-nums}
 .slsr-table td.dt,.slsr-table th.dt{text-align:right;font-variant-numeric:tabular-nums}
 .slsr-table tr.me td{background:rgba(255,215,120,.16);font-weight:700}
@@ -7294,6 +7553,14 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
   }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function clampNum(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
+  /* slsrMsg の種別（success/error/info）を保持し、登録確認キャンセル時に
+     成功メッセージまで消さないようにする */
+  function setMsg(msg, html, kind) {
+    if (!msg) return;
+    msg.innerHTML = html;
+    if (kind) msg.setAttribute("data-slsr-kind", kind);
+    else msg.removeAttribute("data-slsr-kind");
+  }
   function codePointLen(s) { return Array.from(String(s || "")).length; } /* サーバ char_length と同じ数え方 */
   function sliceCodePoints(s, n) { return Array.from(String(s || "")).slice(0, n).join(""); }
   /* ゼロ幅・制御・双方向制御・タグ文字など、見えない文字を取り除いて判定する。
@@ -7701,7 +7968,9 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
   function fmtDate(s) {
     var d = new Date(s);
     if (isNaN(d.getTime())) return "";
-    return String(d.getFullYear()).slice(-2) + "/" + ("0" + (d.getMonth() + 1)).slice(-2) + "/" + ("0" + d.getDate()).slice(-2);
+    /* 年を小さく1行目、月/日を2行目に出す（タッチ端末でも年を区別できる。
+       日付列の幅は変えず、title 属性の年月日も併記する） */
+    return "<span class='slsr-dt-y'>" + d.getFullYear() + "</span>" + (d.getMonth() + 1) + "/" + d.getDate();
   }
   function fmtDateKey(s) {
     var d = new Date(s);
@@ -7798,9 +8067,10 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
       resetIdentity();
       paintIdentityWarn();
       var msg = document.getElementById("slsrMsg");
-      if (msg) msg.textContent = loadIdentity().persisted
+      if (msg) setMsg(msg, loadIdentity().persisted
         ? "登録情報を作り直しました。新しいチームとして登録できます。"
-        : "登録情報を保存できませんでした。保存できる環境でお試しください。";
+        : "<span class='slsr-err'>登録情報を保存できませんでした。保存できる環境でお試しください。</span>",
+        loadIdentity().persisted ? "success" : "error");
       /* identity が変わったので順位・自分の行の強調も取り直す */
       updateTeam("always");
       var regBtn = document.getElementById("slsrRegister");
@@ -7925,6 +8195,12 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
     });
     lastDraftValue = nameEl.value;
     paintDraftNote(draftStorageOk());
+    document.getElementById("slsrTop").addEventListener("click", function (e) {
+      var b = e.target && e.target.closest ? e.target.closest(".slsr-nmbtn") : null;
+      if (!b) return;
+      var open = b.classList.toggle("open");
+      b.setAttribute("aria-expanded", open ? "true" : "false");
+    });
     document.getElementById("slsrReload").addEventListener("click", function () { updateTeam("always"); });
     document.getElementById("slsrRegister").addEventListener("click", function () { onRegister(); });
     updateTeam("always");
@@ -7985,7 +8261,7 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
       lastFetchedSig = sig;
       var total = data.total;
       var html = "登録チーム総数：<b>" + total + "</b> チーム";
-      if (myPower != null && typeof data.rank_for_power === "number") {
+      if (total > 0 && myPower != null && typeof data.rank_for_power === "number") { /* 総数0では「1位」と誤読しないよう順位を出さない */
         html += " ／ 現在のチーム力での順位：<b>" + data.rank_for_power + " 位</b>";
       }
       summary.innerHTML = html;
@@ -8012,11 +8288,22 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
         if (mine) anyMine = true;
         var rankNo = 1;
         for (var k = 0; k < rows.length; k++) if (rows[k].team_power > r.team_power) rankNo++;
-        t += "<tr" + (mine ? " class='me' title='自分の登録と思われる行'" : "") + "><td>" + rankNo + "</td><td class='nm' title='" + esc(dispName) + "'>" + esc(dispName) + "</td><td class='pw'>" + esc(r.team_power) + "</td><td>" + esc(r.formation) + "</td><td class='dt' title='" + esc(fmtDateKey(r.updated_at)) + "'>" + esc(fmtDate(r.updated_at)) + "</td></tr>";
+        t += "<tr" + (mine ? " class='me' title='自分の登録と思われる行'" : "") + "><td>" + rankNo + "</td><td class='nm' title='" + esc(dispName) + "'><button type='button' class='slsr-nmbtn' aria-expanded='false' aria-label='表示名 " + esc(dispName) + "（タップで全文表示）'>" + esc(dispName) + "</button></td><td class='pw'>" + esc(r.team_power) + "</td><td>" + esc(r.formation) + "</td><td class='dt' title='" + esc(fmtDateKey(r.updated_at)) + "'>" + fmtDate(r.updated_at) + "</td></tr>";
       }
       t += "</table>";
       if (anyMine) t += "<p class='slsr-note'>強調行は、表示名・チーム力・フォーメーション・登録日が自分の登録と一致する行です（同じ条件の別チームも強調される場合があります）。</p>";
       top.innerHTML = t;
+      /* 省略されている表示名だけタップで全文表示できる旨を注記する */
+      var nmBtns = top.querySelectorAll(".slsr-nmbtn"), anyTrunc = false;
+      for (var nb = 0; nb < nmBtns.length; nb++) {
+        if (nmBtns[nb].scrollWidth > nmBtns[nb].clientWidth) anyTrunc = true;
+      }
+      if (anyTrunc) {
+        var hint = document.createElement("p");
+        hint.className = "slsr-note";
+        hint.textContent = "省略されている表示名は、タップすると全文が表示されます。";
+        top.appendChild(hint);
+      }
       finishRefresh();
     }).catch(function (err) {
       if (seq !== refreshSeq) { finishRefresh(); return; }
@@ -8047,17 +8334,17 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
     var name = cleanName(nameEl.value || "");
     /* 下書きは入力欄の表示どおり保持する（整形済みの名前で無言で書き換えない） */
     paintDraftNote(saveNameDraft(nameEl.value || ""));
-    if (!name || !hasVisibleBase(name)) { msg.innerHTML = "<span class='slsr-err'>ランキング表示名を入力してください（空白や見えない文字だけの名前は使えません）。</span>"; nameEl.focus(); return; }
-    if (codePointLen(name) > 20) { msg.innerHTML = "<span class='slsr-err'>表示名は20文字以内にしてください（現在" + codePointLen(name) + "文字）。</span>"; return; }
-    if (!team.ok) { msg.innerHTML = "<span class='slsr-err'>" + esc(team.reason) + "</span>"; return; }
+    if (!name || !hasVisibleBase(name)) { setMsg(msg, "<span class='slsr-err'>ランキング表示名を入力してください（空白や見えない文字だけの名前は使えません）。</span>", "error"); nameEl.focus(); return; }
+    if (codePointLen(name) > 20) { setMsg(msg, "<span class='slsr-err'>表示名は20文字以内にしてください（現在" + codePointLen(name) + "文字）。</span>", "error"); return; }
+    if (!team.ok) { setMsg(msg, "<span class='slsr-err'>" + esc(team.reason) + "</span>", "error"); return; }
     var st = ensureIdentityPersisted();
     paintIdentityWarn();
     if (st.corrupted || !st.id) {
-      msg.innerHTML = "<span class='slsr-err'>ランキング登録情報が壊れているため登録できません。上の「登録情報を作り直す」から作り直してください。</span>";
+      setMsg(msg, "<span class='slsr-err'>ランキング登録情報が壊れているため登録できません。上の「登録情報を作り直す」から作り直してください。</span>", "error");
       return;
     }
     if (!st.persisted) {
-      msg.innerHTML = identityBlockedMsg(st);
+      setMsg(msg, identityBlockedMsg(st), "error");
       return;
     }
     var pendN = pendingSwapCount();
@@ -8065,20 +8352,22 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
       ? "\n\n⚠ 入れ替え未判断の候補が" + pendN + "人います。判断前の現在のチーム力で登録されます（判断後に再登録すると更新できます）。"
       : "";
     if (!window.confirm("チームを全国ランキングに登録しますか？\n\n表示名：「" + name + "」\nチーム力：" + team.power + "（" + team.formation + "）" + pendWarn + "\n\n登録は任意です。表示名とチーム力はランキングで公開されます。")) {
-      /* キャンセル時も順位表示が古いままにならないよう、未取得なら取り直す */
+      /* キャンセル時は直前のエラー表示だけ消し、成功メッセージは残す */
+      if (msg.getAttribute("data-slsr-kind") !== "success") setMsg(msg, "", null);
+      /* 順位表示が古いままにならないよう、未取得なら取り直す */
       updateTeam("ifChanged");
       return;
     }
     registering = true;
     btn.disabled = true;
-    msg.textContent = "登録中…";
+    setMsg(msg, "登録中…", "info");
     /* 別タブと同時に初回登録しても identity が割れないよう、対応環境では
        ロック内で identity を再確認してから登録する */
     var startRegister = function () {
     var st2 = ensureIdentityPersisted();
     paintIdentityWarn();
     if (st2.corrupted || !st2.id || !st2.persisted) {
-      msg.innerHTML = identityBlockedMsg(st2);
+      setMsg(msg, identityBlockedMsg(st2), "error");
       return Promise.resolve();
     }
     st = st2;
@@ -8119,22 +8408,22 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
         var teamNow = computeTeam();
         teamChanged = !(teamNow.ok && teamNow.power === team.power && teamNow.formation === team.formation);
       } catch (e) {}
-      msg.innerHTML = "登録しました！ <b>" + data.total + "チーム中 " + data.rank + " 位</b> です。" +
+      setMsg(msg, "登録しました！ <b>" + data.total + "チーム中 " + data.rank + " 位</b> です。" +
         (identityReplaced
           ? "<br><span class='slsr-err'>登録中に別タブで登録情報が作り直されていたため、この端末の登録情報は上書きしませんでした（今回の登録はランキングに反映されています）。</span>"
           : (saved ? "" : "<br><span class='slsr-err'>ただし登録情報を端末に保存できなかったため、次回は同じ登録を更新できない場合があります。</span>")) +
-        (teamChanged ? "<br>登録中にマイチームが変わったため、現在のチームはまだ登録されていません。再登録すると更新されます。" : "");
+        (teamChanged ? "<br>登録中にマイチームが変わったため、現在のチームはまだ登録されていません。再登録すると更新されます。" : ""), "success");
       paintIdentityWarn();
       updateTeam("always");
     }).catch(function (err) {
       var m = (err && err.message) || "";
       if ((err && err.name === "AbortError") || /abort/i.test(m) || /invalid (json|register) response/.test(m)) {
         /* 時間切れ・応答不明時はサーバー側で登録が完了している可能性がある */
-        msg.innerHTML = "<span class='slsr-err'>登録結果を確認できませんでした（" + esc(jpError(err)) + "）。" +
-          "登録が完了している可能性があります。「ランキング更新」で確認し、反映されていなければ再登録してください（再登録しても重複しません）。</span>";
+        setMsg(msg, "<span class='slsr-err'>登録結果を確認できませんでした（" + esc(jpError(err)) + "）。" +
+          "登録が完了している可能性があります。「ランキング更新」で確認し、反映されていなければ再登録してください（再登録しても重複しません）。</span>", "error");
         updateTeam("always");
       } else {
-        msg.innerHTML = "<span class='slsr-err'>登録に失敗しました：" + esc(jpError(err)) + "</span>";
+        setMsg(msg, "<span class='slsr-err'>登録に失敗しました：" + esc(jpError(err)) + "</span>", "error");
       }
     });
     };
@@ -8159,7 +8448,7 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
       registering = false;
       btn.disabled = false;
       if (msg.textContent === "登録中…") {
-        msg.innerHTML = "<span class='slsr-err'>登録に失敗しました：" + esc(jpError(err)) + "もう一度お試しください。</span>";
+        setMsg(msg, "<span class='slsr-err'>登録に失敗しました：" + esc(jpError(err)) + "もう一度お試しください。</span>", "error");
       }
     });
   }
@@ -8226,6 +8515,7 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
     if (!("serviceWorker" in navigator)) return;
     if (location.protocol !== "https:" && location.protocol !== "http:") return;
     var hadController = !!navigator.serviceWorker.controller;
+    var hadControllerAtLoad = hadController; /* 初回インストール判定用（controllerchangeで書き換わる前） */
     var reloading = false;
     var updateAvailable = false;
     var bannerDismissedAt = 0;
@@ -8236,7 +8526,7 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
     var bannerResizeObserver = null;
     var bannerResizeHooked = false;
     function modalOpen() {
-      var ids = ["sheet", "cardSheet", "startConfirm"];
+      var ids = ["sheet", "historySheet", "cardSheet", "startConfirm"];
       for (var i = 0; i < ids.length; i++) {
         var el = document.getElementById(ids[i]);
         if (el && !el.hidden) return true;
@@ -8271,7 +8561,7 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
       if (modal && bannerEl.contains(document.activeElement)) document.activeElement.blur();
     }
     function watchBannerAnchors() {
-      var ids = ["titleBackBtn", "saveWarn", "sheet", "cardSheet", "startConfirm"];
+      var ids = ["titleBackBtn", "saveWarn", "sheet", "historySheet", "cardSheet", "startConfirm"];
       if (window.MutationObserver) {
         if (bannerObserver) bannerObserver.disconnect();
         bannerObserver = new MutationObserver(positionBanner);
@@ -8364,6 +8654,38 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
       if (hadController) showUpdateBanner();
       hadController = true;
     });
+    /* ナビゲーション時の更新チェックで新SWの有効化・claim がこのスクリプトの
+       実行より先に完了すると controllerchange を取りこぼす。その場合でも、
+       ページの ver. より新しい版のキャッシュ（index.html入り）が存在すれば
+       更新ありとして案内する。初回インストール時は版数が一致するので出ない。 */
+    function pageVersion() {
+      var el = document.getElementById("ttVer");
+      var v = el ? parseInt(el.getAttribute("data-version"), 10) : NaN;
+      return isFinite(v) ? v : null;
+    }
+    var cacheCheckInFlight = false;
+    function checkNewerCache() {
+      if (cacheCheckInFlight || !window.caches || !caches.keys) return;
+      var pv = pageVersion();
+      if (pv == null) return;
+      cacheCheckInFlight = true;
+      caches.keys().then(function (keys) {
+        var newer = null;
+        for (var i = 0; i < keys.length; i++) {
+          var m = /^sls-pwa-v(\d+)$/.exec(keys[i]);
+          if (m && +m[1] > pv && (newer == null || +m[1] > newer)) newer = +m[1];
+        }
+        if (newer == null) return null;
+        /* precache途中の空キャッシュでは案内しない（index.htmlが入ってから） */
+        return caches.open("sls-pwa-v" + newer).then(function (cache) {
+          return cache.match("./index.html");
+        }).then(function (hit) {
+          if (hit && (hadController || navigator.serviceWorker.controller)) showUpdateBanner();
+        });
+      }).then(function () { cacheCheckInFlight = false; },
+              function () { cacheCheckInFlight = false; });
+    }
+    checkNewerCache();
     /* load 待ちだとフォント等が滞ったときに更新検知まで遅れるため、すぐ登録する */
     navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(function (reg) {
         var lastCheck = 0;
@@ -8374,8 +8696,20 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
           try { reg.update(); } catch (e) {}
         }
         checkUpdate();
-        document.addEventListener("visibilitychange", function () { if (!document.hidden) { checkUpdate(); maybeReshowBanner(); } });
-        window.addEventListener("focus", function () { checkUpdate(); maybeReshowBanner(); });
+        checkNewerCache();
+        /* controllerchange を取りこぼしても、新SWの有効化で案内できるよう二重に見る */
+        try {
+          reg.addEventListener("updatefound", function () {
+            var sw = reg.installing;
+            if (!sw) return;
+            sw.addEventListener("statechange", function () {
+              if (sw.state === "activated" && hadControllerAtLoad) showUpdateBanner();
+              if (sw.state === "activated") checkNewerCache();
+            });
+          });
+        } catch (e) {}
+        document.addEventListener("visibilitychange", function () { if (!document.hidden) { checkUpdate(); checkNewerCache(); maybeReshowBanner(); } });
+        window.addEventListener("focus", function () { checkUpdate(); checkNewerCache(); maybeReshowBanner(); });
         setInterval(checkUpdate, 60 * 60 * 1000);
     }).catch(function () {});
   } catch (e) {}
