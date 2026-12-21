@@ -886,6 +886,19 @@
   .swap-btns{ display:grid; grid-template-columns:1fr 1fr; gap:9px; margin-top:11px; }
   .swap-note{ margin-top:14px; border-radius:14px; border:1px solid rgba(126,226,184,.45); background:rgba(8,30,20,.75); padding:11px 14px; font-size:13px; font-weight:700; line-height:1.65; display:none; }
   .swap-note.on{ display:block; }
+  /* 結果画面の入れ替え欄が画面外にある間の誘導: カード表示を邪魔せず、
+     判断が残っていることだけを画面下部に知らせ、タップで欄へ寄せる。
+     欄が見える位置まで来たら消える(updateSwapHint) */
+  .swap-hint{
+    position:fixed; left:50%; bottom:calc(12px + var(--bottom-pad)); transform:translateX(-50%);
+    width:calc(min(440px, 100%) - 28px); z-index:35; display:none;
+    appearance:none; cursor:pointer; font-family:inherit; font-size:13.5px; font-weight:900; letter-spacing:.02em; white-space:nowrap;
+    color:#1c1502; background:linear-gradient(180deg,var(--gold-hi),var(--gold));
+    border:1px solid rgba(255,243,168,.9); border-radius:999px; padding:13px 16px; min-height:48px;
+    box-shadow:0 10px 28px rgba(0,0,0,.55), 0 0 22px rgba(245,197,66,.45);
+  }
+  .swap-hint.on{ display:block; }
+  .swap-hint:active{ filter:brightness(1.08); }
   .form-select{ margin-top:11px; }
   .form-select > span{ display:block; font-size:11px; font-weight:700; letter-spacing:.14em; color:var(--ink-dim); margin-bottom:6px; }
   .bench{ margin-top:10px; font-size:12px; line-height:1.7; color:var(--ink-dim); font-weight:700; display:none; }
@@ -1304,6 +1317,7 @@ const IMG_PRELOAD = Object.values(IMG).map(u => { const i = new Image(); i.src =
             <button class="btn" id="swapNo" type="button">入れ替えない</button>
           </div>
         </div>
+        <button class="swap-hint" id="swapHint" type="button">▼ 入れ替え判断があります（タップで表示）</button>
         <p class="after" id="afterLine" hidden></p>
         <div class="res-actions">
           <button class="btn" id="shareBtn" type="button">結果をコピー</button>
@@ -2322,6 +2336,9 @@ if (id !== currentScreen) { armTapGuard(340); currentScreen = id; clearOverlays(
 if (id !== "scrCup" && id !== "scrPro") Sound.stopCrowd();
 SCREENS.forEach(k => $(k).classList.toggle("is-on", k === id));
 window.scrollTo(0, 0); const s = document.querySelector(".res-scroll"); if (s) s.scrollTop = 0;
+/* 結果画面の入れ替え誘導は画面切替のたびに付け直す(結果画面以外では消す)。
+   初期化前(pendingSwap 未初期化)に呼ばれても落ちないよう握る */
+try { updateSwapHint(); } catch (e) {}
 }
 /* 画面遷移直後の連打2打目が次画面のボタンに着弾しないよう、実ポインタの高速クリックだけ弾く。
    全体ガードと同じ近傍判定を個別ハンドラにも効かせ、離れた場所への正当なタップは通す。
@@ -2535,6 +2552,9 @@ let team = _teamLoaded.pool;
 let formation = _teamLoaded.formation;
 let pendingSwap = _teamLoaded.pendingSwap || null;
 let pendingSwapQueue = _teamLoaded.pendingSwapQueue || [];
+/* 結果画面で表示中の人生の選手ID("life"+人生回数)。入れ替え欄の候補が
+   この選手でないときは「前回」の前置きを付け、今回の選手と誤読させない */
+let resultEntryCid = null;
 /* 入れ替え判断が保留中で、今回の選手が最弱の登録選手より上のときだけ、
    「もう1回」は二段階タップ確認になる(チームリセットと同じ流儀)。
    確認状態は数秒で自動解除され、入れ替え可否を選んでも解除される */
@@ -2572,23 +2592,86 @@ let wi = 0; pool.forEach((e, i) => { if (e.ov < pool[wi].ov) wi = i; });
 pendingSwap.idx = wi;
 return true;
 }
-function pendingSwapText() {
+/* 結果画面で表示中の候補が、直前に終わった人生の選手ではないか
+   (候補が複数あるとき先に残った旧候補が表示される場合や、旧セーブ由来で
+   IDが無い候補は「前回」扱いにする) */
+function pendingSwapStaleForResult() {
+return !!pendingSwap && (!resultEntryCid || !pendingSwap.entry || pendingSwap.entry.cid !== resultEntryCid);
+}
+function pendingSwapText(forResult) {
 if (!pendingSwap) return "";
 const w = (team[pendingSwap.line] || [])[pendingSwap.idx];
 if (!w) return "";
-return pendingSwap.line + "プールは満杯です（上限" + POOL_CAPS[pendingSwap.line] + "人）。最弱の登録選手は " + w.name + "（総合" + w.ov + "）、入れ替え候補は " + pendingSwap.entry.name + "（総合" + pendingSwap.entry.ov + "）。入れ替えますか？";
+const prefix = (forResult && pendingSwapStaleForResult())? "前回の入れ替え判断が残っています。": "";
+return prefix + pendingSwap.line + "プールは満杯です（上限" + POOL_CAPS[pendingSwap.line] + "人）。最弱の登録選手は " + w.name + "（総合" + w.ov + "）、入れ替え候補は " + pendingSwap.entry.name + "（総合" + pendingSwap.entry.ov + "）。入れ替えますか？";
+}
+/* 結果画面の入れ替え欄が画面外にある間だけ、画面下部に誘導ボタンを出す。
+   欄が半分ほど見える位置まで来たら消し、判断が終わっても消す。
+   カードの登場表示はそのままに、判断の存在だけに気づける形にする */
+function updateSwapHint() {
+const hint = $("swapHint"), box = $("swapBox");
+if (!hint || !box) return;
+const onResult = $("scrResult") && $("scrResult").classList.contains("is-on");
+let showHint = false;
+if (onResult && pendingSwap && box.classList.contains("on")) {
+const r = box.getBoundingClientRect();
+/* 欄が画面内に収まりきっていない間だけ出す(下にはみ出している場合も含む)。
+   欄を通り過ぎて「もう1回」付近まで来たら出さない(ボタンを覆わない。
+   未回答で進もうとしたときの確認+スクロール救済は従来どおり効く) */
+showHint = r.top > 0 && r.bottom > window.innerHeight;
+}
+hint.textContent = "▼ 入れ替え判断があります（タップで表示）";
+if (showHint) hint.classList.add("on");
+else {
+if (hint.classList.contains("on") && document.activeElement === hint) {
+/* 誘導ボタンにフォーカスがあるまま消えると body へ落ちるので、欄か次ボタンへ移す */
+const t = (pendingSwap && box.classList.contains("on"))? $("swapYes"): $("againBtn");
+if (t) { try { t.focus({ preventScroll: true }); } catch (e) { t.focus(); } }
+}
+hint.classList.remove("on");
+}
+}
+window.addEventListener("scroll", updateSwapHint, { passive: true });
+window.addEventListener("resize", updateSwapHint);
+$("swapHint").addEventListener("click", () => {
+const box = $("swapBox");
+if (!box || !pendingSwap) { updateSwapHint(); return; }
+Sound.ensure(); Sound.click("select");
+box.classList.add("attn");
+setTimeout(() => { if (!againArmed) box.classList.remove("attn"); }, 2100);
+try { box.scrollIntoView({ behavior: RM? "auto": "smooth", block: "start" }); } catch (e) { box.scrollIntoView(); }
+/* 誘導ボタンは欄が見えると消えるため、フォーカスを判断ボタンへ移しておく */
+const y = $("swapYes");
+if (y) { try { y.focus({ preventScroll: true }); } catch (e) { y.focus(); } }
+});
+/* 入れ替え判断の後にフォーカスを移す先: 次の候補が残っていれば同じ側の判断ボタン、
+   終わっていれば次に操作すべきボタン(結果画面「もう1回」/タイトル「はじめる」)。
+   欄が畳んでフォーカスが body へ落ちるのを防ぐ。はじめるボタンは sticky で
+   常に見えているため、フォーカスで画面が大きく跳ばないようスクロールさせない */
+function focusAfterSwapResolve(yes) {
+const onResult = $("scrResult").classList.contains("is-on");
+const onTitle = $("scrTitle").classList.contains("is-on");
+if (!onResult && !onTitle) return;
+const t = pendingSwap? $(onResult? (yes? "swapYes": "swapNo"): (yes? "titleSwapYes": "titleSwapNo"))
+: $(onResult? "againBtn": "ttStart");
+if (!t) return;
+try { t.focus({ preventScroll: !onResult }); } catch (e) { t.focus(); }
 }
 function renderPendingSwapUI() {
 revalidatePendingSwap();
 const box = $("swapBox"), tbox = $("titleSwapBox");
 if (box) {
-if (pendingSwap && $("scrResult").classList.contains("is-on")) { $("swapText").textContent = pendingSwapText(); box.classList.add("on"); }
-else if (!pendingSwap) box.classList.remove("on");
+/* 結果画面の入れ替え欄: 欄は結果画面の中にあるので、保留候補があれば画面の
+   表示中かどうかに関わらず開いておく。登録処理は結果画面へ遷移する前に走るため、
+   表示中だけ開く形だと結果画面では欄が出ず、タイトルに戻るまで判断できなかった */
+if (pendingSwap) { $("swapText").textContent = pendingSwapText(true); box.classList.add("on"); }
+else { box.classList.remove("on"); box.classList.remove("attn"); }
 }
 if (tbox) {
 if (pendingSwap) { $("titleSwapText").textContent = "前回の入れ替え判断が残っています。" + pendingSwapText(); tbox.classList.add("on"); }
 else tbox.classList.remove("on");
 }
+updateSwapHint();
 }
 let lastSwapResolveAt = 0;
 function resolvePendingSwap(yes, ev) {
@@ -2602,11 +2685,12 @@ lastSwapResolveAt = nowSwap;
 const swapTarget = pendingSwap;
 const swapWeak = (team[swapTarget.line] || [])[swapTarget.idx] || null;
 revalidatePendingSwap();
-if (!pendingSwap) { renderPendingSwapUI(); return; }
+if (!pendingSwap) { renderPendingSwapUI(); focusAfterSwapResolve(yes); return; }
 /* 再検証で候補が繰り上がった/入れ替え相手が変わっていたら、見ていた判断を
    新しい対象に適用せず、内容を出し直して改めて判断してもらう */
 if (pendingSwap !== swapTarget || ((team[pendingSwap.line] || [])[pendingSwap.idx] || null) !== swapWeak) {
 renderPendingSwapUI();
+focusAfterSwapResolve(yes);
 toast("入れ替え候補が変わったため、内容を確認してください");
 return;
 }
@@ -2618,11 +2702,12 @@ team[line][pendingSwap.idx] = entry;
 } else Sound.teamCue("swapNo");
 pendingSwap = pendingSwapQueue.shift() || null;
 const okSwap = saveTeam(); renderTeam();
-if (!okSwap && storeWasExternal()) { disarmAgainConfirm(); renderPendingSwapUI(); return; }
+if (!okSwap && storeWasExternal()) { disarmAgainConfirm(); renderPendingSwapUI(); focusAfterSwapResolve(yes); return; }
 const note = $("swapNote");
-if (note) { note.textContent = yes? "入れ替えました。" + entry.name + "（総合" + entry.ov + "）がマイチームの" + line + "プールに入りました。": "入れ替えませんでした。" + entry.name + "はマイチームに登録されません。"; note.classList.add("on"); }
+if (note) { note.textContent = (yes? "入れ替えました。" + entry.name + "（総合" + entry.ov + "）がマイチームの" + line + "プールに入りました。": "入れ替えませんでした。" + entry.name + "はマイチームに登録されません。") + "チーム力 " + teamPower() + "（完成度 " + teamCount() + "/11）。"; note.classList.add("on"); }
 disarmAgainConfirm();
 renderPendingSwapUI();
+focusAfterSwapResolve(yes);
 armTapGuard(400); /* レイアウト移動先(コピー/画像保存/ピッチ等)への連打着弾防止 */
 if (!okSwap && !storeWasExternal() && note) note.textContent += "（保存できていません。再読み込みで戻ることがあります）";
 if (pendingSwap) toast("次の入れ替え候補が残っています");
@@ -4226,7 +4311,7 @@ const row = document.createElement("div");
 row.className = "reel" + (i === L.good? " good": "");
 row.innerHTML = `<span class="rname">${esc(name)}</span><span class="rgrade">G</span><span class="rbar"><i style="width:0%"></i></span><span class="rval"><span class="rv">0</span><span class="delta"></span></span>`;
 reelsEl.appendChild(row);
-reelRows.push({ row, grade: row.querySelector(".rgrade"), bar: row.querySelector(".rbar i"), val: row.querySelector(".rv"), delta: row.querySelector(".delta"), key: k});
+reelRows.push({ row, grade: row.querySelector(".rgrade"), bar: row.querySelector(".rbar i"), val: row.querySelector(".rv"), delta: row.querySelector(".delta"), key: k, settled: true});
 });
 }
 function paintReels(final) {
@@ -4237,7 +4322,11 @@ const g = gradeOf(v);
 r.val.textContent = Math.round(v);
 r.grade.textContent = g[1]; r.grade.style.color = g[2];
 r.bar.style.width = clamp(v, 0, 120) / 1.2 + "%";
-r.bar.style.background = `linear-gradient(90deg, ${g[2]}88, ${g[2]})`;
+/* 能力バーは未停止(回転中)の行だけ灰色にし、止まった行はその時点で
+   従来どおりグレード色に戻す。溜め/ニアミス中も確定済みの行は色が戻り、
+   最終リールだけ灰色のままになる。回す前の待機表示も final 描画なので
+   従来どおりグレード色のまま。グレード文字・増分の色は従来どおり変えない */
+r.bar.style.background = (final || r.settled)? `linear-gradient(90deg, ${g[2]}88, ${g[2]})`: "linear-gradient(90deg, #8a919e, #b8bcc4)";
 });
 }
 /* 順位・立場・背番号の表示値を、現在の総合と学年の物差しから切り取る(表示専用)。
@@ -4632,7 +4721,7 @@ const restorePreSpin = () => {
 if (!preSpinL || myEpoch !== lifeEpoch) return false;
 L = JSON.parse(JSON.stringify(preSpinL));
 L.abildisp = null;
-try { reelRows.forEach(r => { r.row.classList.remove("spinning", "stopped", "taming", "nearmiss"); r.delta.textContent = ""; }); paintReels(true); paintHUD(null); updateRushUI(); updateHeatUI(); setMarquee("タップして1年を回す", ""); } catch (e) {}
+try { reelRows.forEach(r => { r.settled = true; r.row.classList.remove("spinning", "stopped", "taming", "nearmiss"); r.delta.textContent = ""; }); paintReels(true); paintHUD(null); updateRushUI(); updateHeatUI(); setMarquee("タップして1年を回す", ""); } catch (e) {}
 return true;
 };
 try {
@@ -4699,7 +4788,7 @@ const startVals = abilList().map(([k]) => L.abils[k]);
 const startGrades = abilList().map(([k]) => gradeOf(L.abils[k])[1]);
 const spinMs = U.skip? 100: (o.tier >= 6 || o.freeze)? 1180: isHigh? 950: o.tier >= 2? 680: 400;
 let t0 = performance.now();
-reelRows.forEach(r => { r.row.classList.add("spinning"); r.row.classList.remove("stopped", "taming"); r.grade.classList.remove("rankup"); r.delta.textContent = "";});
+reelRows.forEach(r => { r.settled = false; r.row.classList.add("spinning"); r.row.classList.remove("stopped", "taming"); r.grade.classList.remove("rankup"); r.delta.textContent = "";});
 const scrambleDone = new Promise(res => {
 const stepScr = () => {
 if (!L || myEpoch !== lifeEpoch) { res(); return;}
@@ -4785,6 +4874,7 @@ setMarquee("回転中…", "");
 }
 }
 L.abildisp = abilList().map(([k], j) => j <= i? L.abils[k] - (k === "mental"? deferMental: 0): clamp(startVals[j] + rnd(-9, 14), 0, 120));
+r.settled = true; /* 止まった行は全確定を待たず、この時点でグレード色に戻す */
 paintReels();
 r.row.classList.remove("spinning");
 if (!RM && !U.skip) { r.row.classList.remove("stopped"); void r.row.offsetWidth; r.row.classList.add("stopped");}
@@ -6118,9 +6208,11 @@ lineage = sanitizeLineage({ name: L.name, role: L.role, pos: L.pos, bestKey: ba.
 const aft = $("afterLine"); aft.hidden = false; aft.textContent = afterText();
 $("againSub").textContent = (lifeCount + 1) + "回目の人生へ";
 const okMetaFin = saveMeta(); const extMetaFin = !okMetaFin && storeWasExternal();
+resultEntryCid = "life" + lifeCount; /* 入れ替え欄の候補が今回の選手かどうかの判定用 */
 handleTeamRegistration();
 if (extMetaFin) toast("別の画面で記録が更新されたため、自己ベスト等の記録は最新の内容を取り込みました");
 show("scrResult");
+renderPendingSwapUI(); /* 入れ替え候補があれば、タイトルに戻る前の結果画面でそのまま判断できるよう欄を出す */
 Sound.ensure();
 const tierNow = card.dataset.tier;
 Sound.cardCue(tierNow, L.path === "pro");
@@ -6447,7 +6539,7 @@ againArmed = true; markArmed("againBtn");
 Sound.click("deny");
 $("againBtn").classList.add("armed");
 $("againMain").textContent = "本当に入れ替えなくて良いですか？";
-$("againSub").textContent = `最弱の${w.name}（総合${w.ov}）より、入れ替え候補の${pendingSwap.entry.name}（総合${pendingSwap.entry.ov}・+${pendingSwap.entry.ov - w.ov}）が上です。入れ替えずに進むなら、もう一度タップしてください`;
+$("againSub").textContent = `最弱の${w.name}（総合${w.ov}）より、${pendingSwapStaleForResult()? "前回の": ""}入れ替え候補の${pendingSwap.entry.name}（総合${pendingSwap.entry.ov}・+${pendingSwap.entry.ov - w.ov}）が上です。入れ替えずに進むなら、もう一度タップしてください`;
 const box = $("swapBox"); box.classList.add("attn");
 const r = box.getBoundingClientRect();
 if (r.top < 0 || r.bottom > window.innerHeight) { try { box.scrollIntoView({ behavior: RM? "auto": "smooth", block: "start" });} catch (e) {}}
@@ -6905,7 +6997,7 @@ const SHEET_HTML = `
 <p>名前と出身地、ポジションを決めて「はじめる」。あとは毎年「回す」を押すだけです(スペースキーでも回せます。大会や進路の「次へ」、プロ編の「結果を見る」もスペースキーで進めます。回転中やプロ編の開示・大一番の決着演出中に押すと演出をスキップします。進学先や大一番の方向、海外オファーなどの選択はスペースキーでは決まりません)。小学6年・中学3年・高校3年の終わりには大会(高校3年は選手権)があり、成績が良ければユースや強豪校からスカウトが来ます。高校卒業後は、評価次第でプロ内定・大学・社会人へ進路が分かれ、評価が低い場合はそのまま引退することもあります。大学卒業後も、プロ・社会人へ進めなければ引退となります。大学から社会人へ進むと地域リーグからJFL昇格を目指す2段階の挑戦になり、プロに届かなくてもその所属のまま引退までプレーを続けられます。高校から直接社会人へ進むとプロ判定のない代わりに、引退まで長くプレーし切る人生になります。</p>
 <p>人生の途中でも、画面左上の「タイトル」ボタンから保存してタイトルに戻れます(タイトルの「つづきから」で、確定済みの結果・選択肢・進路発表は同じ内容から再開できます。演出の途中や、選びかけの選択肢そのものは再開されません。破棄ではありません)。回転中・大会中・演出中・結果カード表示中は戻れません(大会と結果カードではボタン自体が出ません)。つづきがある状態で「はじめる」を押すと、途中の人生が消える前に確認が出るので、間違って上書きすることはありません。保存に失敗している間(警告表示中)は、確定した結果や選択が画面を閉じたときに残らず、引き直しになることがあります。</p>
 <h3>マイチームとバックアップ</h3>
-<p>人生が終わると、その選手はポジションのライン別プール(GK2人・DF6人・MF6人・FW4人、合計18人まで)に登録されます。スタメン11人はフォーメーションに合わせてライン内の総合順に自動選出され、配置は適正ポジションが優先されます(配置でスタメンの顔ぶれやチーム力=スタメン総合合計は変わりません)。プールが満杯で最弱の登録選手より総合が上のときは入れ替え候補になり、判断は保留して後からでもできます(候補は保留中の1件と待ち64件の最大65件まで保持)。最弱以下のときは登録されません。推定順位はスタメン11人が揃ったときだけ、チーム力から推定して表示します。</p>
+<p>人生が終わると、その選手はポジションのライン別プール(GK2人・DF6人・MF6人・FW4人、合計18人まで)に登録されます。スタメン11人はフォーメーションに合わせてライン内の総合順に自動選出され、配置は適正ポジションが優先されます(配置でスタメンの顔ぶれやチーム力=スタメン総合合計は変わりません)。プールが満杯で最弱の登録選手より総合が上のときは入れ替え候補になり、人生終了直後の結果画面でそのまま判断することも、判断を保留してタイトル画面で後から判断することもできます(候補は保留中の1件と待ち64件の最大65件まで保持)。最弱以下のときは登録されません。推定順位はスタメン11人が揃ったときだけ、チーム力から推定して表示します。</p>
 <p>バックアップはマイチームと記録を1つの文字列に書き出すもので、進行中の人生と音量設定は含まれません。旧形式(平均スケール時代)のバックアップも読み込めますが、その場合は総合を合計スケールへ換算し、物差し統一前の自己ベストは引き継ぎません。名前の履歴・前回の出身地・家系の項目がない旧バックアップでは、それらは現在の値を維持します。</p>`;
 $("sheetBody").innerHTML = SHEET_HTML;
 document.querySelectorAll("[data-sheet]").forEach(b => b.addEventListener("click", () => { Sound.ensure(); Sound.click("select"); openModalSheet("sheet", b, "sheetClose"); }));
@@ -7521,6 +7613,34 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
     }
   }
 
+  /* 入れ替え未判断の候補数（本体メモリ優先、読めなければ保存データ） */
+  function pendingSwapCount() {
+    try {
+      if (typeof pendingSwap !== "undefined") {
+        var n = pendingSwap ? 1 : 0;
+        if (typeof pendingSwapQueue !== "undefined" && Array.isArray(pendingSwapQueue)) n += pendingSwapQueue.length;
+        return n;
+      }
+    } catch (e) {}
+    try {
+      var raw = JSON.parse(localStorage.getItem(TEAM_KEY) || "null");
+      if (raw && typeof raw === "object") {
+        return (raw.pendingSwap ? 1 : 0) +
+          (Array.isArray(raw.pendingSwapQueue) ? raw.pendingSwapQueue.length : 0);
+      }
+    } catch (e) {}
+    return 0;
+  }
+
+  /* ランキング欄（タイトル画面内）が表示中か。結果画面等で非表示の間は
+     順位の再取得を止め、タイトル表示時の追従（scrTitle の class 監視）で取り直す */
+  function panelVisible() {
+    var scr = document.getElementById("scrTitle");
+    if (scr && scr.classList) return scr.classList.contains("is-on");
+    var panel = document.getElementById("slsrPanel");
+    return !!(panel && panel.offsetParent !== null);
+  }
+
   /* 本体側の選手登録・入れ替え・フォーメーション変更・バックアップ読み込み・
      チームリセット等に追従して最新のマイチームを再計算し、ランキング欄の表示を更新する。
      パネルの骨組み（表示名入力欄など）は作り直さないので、入力中の表示名は消えない。
@@ -7548,7 +7668,7 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
       if (note.innerHTML !== html) note.innerHTML = html;
     }
     paintIdentityWarn();
-    if (configured() && (refreshMode === "always" || (refreshMode === "ifChanged" && sig !== lastFetchedSig))) {
+    if (configured() && panelVisible() && (refreshMode === "always" || (refreshMode === "ifChanged" && sig !== lastFetchedSig))) {
       refresh(team.ok ? team.power : null, sig);
     }
     return team;
@@ -7741,7 +7861,11 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
       msg.innerHTML = identityBlockedMsg(st);
       return;
     }
-    if (!window.confirm("チームを全国ランキングに登録しますか？\n\n表示名：「" + name + "」\nチーム力：" + team.power + "（" + team.formation + "）\n\n登録は任意です。表示名とチーム力はランキングで公開されます。")) {
+    var pendN = pendingSwapCount();
+    var pendWarn = pendN > 0
+      ? "\n\n⚠ 入れ替え未判断の候補が" + pendN + "人います。判断前の現在のチーム力で登録されます（判断後に再登録すると更新できます）。"
+      : "";
+    if (!window.confirm("チームを全国ランキングに登録しますか？\n\n表示名：「" + name + "」\nチーム力：" + team.power + "（" + team.formation + "）" + pendWarn + "\n\n登録は任意です。表示名とチーム力はランキングで公開されます。")) {
       /* キャンセル時も順位表示が古いままにならないよう、未取得なら取り直す */
       updateTeam("ifChanged");
       return;
