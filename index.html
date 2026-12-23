@@ -305,6 +305,10 @@
   .reel .rbar i{ display:block; height:100%; border-radius:4px; background:linear-gradient(90deg,#2b6cb0,#63b3ed); transition:width .5s cubic-bezier(.2,.9,.25,1); }
   .reel .rval{ grid-area:val; font-family:"Rajdhani",sans-serif; font-size:20px; font-weight:700; text-align:right; line-height:1; white-space:nowrap; }
   .reel .rval .delta{ display:inline; font-size:11.5px; font-weight:700; margin-left:3px; }
+  .reel .rcap{ display:none; margin-left:5px; font-size:8.5px; font-weight:900; letter-spacing:.02em; color:#ffd94d; background:rgba(120,85,5,.45); border:1px solid rgba(245,197,66,.55); border-radius:999px; padding:1px 5px; vertical-align:1px; white-space:nowrap; }
+  .reel .rcap.on{ display:inline-block; }
+  .reel .rcap.broken{ color:#1c1502; background:linear-gradient(180deg,var(--gold-hi),var(--gold)); }
+  .reel .rval .rcapmax, .card-abil .av .avcap{ font-size:11px; font-weight:700; color:#ffd94d; }
   .reel.spinning .rval, .reel.spinning .rgrade{ filter:blur(1.1px); opacity:.75; }
   .reel.spinning.taming .rval, .reel.spinning.taming .rgrade{ filter:blur(.4px); opacity:.9; }
   @keyframes reelstop{ 0%{ transform:translateY(0);} 30%{ transform:translateY(-5px);} 55%{ transform:translateY(2px);} 100%{ transform:translateY(0);} }
@@ -1156,7 +1160,7 @@ const IMG_PRELOAD = Object.values(IMG).map(u => { const i = new Image(); i.src =
       </div>
       <button class="btn-again tt-start" id="ttStart" type="button"><b>はじめる</b><small id="ttLife">1回目の人生</small></button>
       <!-- バージョン: パッケージ刷新時に CACHE_NAME (sls-pwa-vNN) と同期して書き換える -->
-      <button type="button" class="tt-ver" id="ttVer" data-version="36" aria-haspopup="dialog" aria-label="ver.36 アップデート履歴を開く">ver.36</button>
+      <button type="button" class="tt-ver" id="ttVer" data-version="37" aria-haspopup="dialog" aria-label="ver.37 アップデート履歴を開く">ver.37</button>
     </section>
 
     <!-- スロット -->
@@ -1551,6 +1555,14 @@ return d;
 /* グレード帯: 能力上限120に合わせて旧99時代の帯を 120/99 で等価リスケール(90→109, 80→97, ...) */
 const GRADES = [[109, "S", "#ff5ec8"], [97, "A", "#d94ae0"], [85, "B", "#e8402e"], [73, "C", "#f08018"], [61, "D", "#e0b400"], [48, "E", "#3fae4a"], [24, "F", "#42a8e8"], [0, "G", "#9aa8bd"]];
 const gradeOf = v => GRADES.find(g => v >= g[0]);
+/* 上限突破: 能力ごとに上限120。120張り付きの年に純伸びが正だった回数を数え、
+   5回目以降はプラスが出るたびに5%抽選でその能力の上限が130に解放される(その年の伸びから乗る)。
+   物差しの再調整はしない(2026-12-23実測: 強豪プロ率約0.41%=243人に1人・公立約0.20%=494人に1人)。
+   海外の既存「限界突破」(quality)とは別物 */
+const CAP_BASE = 120, CAP_BREAK = 130, CAP_PLUS_NEED = 5, CAP_BREAK_P = 0.05;
+const capBrokenOf = (life, k) => !!(life && life.capBroken && life.capBroken[k]);
+const capOf = (life, k) => capBrokenOf(life, k)? CAP_BREAK: CAP_BASE;
+const capPlusOf = (life, k) => (life && life.capPlus && typeof life.capPlus[k] === "number")? life.capPlus[k]: 0;
 /* 伸び幅ごとの色: 小さな伸びは淡く、大きな伸びほど熱い色に(能力ごとに個別適用) */
 function gainColor(g) {
 if (g <= 0) return "#9aa8bd";
@@ -1652,7 +1664,7 @@ const TRANSFER_COOLDOWN = 2;  /* 移籍した後、このシーズン数は再�
    海外3シーズン(契約満了)で J1 の新クラブへ。帰国は国内移籍の回数制限・クールダウンの対象外。
    限界突破は、海外シーズンで大一番に勝利し出場を確保できた(フィールダー20試合以上/GK15試合以上)
    ときに確率50%で発動し(キャリア通算1回まで)、翌シーズンから quality に +0.08 が
-   帰国後も永続する。能力値と上限120には触れない。
+   帰国後も永続する。能力値と能力上限には触れない。
    OVERSEAS_ENABLED を false にすると海外移籍・限界突破は丸ごと無効になり従来動作に戻る。
    前提実測(現行実コード抽出・455万人生/プロ到達13,200人の同一シード・ペアード比較):
    推奨設定(60%/50%/+0.08)で海外経験率はプロの約8.3%、限界突破率はプロの約5.0%(全人生の約0.015%)、
@@ -1764,7 +1776,7 @@ const titles = Array.isArray(p.titles)? p.titles.filter(t => typeof t === "strin
 const jflY = clamp(Math.round(num(p.jfl && p.jfl.years, 0)), 0, 3);
 const years = seasons.length;
 const retireAge = clamp(Math.round(num(p.retireAge, 0)), 0, 60);
-const ovN = clamp(Math.round(num(p.ov, 0)), 0, 720);
+const ovN = clamp(Math.round(num(p.ov, 0)), 0, 780);
 /* 大一番(1b)用の進行状態: quality は旧セーブに無いので総合から再計算する(式は生成時と同一)。
    現在リーグ/クラブは保存値があればそれを使い、無ければ最終シーズンの移動から復元する */
 const qRaw = num(p.quality, -1);
@@ -2542,7 +2554,10 @@ if (!role) return null;
 if (typeof c.ov !== "number" || !isFinite(c.ov)) return null;
 if (!c.abils || typeof c.abils !== "object") return null;
 const abils = {};
-for (const [k] of ABIL[role]) { const v = c.abils[k]; if (typeof v !== "number" || !isFinite(v)) return null; abils[k] = clamp(Math.round(v * sc), 0, 120); }
+const capBroken = {};
+for (const [k] of ABIL[role]) { const v = c.abils[k]; if (typeof v !== "number" || !isFinite(v)) return null;
+capBroken[k] = !!(c.capBroken && c.capBroken[k]) || Math.round(v * sc) > CAP_BASE;
+abils[k] = clamp(Math.round(v * sc), 0, capBroken[k]? CAP_BREAK: CAP_BASE); }
 const title = str(c.title, 40);
 if (!title) return null;
 const num = (v, d) => (typeof v === "number" && isFinite(v)? v: d);
@@ -2550,25 +2565,26 @@ const hist = Array.isArray(c.hist)? c.hist.filter(h => h && typeof h.year === "s
 const o = { year: h.year.slice(0, 20), text: h.text.slice(0, 300), tier: clamp(Math.round(num(h.tier, 0)), 0, 6) };
 if (typeof h.appsText === "string") o.appsText = h.appsText.slice(0, 60);
 if (h.rel) o.rel = true;
+if (h.cap) o.cap = true;
 return o;
 }): [];
 return {
 v: 1, role, title,
 /* 総合は能力合計と必ず一致させる(改竄バックアップで総合だけ水増しできないように) */
-ov: clamp(ABIL[role].reduce((a, [k]) => a + abils[k], 0), 0, 720),
+ov: clamp(ABIL[role].reduce((a, [k]) => a + abils[k], 0), 0, 780),
 rank: clamp(Math.round(num(c.rank, COHORT)), 1, COHORT),
 tier: ["n", "r", "sr", "ssr", "ur"].indexOf(c.tier) >= 0? c.tier: "n",
 life: clamp(Math.round(num(c.life, 0)), 0, 99999),
 talent: clamp(Math.round(num(c.talent, 1)), 1, 6),
 type: str(c.type, 20),
 pref: (typeof c.pref === "string" && PREF_MAP[c.pref])? c.pref: null,
-abils, good: clamp(Math.round(num(c.good, 0)), 0, ABIL[role].length - 1),
+abils, capBroken, good: clamp(Math.round(num(c.good, 0)), 0, ABIL[role].length - 1),
 hist, stat: str(c.stat, 800), meta: str(c.meta, 300)
 };
 }
 /* プール項目の正規化: {name, pos, ov} に、検証を通ったカードがあれば card を添える */
 function poolEntry(e, sumScale) {
-const en = { name: String(e.name).slice(0, 24), pos: (typeof e.pos === "string" && LINE_OF_POS[e.pos])? e.pos: "", ov: clamp(Math.round(sumScale? e.ov: e.ov * 6), 0, 720) };
+const en = { name: String(e.name).slice(0, 24), pos: (typeof e.pos === "string" && LINE_OF_POS[e.pos])? e.pos: "", ov: clamp(Math.round(sumScale? e.ov: e.ov * 6), 0, 780) };
 if (typeof e.cid === "string" && e.cid) en.cid = e.cid.slice(0, 40);
 const card = sanitizeCard(e.card, sumScale? 1: 6);
 if (card) { en.card = card; en.ov = card.ov; }
@@ -2832,7 +2848,7 @@ const num = (v, d) => (typeof v === "number" && isFinite(v)? v: d);
 const talent = Math.round(num(x.talent, 0)); if (talent < 1 || talent > 6) return null;
 const type = Math.round(num(x.type, -1)); if (type < 0 || type > 2) return null;
 const gen = Math.round(num(x.gen, 0)); if (gen < 1 || gen > GEN_MAX) return null; /* 代数は99で止めず進める */
-const ov = Math.round(num(x.ov, -1)); if (ov < 0 || ov > 720) return null;
+const ov = Math.round(num(x.ov, -1)); if (ov < 0 || ov > 780) return null;
 if (!sOk(x.title, 40)) return null;
 if (!sOk(x.spouse, 20)) return null;
 return { name: x.name, role, pos: x.pos, bestKey: defs[bi][0], bestName: defs[bi][1], talent, type, gen, ov, title: x.title, spouse: x.spouse, pref: (typeof x.pref === "string" && PREF_MAP[x.pref])? x.pref: null };
@@ -3097,7 +3113,7 @@ lastLifeSave = { phase, extra, pathHtml };
 let snap;
 try {
 snap = {};
-["role", "pos", "name", "talent", "type", "abils", "good", "stage", "yearIdx", "envJH", "envHS", "env", "rush", "hist", "tourBest", "senshuken", "champ", "schoolApps", "schoolGoals", "schoolCS", "num", "path", "proTeam", "proTier", "proLeague", "proDirectOverseas", "pro", "proEntryAge", "corpFrom", "corpTier", "corpYears", "corpJflYears", "jflReached", "corpRetireAge", "forkJH", "forkHS", "collegeEnv", "captain", "aceCollege", "teamHandled", "gen2Handled", "people", "relNet", "married", "pref", "rival", "rivalTech", "affil", "gen2", "pendingAdvance", "cupResult", "captainCollege", "hsStar", "lastDelta"].forEach(k => { snap[k] = L[k];});
+["role", "pos", "name", "talent", "type", "abils", "good", "stage", "yearIdx", "envJH", "envHS", "env", "rush", "hist", "tourBest", "senshuken", "champ", "schoolApps", "schoolGoals", "schoolCS", "num", "path", "proTeam", "proTier", "proLeague", "proDirectOverseas", "pro", "proEntryAge", "corpFrom", "corpTier", "corpYears", "corpJflYears", "jflReached", "corpRetireAge", "forkJH", "forkHS", "collegeEnv", "captain", "aceCollege", "teamHandled", "gen2Handled", "people", "relNet", "married", "pref", "rival", "rivalTech", "affil", "gen2", "pendingAdvance", "cupResult", "captainCollege", "hsStar", "lastDelta", "capPlus", "capBroken"].forEach(k => { snap[k] = L[k];});
 snap.v = 2; snap.phase = phase;
 if (phase === "cup") snap.cupKind = extra;
 if (phase === "fork") snap.forkKind = extra;
@@ -3161,8 +3177,14 @@ if (yearIdx > maxY) return null;
 if (pendingAdvance && yearIdx < 1) return null;
 }
 if (!p.abils || typeof p.abils !== "object") return null;
+/* 上限突破の状態: 旧セーブ(なし)はカウンタ0・未突破で開始。突破していない能力は120で切り捨てる */
+const capPlus = {}, capBroken = {};
+for (const [k] of ABIL[p.role]) {
+capBroken[k] = !!(p.capBroken && p.capBroken[k] === true);
+capPlus[k] = clamp(Math.round(num(p.capPlus && p.capPlus[k], 0)), 0, 99);
+}
 const abils = {};
-for (const [k] of ABIL[p.role]) { const v = p.abils[k]; if (typeof v !== "number" || !isFinite(v)) return null; abils[k] = clamp(Math.round(v), 0, 120);}
+for (const [k] of ABIL[p.role]) { const v = p.abils[k]; if (typeof v !== "number" || !isFinite(v)) return null; abils[k] = clamp(Math.round(v), 0, capBroken[k]? CAP_BREAK: CAP_BASE);}
 if (!Array.isArray(p.hist)) return null;
 const hist = p.hist.filter(h => h && typeof h.year === "string" && typeof h.text === "string" && typeof h.tier === "number" && isFinite(h.tier)).slice(0, 80).map(h => {
 const o = { year: h.year.slice(0, 20), text: h.text.slice(0, 300), tier: clamp(Math.round(h.tier), 0, 6) };
@@ -3170,6 +3192,7 @@ if (typeof h.appsText === "string") o.appsText = h.appsText.slice(0, 60);
 if (h.cup) o.cup = true;
 if (h.freeze) o.freeze = true;
 if (h.rel) o.rel = true;
+if (h.cap) o.cap = true;
 return o;
 });
 /* 人間関係の名簿: 形の正しいものだけを通す。旧途中セーブ(名簿なし)は空に落として壊さない */
@@ -3232,7 +3255,7 @@ forkJH: (p.forkJH === "elite" || p.forkJH === "public")? p.forkJH: null,
 forkHS: (p.forkHS === "elite" || p.forkHS === "public")? p.forkHS: null,
 collegeEnv: env(p.collegeEnv), captain: !!p.captain, aceCollege: !!p.aceCollege,
 teamHandled: !!p.teamHandled, gen2Handled: !!p.gen2Handled, abildisp: null,
-people, relNet: clamp(Math.round(num(p.relNet, 0)), -6, 6),
+people, relNet: clamp(Math.round(num(p.relNet, 0)), -6, 6), capPlus, capBroken,
 married: (typeof p.married === "string" && p.married)? p.married.slice(0, 24): null,
 /* 所属名: 有効なものは引き継ぐ。所属名の無い旧途中セーブ(この機能より前)は、
    復元時にその人生ぶんを生成して割り当てる(以後は保存されて変わらない) */
@@ -3531,8 +3554,8 @@ stat = (parts.length? parts.join(" ・ ") + "\n": "") + "所属 " + affilLine();
 return sanitizeCard({
 role: L.role, title: cardTitle(), ov, rank: r.rank, tier: cardTier(),
 life: lifeCount, talent: L.talent, type: TYPES[L.type], pref: L.pref || null,
-abils, good: L.good,
-hist: L.hist.map(h => ({ year: h.year, text: h.text, tier: h.tier, appsText: h.appsText, rel: h.rel })),
+abils, capBroken: Object.assign({}, L.capBroken || {}), good: L.good,
+hist: L.hist.map(h => ({ year: h.year, text: h.text, tier: h.tier, appsText: h.appsText, rel: h.rel, cap: h.cap })),
 stat, meta: $("cardMeta").textContent
 }, 1);
 }
@@ -3547,7 +3570,7 @@ let s = "";
 s += `<polygon points="${defs.map((_, i) => pt(i, f).join(",")).join(" ")}" fill="none" stroke="rgba(160,180,230,.25)" stroke-width="1"/>`;
 });
 defs.forEach((_, i) => { const [x, y] = pt(i, 1); s += `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="rgba(160,180,230,.2)"/>`;});
-const poly = defs.map(([k], i) => pt(i, clamp(c.abils[k], 0, 120) / 120).join(",")).join(" ");
+const poly = defs.map(([k], i) => pt(i, clamp(c.abils[k], 0, capOf(c, k)) / capOf(c, k)).join(",")).join(" ");
 s += `<polygon points="${poly}" fill="rgba(46,204,143,.35)" stroke="#2ecc8f" stroke-width="2" stroke-linejoin="round"/>`;
 defs.forEach(([k, name], i) => {
 const [x, y] = pt(i, 1.18);
@@ -3577,13 +3600,13 @@ const ab = $("viewAbil"); ab.innerHTML = "";
 ABIL[c.role].forEach(([k, name], i) => {
 const v = c.abils[k], g = gradeOf(v);
 const li = document.createElement("li");
-li.innerHTML = `<span class="an">${esc(name)}${i === c.good? " ★": ""}</span><span class="ag" style="color:${g[2]}">${g[1]}</span><span class="abar"><i style="width:${clamp(v, 0, 120) / 1.2}%"></i></span><span class="av">${v}</span>`;
+li.innerHTML = `<span class="an">${esc(name)}${i === c.good? " ★": ""}</span><span class="ag" style="color:${g[2]}">${g[1]}</span><span class="abar"><i style="width:${clamp(v, 0, capOf(c, k)) / capOf(c, k) * 100}%"></i></span><span class="av">${v}${capBrokenOf(c, k)? '<span class="avcap">/130</span>': ""}</span>`;
 ab.appendChild(li);
 });
 const hist = $("viewHist"); hist.style.display = ""; hist.innerHTML = "";
 c.hist.forEach(h => {
 const li = document.createElement("li");
-li.innerHTML = `<span class="hy">${esc(h.year)}</span><span class="dot" style="background:${h.rel? (h.tier === 0? "#7f8ba3": "#ff7aa8"): TIER_COLOR[h.tier]}"></span><span>${esc(h.text)}${h.appsText? " ― " + esc(h.appsText): ""}</span>`;
+li.innerHTML = `<span class="hy">${esc(h.year)}</span><span class="dot" style="background:${h.cap? "#f5c542": h.rel? (h.tier === 0? "#7f8ba3": "#ff7aa8"): TIER_COLOR[h.tier]}"></span><span>${esc(h.text)}${h.appsText? " ― " + esc(h.appsText): ""}</span>`;
 hist.appendChild(li);
 });
 const stat = $("viewStat");
@@ -3900,7 +3923,7 @@ schoolApps: 0, schoolGoals: 0, schoolCS: 0,
 num: null, path: null, proTeam: null, proTier: 0, proLeague: 0, proDirectOverseas: false, pro: null, proEntryAge: 18, corpFrom: null,
 corpTier: "regional", corpYears: 0, corpJflYears: 0, jflReached: false, corpRetireAge: 0,
 forkJH: null, forkHS: null, collegeEnv: "public", captain: false, aceCollege: false, captainCollege: false, hsStar: false, pendingAdvance: false, cupResult: null, lastDelta: null,
-people: [], relNet: 0, married: null, gen2: null,
+people: [], relNet: 0, married: null, gen2: null, capPlus: {}, capBroken: {},
 affil: genAffil(),
 rival: RIVAL_ENABLED? rivalAssign(pos, role, name): null, rivalTech: { peer: 0, total: 0 },
 pref: (pref && PREF_MAP[pref])? pref: null
@@ -4460,7 +4483,7 @@ if (t.won > lastP) {
 rv.beaten = true; rv.wins = 1;
 const applied0 = relApplyCap(3);
 const beforeM = L.abils.mental;
-L.abils.mental = clamp(L.abils.mental + applied0, 0, 120);
+L.abils.mental = clamp(L.abils.mental + applied0, 0, capOf(L, "mental"));
 const applied = L.abils.mental - beforeM;
 L.hist.push({ year: t.def.stage, text: "ついに、壁・" + rv.name + "を越えた!" + prefFull() + "の頂に立ち、全国への道が開けた" + (applied? "（メンタル+" + applied + "）": ""), tier: 1, rel: true });
 return { beaten: true };
@@ -4470,7 +4493,7 @@ if (!t.champ && loseIdx >= 0 && def.rounds[loseIdx][2] === "p") {
 rv.losses++;
 const applied0 = relApplyCap(relDeltaMinus());
 const beforeM = L.abils.mental;
-L.abils.mental = clamp(L.abils.mental + applied0, 0, 120);
+L.abils.mental = clamp(L.abils.mental + applied0, 0, capOf(L, "mental"));
 const applied = L.abils.mental - beforeM;
 let techTxt = "";
 const room = 4 - (L.rivalTech? L.rivalTech.total: 0);
@@ -4478,7 +4501,7 @@ if (room > 0) {
 const target = rivalTargetKey();
 const p0 = Math.min(rnd(1, 2), room);
 const beforeT = L.abils[target];
-L.abils[target] = clamp(L.abils[target] + p0, 0, 120);
+L.abils[target] = clamp(L.abils[target] + p0, 0, capOf(L, target));
 const p = L.abils[target] - beforeT;
 if (L.rivalTech) L.rivalTech.total += p0;
 const tname = (abilList().find(([k]) => k === target) || [])[1] || "";
@@ -4539,9 +4562,9 @@ reelsEl.innerHTML = ""; reelRows = [];
 abilList().forEach(([k, name], i) => {
 const row = document.createElement("div");
 row.className = "reel" + (i === L.good? " good": "");
-row.innerHTML = `<span class="rname">${esc(name)}</span><span class="rgrade">G</span><span class="rbar"><i style="width:0%"></i></span><span class="rval"><span class="rv">0</span><span class="delta"></span></span>`;
+row.innerHTML = `<span class="rname">${esc(name)}<span class="rcap"></span></span><span class="rgrade">G</span><span class="rbar"><i style="width:0%"></i></span><span class="rval"><span class="rv">0</span><span class="rcapmax"></span><span class="delta"></span></span>`;
 reelsEl.appendChild(row);
-reelRows.push({ row, grade: row.querySelector(".rgrade"), bar: row.querySelector(".rbar i"), val: row.querySelector(".rv"), delta: row.querySelector(".delta"), key: k });
+reelRows.push({ row, grade: row.querySelector(".rgrade"), bar: row.querySelector(".rbar i"), val: row.querySelector(".rv"), capBadge: row.querySelector(".rcap"), capMax: row.querySelector(".rcapmax"), delta: row.querySelector(".delta"), key: k });
 });
 }
 function paintReels(final) {
@@ -4551,7 +4574,15 @@ const v = L.abildisp? L.abildisp[i]: L.abils[r.key];
 const g = gradeOf(v);
 r.val.textContent = Math.round(v);
 r.grade.textContent = g[1]; r.grade.style.color = g[2];
-r.bar.style.width = clamp(v, 0, 120) / 1.2 + "%";
+r.bar.style.width = clamp(v, 0, capOf(L, r.key)) / capOf(L, r.key) * 100 + "%";
+/* 上限突破カウンタ: 確定表示(final)のときだけ更新し、回転中に当年の結果を先出ししない */
+if (final && r.capBadge) {
+const plus = capPlusOf(L, r.key), broken = capBrokenOf(L, r.key);
+r.capBadge.textContent = broken? "上限130": plus >= CAP_PLUS_NEED? "上限突破抽選中": plus > 0? "プラス" + plus + "回": "";
+r.capBadge.classList.toggle("on", !!(broken || plus > 0));
+r.capBadge.classList.toggle("broken", broken);
+if (r.capMax) r.capMax.textContent = broken? "/130": "";
+}
 /* 能力バーは回転中も含め常に従来どおりグレード色(黄色のDグレード含む) */
 r.bar.style.background = `linear-gradient(90deg, ${g[2]}88, ${g[2]})`;
 });
@@ -4590,7 +4621,7 @@ $("totalRank").innerHTML = s.rank;
 function paintRail(yrs) {
 const tierByYear = {};
 (Array.isArray(L.hist)? L.hist: []).forEach(h => {
-if (h && !h.rel && !h.cup && typeof h.tier === "number" && typeof h.year === "string")
+if (h && !h.rel && !h.cup && !h.cap && typeof h.tier === "number" && typeof h.year === "string")
 tierByYear[h.year] = clamp(Math.round(h.tier), 0, 6);
 });
 const rail = $("rail"); rail.innerHTML = "";
@@ -4970,18 +5001,31 @@ return;
 }
 const yk = yokokuOf(o);
 const isHigh = o.tier >= 4 || o.freeze;
-/* 実増分(上限120/下限0で丸めた後)を表示に使う。メンタル系イベントの表示量も実効値に直す */
+/* 上限突破の判定はここで1回だけ行い、確定保存(tmpC)と演出側の適用で同じ結果を再生する
+   (抽選を2回引かない)。120張り付きで純伸びが正の年を数え、5回目以降は毎回5%抽選。
+   当たった年はその年の伸びから上限130まで乗る */
+o.capPlusAfter = Object.assign({}, L.capPlus || {});
+o.capBrokenAfter = Object.assign({}, L.capBroken || {});
+o.capBrokenNow = [];
+abilList().forEach(([k]) => {
+if (L.abils[k] === CAP_BASE && (o.gains[k] || 0) > 0 && !o.capBrokenAfter[k]) {
+o.capPlusAfter[k] = (o.capPlusAfter[k] || 0) + 1;
+if (o.capPlusAfter[k] >= CAP_PLUS_NEED && Math.random() < CAP_BREAK_P) { o.capBrokenAfter[k] = true; o.capBrokenNow.push(k); }
+}
+});
+const capAfterOf = k => o.capBrokenAfter[k]? CAP_BREAK: CAP_BASE;
+/* 実増分(上限/下限0で丸めた後)を表示に使う。メンタル系イベントの表示量も実効値に直す */
 o.effGains = {};
-abilList().forEach(([k]) => { o.effGains[k] = clamp(L.abils[k] + (o.gains[k] || 0), 0, 120) - L.abils[k]; });
+abilList().forEach(([k]) => { o.effGains[k] = clamp(L.abils[k] + (o.gains[k] || 0), 0, capAfterOf(k)) - L.abils[k]; });
 [relEv, rvEv].forEach(ev => {
 if (!ev) return;
 const baseMental = (o.gains.mental || 0) - (ev.applied || 0);
-const afterBase = clamp(L.abils.mental + baseMental, 0, 120);
-ev.appliedDisp = clamp(afterBase + (ev.applied || 0), 0, 120) - afterBase;
+const afterBase = clamp(L.abils.mental + baseMental, 0, capAfterOf("mental"));
+ev.appliedDisp = clamp(afterBase + (ev.applied || 0), 0, capAfterOf("mental")) - afterBase;
 if (ev.tech) {
 const tk = ev.tech.key;
-const withoutTech = clamp(L.abils[tk] + ((o.gains[tk] || 0) - ev.tech.p), 0, 120);
-const techEff = clamp(withoutTech + ev.tech.p, 0, 120) - withoutTech;
+const withoutTech = clamp(L.abils[tk] + ((o.gains[tk] || 0) - ev.tech.p), 0, capAfterOf(tk));
+const techEff = clamp(withoutTech + ev.tech.p, 0, capAfterOf(tk)) - withoutTech;
 ev.techDisp = techEff > 0? { name: ev.tech.name, p: techEff }: null;
 }
 });
@@ -4993,11 +5037,14 @@ const deferMental = deferCmEarly? ((relEv || rvEv) && (relEv || rvEv).appliedDis
 const curL0 = L;
 try {
 const tmpC = JSON.parse(JSON.stringify(L));
-abilList().forEach(([k]) => { tmpC.abils[k] = clamp(tmpC.abils[k] + (o.gains[k] || 0), 0, 120); });
+tmpC.capPlus = Object.assign({}, o.capPlusAfter); tmpC.capBroken = Object.assign({}, o.capBrokenAfter);
+abilList().forEach(([k]) => { tmpC.abils[k] = clamp(tmpC.abils[k] + (o.gains[k] || 0), 0, capAfterOf(k)); });
 L = tmpC;
 const yaC = recordYearApps(); yaTxtC = appsText(yaC);
 const evC = yearEvent(o); evC.appsText = yaTxtC;
 tmpC.hist.push(evC);
+o.capBrokenNow.forEach(k => { const nm = (abilList().find(d => d[0] === k) || [k, k])[1];
+tmpC.hist.push({ year: evC.year, text: "上限突破！ " + nm + "の上限が130に解放された", tier: 5, cap: true }); });
 if (relEv) tmpC.hist.push({ year: evC.year, text: relText(relEv), tier: relEv.appliedDisp < 0? 0: 1, rel: true });
 if (rvEv) tmpC.hist.push({ year: evC.year, text: rivalText(rvEv), tier: rvEv.appliedDisp < 0? 0: 1, rel: true });
 tmpC.yearIdx++; tmpC.pendingAdvance = true; tmpC.abildisp = null; tmpC.lastDelta = o.effTotal;
@@ -5025,7 +5072,7 @@ if (document.hidden) { t0 += 200; setTimeout(stepScr, 200); return; }
 const el = performance.now() - t0, p = clamp(el / spinMs, 0, 1);
 Sound.tick(p);
 const amp = Math.round(14 * (1 - p) + 2);
-L.abildisp = startVals.map(v => clamp(v + rnd(-Math.round(amp * 0.65), amp), 0, 120));
+L.abildisp = startVals.map((v, j) => clamp(v + rnd(-Math.round(amp * 0.65), amp), 0, capOf(L, abilList()[j][0])));
 paintReels();
 /* ブラーはCSSの固定値のみ使い、終盤はクラスを外して収束させる(多要素への動的ブラーは避ける) */
 if (p > 0.72) reelRows.forEach(r => r.row.classList.remove("spinning"));
@@ -5054,7 +5101,8 @@ if (myEpoch !== lifeEpoch) { spinFailed = true; return; }
 reelRows.forEach(r => r.row.classList.add("spinning"));
 /* 1行ずつ止まる */
 const before = total();
-abilList().forEach(([k]) => { L.abils[k] = clamp(L.abils[k] + o.gains[k], 0, 120);});
+L.capPlus = Object.assign({}, o.capPlusAfter); L.capBroken = Object.assign({}, o.capBrokenAfter);
+abilList().forEach(([k]) => { L.abils[k] = clamp(L.abils[k] + o.gains[k], 0, capAfterOf(k));});
 const lastIdx = reelRows.length - 1;
 for (let i = 0; i < reelRows.length; i++) {
 const r = reelRows[i];
@@ -5072,7 +5120,7 @@ if (U.skip) { res2(); return;}
 if (document.hidden) { tt0 += 200; beat += 200; setTimeout(tameStep, 200); return; }
 const el = performance.now() - tt0, p = clamp(el / tameMs, 0, 1);
 if (beat === 0 || el > beat) { Sound.heartbeat(p); beat = el + 430;}
-L.abildisp = abilList().map(([k], j) => j < lastIdx? L.abils[k]: clamp(startVals[j] + rnd(-3, 4), 0, 120));
+L.abildisp = abilList().map(([k], j) => j < lastIdx? L.abils[k]: clamp(startVals[j] + rnd(-3, 4), 0, capOf(L, k)));
 paintReels();
 if (p >= 1) { res2(); return;}
 setTimeout(tameStep, RM? 120: 90 + p * 190); /* スローモーション気味に間隔が広がる */
@@ -5088,11 +5136,11 @@ if (i === lastIdx && !U.skip && o.tier < 6) {
 const vF = L.abils[r.key] - (r.key === "mental"? deferMental: 0), vS = startVals[i];
 if (vS < 109 && vF < 109 && vF >= 103) {
 r.row.classList.add("nearmiss");
-L.abildisp = abilList().map(([k], j) => j < lastIdx? L.abils[k]: j === lastIdx? 109: clamp(startVals[j] + rnd(-9, 14), 0, 120));
+L.abildisp = abilList().map(([k], j) => j < lastIdx? L.abils[k]: j === lastIdx? 109: clamp(startVals[j] + rnd(-9, 14), 0, capOf(L, k)));
 paintReels();
 Sound.nearMissCue(true);
 await sleep(RM? 120: 470);
-L.abildisp = abilList().map(([k], j) => j < lastIdx? L.abils[k]: j === lastIdx? vF: clamp(startVals[j] + rnd(-9, 14), 0, 120));
+L.abildisp = abilList().map(([k], j) => j < lastIdx? L.abils[k]: j === lastIdx? vF: clamp(startVals[j] + rnd(-9, 14), 0, capOf(L, k)));
 paintReels();
 Sound.nearMissCue(false);
 setMarquee("あと少し…!", "hot");
@@ -5101,7 +5149,7 @@ r.row.classList.remove("nearmiss");
 setMarquee("回転中…", "");
 }
 }
-L.abildisp = abilList().map(([k], j) => j <= i? L.abils[k] - (k === "mental"? deferMental: 0): clamp(startVals[j] + rnd(-9, 14), 0, 120));
+L.abildisp = abilList().map(([k], j) => j <= i? L.abils[k] - (k === "mental"? deferMental: 0): clamp(startVals[j] + rnd(-9, 14), 0, capOf(L, k)));
 paintReels();
 r.row.classList.remove("spinning");
 if (!RM && !U.skip) { r.row.classList.remove("stopped"); void r.row.offsetWidth; r.row.classList.add("stopped");}
@@ -5162,6 +5210,13 @@ if (myEpoch !== lifeEpoch) { spinFailed = true; return; }
 if (o.freeze) { await cutIn("変わったな、お前――覚醒の予感だ", true); if (myEpoch !== lifeEpoch) { spinFailed = true; return; } Sound.awakenCue(); await bigWord("覚醒", abilList()[L.good][1] + " 爆発的成長");}
 else if (o.tier >= 6) { await bigWord("虹", "伝説級の1年");}
 if (myEpoch !== lifeEpoch) { spinFailed = true; return; }
+if (o.capBrokenNow && o.capBrokenNow.length) {
+const capNames = o.capBrokenNow.map(k => (abilList().find(d => d[0] === k) || [k, k])[1]).join("・");
+Sound.awakenCue(); vibrate([60, 40, 90, 40, 140]);
+await bigWord("上限突破", capNames + " 上限130解放");
+if (myEpoch !== lifeEpoch) { spinFailed = true; return; }
+toast("上限突破！ " + capNames + "の上限が130になりました");
+}
 setMarquee(o.tier === 0? "伸び悩んだ1年…": o.tier >= 5? "スカウトの目に留まる大活躍!": "1年が過ぎた", "");
 /* 年間出場試合数を集計し、年のコメントに添える(プロ判定には使わない) */
 const yaTxt = yaTxtC;
@@ -5194,6 +5249,8 @@ else {
 const ev = yearEvent(o);
 ev.appsText = yaTxt;
 L.hist.push(ev);
+(o.capBrokenNow || []).forEach(k => { const nm = (abilList().find(d => d[0] === k) || [k, k])[1];
+L.hist.push({ year: ev.year, text: "上限突破！ " + nm + "の上限が130に解放された", tier: 5, cap: true }); });
 if (relEv) L.hist.push({ year: ev.year, text: relText(relEv), tier: relEv.appliedDisp < 0? 0: 1, rel: true });
 if (rvEv) L.hist.push({ year: ev.year, text: rivalText(rvEv), tier: rvEv.appliedDisp < 0? 0: 1, rel: true });
 L.yearIdx++; L.lastDelta = o.effTotal;
@@ -5798,7 +5855,7 @@ const league = P.curLeague;
 const ln = leagueName(league);
 const tln = league === 0? "欧州リーグ": ln; /* タイトル表記は海外だけ欧州リーグ表記にする */
 /* 限界突破が発動済みなら、入団時 quality に +0.08 が乗る(発動したシーズンの翌シーズンから効く。
-   能力値と上限120には触れず、効くのはシーズンの出来の天井だけ) */
+   能力値と能力上限には触れず、効くのはシーズンの出来の天井だけ) */
 const effQuality = P.quality + ((OVERSEAS_ENABLED && P.breakthrough)? OVERSEAS_BONUS: 0);
 const grow = clamp(effQuality * proCurve(age) + offset, 0.03, 1);
 /* 出場試合数: リーグ38試合 + カップ戦(最大6試合)を基礎に、リーグの出場率補正だけを掛ける。
@@ -6362,7 +6419,7 @@ let s = "";
 s += `<polygon points="${defs.map((_, i) => pt(i, f).join(",")).join(" ")}" fill="none" stroke="rgba(160,180,230,.25)" stroke-width="1"/>`;
 });
 defs.forEach((_, i) => { const [x, y] = pt(i, 1); s += `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="rgba(160,180,230,.2)"/>`;});
-const poly = defs.map(([k], i) => pt(i, clamp(L.abils[k], 0, 120) / 120 * fct).join(",")).join(" ");
+const poly = defs.map(([k], i) => pt(i, clamp(L.abils[k], 0, capOf(L, k)) / capOf(L, k) * fct).join(",")).join(" ");
 s += `<polygon points="${poly}" fill="rgba(46,204,143,.35)" stroke="#2ecc8f" stroke-width="2" stroke-linejoin="round"/>`;
 defs.forEach(([k, name], i) => {
 const [x, y] = pt(i, 1.18);
@@ -6394,13 +6451,13 @@ const ab = $("cardAbil"); ab.innerHTML = "";
 abilList().forEach(([k, name], i) => {
 const v = L.abils[k], g = gradeOf(v);
 const li = document.createElement("li");
-li.innerHTML = `<span class="an">${esc(name)}${i === L.good? " ★": ""}</span><span class="ag" style="color:${g[2]}">${g[1]}</span><span class="abar"><i style="width:${RM? clamp(v, 0, 120) / 1.2: 0}%"></i></span><span class="av">${v}</span>`;
+li.innerHTML = `<span class="an">${esc(name)}${i === L.good? " ★": ""}</span><span class="ag" style="color:${g[2]}">${g[1]}</span><span class="abar"><i style="width:${RM? clamp(v, 0, capOf(L, k)) / capOf(L, k) * 100: 0}%"></i></span><span class="av">${v}${capBrokenOf(L, k)? '<span class="avcap">/130</span>': ""}</span>`;
 ab.appendChild(li);
 });
 const hist = $("cardHist"); hist.innerHTML = "";
 L.hist.forEach(h => {
 const li = document.createElement("li");
-li.innerHTML = `<span class="hy">${esc(h.year)}</span><span class="dot" style="background:${h.rel? (h.tier === 0? "#7f8ba3": "#ff7aa8"): TIER_COLOR[h.tier]}"></span><span>${esc(h.text)}${h.appsText? " ― " + esc(h.appsText): ""}</span>`;
+li.innerHTML = `<span class="hy">${esc(h.year)}</span><span class="dot" style="background:${h.cap? "#f5c542": h.rel? (h.tier === 0? "#7f8ba3": "#ff7aa8"): TIER_COLOR[h.tier]}"></span><span>${esc(h.text)}${h.appsText? " ― " + esc(h.appsText): ""}</span>`;
 hist.appendChild(li);
 });
 const stat = $("cardStat");
@@ -6489,7 +6546,7 @@ const wrap = $("cardWrap");
 wrap.classList.remove("deal"); void wrap.offsetWidth; if (!RM) wrap.classList.add("deal");
 if (!RM) {
 const lifeRef = L, ovT = ov, rankT = r.rank;
-requestAnimationFrame(() => { ab.querySelectorAll(".abar i").forEach((el, i) => { const v = L.abils[abilList()[i][0]]; el.style.width = (clamp(v, 0, 120) / 1.2) + "%";});});
+requestAnimationFrame(() => { ab.querySelectorAll(".abar i").forEach((el, i) => { const kk = abilList()[i][0], v = L.abils[kk]; el.style.width = (clamp(v, 0, capOf(L, kk)) / capOf(L, kk) * 100) + "%";});});
 const dur = 780, t0 = performance.now();
 const stepCard = () => {
 if (L !== lifeRef) return;
@@ -6562,8 +6619,8 @@ const v = L.abils[k], g = gradeOf(v);
 x.fillStyle = "#c9d6f2"; x.fillText(name, 66, y);
 x.fillStyle = g[2]; x.font = "700 32px 'Rajdhani',sans-serif"; x.fillText(g[1], 210, y);
 x.fillStyle = "rgba(150,170,220,.18)"; roundRect(x, 262, y - 19, 330, 13, 6); x.fill();
-x.fillStyle = "#2ecc8f"; roundRect(x, 262, y - 19, 330 * clamp(v, 0, 120) / 120, 13, 6); x.fill();
-x.fillStyle = "#fff"; x.fillText(String(v), 622, y);
+x.fillStyle = "#2ecc8f"; roundRect(x, 262, y - 19, 330 * clamp(v, 0, capOf(L, k)) / capOf(L, k), 13, 6); x.fill();
+x.fillStyle = "#fff"; if (capBrokenOf(L, k)) x.font = "700 24px 'Rajdhani',sans-serif"; x.fillText(capBrokenOf(L, k)? v + "/130": String(v), 622, y);
 x.font = "700 25px 'Noto Sans JP',sans-serif"; y += 52;
 });
 y += 10; x.fillStyle = "rgba(160,180,230,.25)"; x.fillRect(44, y, W - 88, 1); y += 38;
@@ -7324,7 +7381,7 @@ try { if (typeof againArmed !== "undefined" && againArmed) disarmAgainConfirm();
 const SHEET_HTML = `
 <h3>このゲームの確率</h3>
 <p>小1から1年に1回スロットを回し、高校卒業後は進路次第で大学・社会人・JFL・プロ編まで続きます(回数は人生ごとに変わります)。出た目で能力の伸びが決まります。</p>
-<p>各節のシミュレーション実測は日付時点のものです。現行版のプロ到達率は強豪約0.39%・公立約0.20%(2026年12月15日再測、各100万人生、強豪常時受諾で約254人に1人)です。強豪オファーを常に受ける進み方でのプロ到達の経路内訳は、高校直行約46.6%・大学約39.0%・大学から社会人を経たJFL経由約14.4%でした。</p>
+<p>各節のシミュレーション実測は日付時点のものです。現行版のプロ到達率は強豪約0.41%・公立約0.20%(2026年12月23日再測、各100万人生、強豪常時受諾で約243人に1人、公立は約494人に1人)です。強豪オファーを常に受ける進み方でのプロ到達の経路内訳は、2026年12月15日時点の測定で高校直行約46.6%・大学約39.0%・大学から社会人を経たJFL経由約14.4%でした。</p>
 <table>
 <tr><th>目</th><th>基礎の伸び(1能力)</th><th>基礎確率</th></tr>
 <tr><td>ハズレ</td><td>+0</td><td>10.0%</td></tr>
@@ -7335,9 +7392,9 @@ const SHEET_HTML = `
 <tr><td>金</td><td>+10〜13</td><td>1.7%</td></tr>
 <tr><td>虹</td><td>+15〜20</td><td>0.3%</td></tr>
 </table>
-<p>実際の伸びには「素質(設定)」「成長タイプ(早熟/普通/晩成)」「環境(ユース/強豪校は伸びやすいが、スタメンの座は狭い)」が掛かります。成長期RUSHや覚醒(フリーズ)といった波もあります。素質の設定はプレイ中は見えず、結果カード・共有文・保存画像・マイチーム登録選手のカードで分かります。能力上限120を超えた伸びは繰り越されず、覚醒の上乗せや後述の技術・メンタル累積枠も、上限で実際に伸びなかった分まで消費します。上の表は基礎値で、実際の伸びには★能力の1.35倍、学年・素質・環境の係数、覚醒、人間関係・ライバルのメンタル/技術、社会人の年齢衰えなどが加わります。確率は基礎確率で、中学・高校の強豪環境では金約2.9%・虹約0.5%、成長期RUSH中は金4.5%・虹1.5%、強豪+RUSHでは金約7.0%・虹約2.3%まで上がります。強豪の金・虹アップは中学・高校の強豪だけに効き、強豪大学や社会人では付きません。<b>成長期RUSHは学校時代のみで、高校卒業で終了します</b>(大学・社会人/JFL・プロでは残り年数があっても重みもバッジも効きません)。ステージごとの成長係数は大学0.88・社会人0.78で、高校時代よりは伸びが鈍りますが、卒業後もまだ伸びる形にしています。</p>
+<p>実際の伸びには「素質(設定)」「成長タイプ(早熟/普通/晩成)」「環境(ユース/強豪校は伸びやすいが、スタメンの座は狭い)」が掛かります。成長期RUSHや覚醒(フリーズ)といった波もあります。素質の設定はプレイ中は見えず、結果カード・共有文・保存画像・マイチーム登録選手のカードで分かります。能力上限(通常120、後述の上限突破後は130)を超えた伸びは繰り越されず、覚醒の上乗せや後述の技術・メンタル累積枠も、上限で実際に伸びなかった分まで消費します。上の表は基礎値で、実際の伸びには★能力の1.35倍、学年・素質・環境の係数、覚醒、人間関係・ライバルのメンタル/技術、社会人の年齢衰えなどが加わります。確率は基礎確率で、中学・高校の強豪環境では金約2.9%・虹約0.5%、成長期RUSH中は金4.5%・虹1.5%、強豪+RUSHでは金約7.0%・虹約2.3%まで上がります。強豪の金・虹アップは中学・高校の強豪だけに効き、強豪大学や社会人では付きません。<b>成長期RUSHは学校時代のみで、高校卒業で終了します</b>(大学・社会人/JFL・プロでは残り年数があっても重みもバッジも効きません)。ステージごとの成長係数は大学0.88・社会人0.78で、高校時代よりは伸びが鈍りますが、卒業後もまだ伸びる形にしています。</p>
 <h3>覚醒(フリーズ)について</h3>
-<p>年に1.6%の確率で「覚醒」が起きます(金の目とほぼ同じレアさです)。覚醒はその年の目とは独立に抽選され、得意な能力(★)に+10〜16が上乗せされます。学校・大学・社会人・JFLのどのステージでも抽選は同じですが、社会人の高年齢では年齢係数が覚醒分にも掛かるため実質の上乗せは小さくなり、能力上限120でも頭打ちになります。目自体は引き上げられないため、ハズレや通常の目の年でも覚醒することがあります。</p>
+<p>年に1.6%の確率で「覚醒」が起きます(金の目とほぼ同じレアさです)。覚醒はその年の目とは独立に抽選され、得意な能力(★)に+10〜16が上乗せされます。学校・大学・社会人・JFLのどのステージでも抽選は同じですが、社会人の高年齢では年齢係数が覚醒分にも掛かるため実質の上乗せは小さくなり、能力上限(120、上限突破後は130)でも頭打ちになります。目自体は引き上げられないため、ハズレや通常の目の年でも覚醒することがあります。</p>
 <h3>現実の数字</h3>
 <table>
 <tr><th>同学年の高校サッカー部員</th><td>約51,000人</td></tr>
@@ -7356,7 +7413,7 @@ const SHEET_HTML = `
 <p>結果カードの称号は優先順位で1つだけ決まります。プロは日本代表→得点王→ベストイレブン→プロ選手、非プロは選手権優勝→選手権出場→大学サッカーの主将→大学サッカーのエース→JFL到達→高校のエース級(強豪の10番/公立の星など)→得意能力の順です。そのため、たとえば選手権出場と大学主将の両方に当てはまっても称号は選手権側になります。</p>
 <p>プロ編のシーズン出場は、リーグ38試合+カップ戦(最大6試合)を基礎に、リーグごとの出場機会補正が掛かります。出場率の係数はJ1が1年目0.62・2年目0.78・3年目以降0.90、J2が1.0、J3が1.12、海外が在籍1年目0.55・2年目0.75・3年目以降0.85です(J3は最大49試合ほど)。出場が増えた分、1試合あたりの得点・無失点の生成率は約2割下げ、通算成績が水増しされすぎないよう調整しています(得点王の条件も従来どおり届く水準です)。</p>
 <p class="src">出典の考え方: 日本サッカー協会・全国高等学校体育連盟の登録者数(高校サッカー部は全学年で約15万人規模→1学年約5.1万人)、Jリーグの新規プロ契約者数の例年水準、日本プロサッカー選手会(JPFA)の公表する平均引退年齢をもとにした概数です。ゲーム内の順位は、総合値の分布から推定した目安で、表示には「（推定）」を付けます。</p>
-<h3>能力上限(120)について</h3>
+<h3>能力上限(120)と上限突破について</h3>
 <p>能力の上限は、以前は1能力99でした。実測(2026年12月10日)では、高校卒業時点で99に届く人生は全体の2.3%と少数派だった一方、大学・社会人まで進んだ層では5〜7割、プロ到達者ではほぼ全員が99を持っていて、上位の人生ほど上限に張り付いていました。そこで上限を120に引き上げました。</p>
 <p>変更は「上限だけを上げる」のではなく、全体の物差しを合わせる形で行いました。スロットの出目と1年の伸び幅はそのままに、能力バー・レーダーチャート・グレード帯(Sは109以上、Aは97以上など)を120基準にリスケールし、上限が上がった分だけ強くなる上位層に合わせて、進路判定(スカウト評価の環境への物差しと、プロ判定の基準値)を再調整しています。</p>
 <table>
@@ -7366,8 +7423,10 @@ const SHEET_HTML = `
 </table>
 <p>99時代は最終時点で強豪9.8%・公立7.3%の人生が上限に届いていたので、張り付きは半分以下になりました。プロ到達者に限ると強豪約98%・公立約7割が120を持ちます(99時代は100%・98%)。頂点の選手が上限近くまで伸びること自体は残りますが、学校時代から張り付くことはほぼなくなりました。</p>
 <p>再調整の検証として、変更後のロジックでルート別に40万人生ずつシミュレーションしました(ポジションやGK/フィールドの別は成長計算に影響しないため区別していません)。当時の実測ではプロ到達率は強豪ルート約0.41%・公立ルート約0.18%で、変更前と同水準でした(現行版の再測値は冒頭のとおりです)。選手権出場率(約71%)、プロの平均現役年数(約5.9年)・平均引退年齢(約26.6歳)も、変更前とほぼ変わりません。</p>
+<p><b>上限突破</b>は、120に張り付いた後も伸び続けた努力への見返りです。能力ごとに、120に張り付いた状態でその年の純伸びが正(プラス)だった回数を数えます(スロット画面の能力名の横に「プラス○回」と出ます)。プラス5回目以降は、プラスが出るたびに5%の抽選を行い(表示は「上限突破抽選中」)、当たるとその能力の上限が130に解放され、その年の伸びから新しい上限まで乗ります。外れたら次のプラスの年に再抽選します。カウンタは能力が120を下回ってもリセットされず、能力ごとに独立しています。突破した能力は「125/130」のように上限付きで表示され、バー・レーダーチャートも130基準になります。総合の上限は通常720で、突破した能力1つにつき+10(1能力突破で730、理論上は6能力すべて突破して780)です。海外編の「限界突破」(qualityの天井)とは別の仕組みです。</p>
+<p>上限突破は物差しの再調整なしで入れています。実装前の実測(2026年12月23日、各100万人生)では、突破に到達する人生は強豪約0.47%・公立約0.17%、プロ到達率は強豪約0.41%(約243人に1人)・公立約0.20%(約494人に1人)で、導入前(2026年12月15日再測の強豪約0.39%・約254人に1人)からわずかに上がりました。「約250人に1人」の文言はそのまま維持しています。突破はほぼ★能力で起き、時期は大学後半〜社会人期が中心です。</p>
 <h3>総合700超えの実測</h3>
-<p>総合の上限は720(120×6)で、700超えは「6能力の上限からの欠けが合計19点以内」という世界です。この「最終総合が701以上になる人生」の割合を、実コードを複製したシミュレーションでルート別に300万人生ずつ(計600万人生)実測しました(2026年12月10日)。強豪ルートはスカウトの提示があれば強豪・ユースを選ぶ進み方、公立ルートは常に地元公立を選ぶ進み方です。</p>
+<p>総合の上限は通常720(120×6、上限突破した能力1つにつき+10で最大780)で、700超えは「6能力の上限からの欠けが合計19点以内」という世界です。この「最終総合が701以上になる人生」の割合を、実コードを複製したシミュレーションでルート別に300万人生ずつ(計600万人生)実測しました(2026年12月10日、上限突破の導入前)。強豪ルートはスカウトの提示があれば強豪・ユースを選ぶ進み方、公立ルートは常に地元公立を選ぶ進み方です。</p>
 <table>
 <tr><th>最終総合が701以上になる人生</th><th>全体</th><th>素質が最高(6)の人生だけ</th></tr>
 <tr><td>強豪・ユースルート</td><td>0.155%</td><td>3.1%</td></tr>
@@ -7417,7 +7476,7 @@ const SHEET_HTML = `
 <p>オファーは、J1でプレーしたシーズンが金シーズン(出来0.85以上)か、そのシーズンにタイトルを獲得し、かつそのオフが契約終了・引退のオフでない場合に、確率60%で発生します。発生した時点で提示先クラブまで確定して保存され、「受ける/J1に残る」の二択が、大一番と同じ保留・再開の仕組みで提示されます(画面を閉じて再開しても同じオファーに戻り、引き直しはできません)。オファーはクラブのJ2降格が決まったオフにも発生することがあり、その場合は辞退すると翌シーズンはJ2所属になります。断った場合は、次にJ1で金シーズン/タイトルシーズンを迎えるまで再オファーはありません。海外移籍はキャリア通算1回までで、受けると翌シーズンから海外クラブ所属になり、シーズン記録とクラブ経歴に海外所属が残ります。</p>
 <p>海外在籍中の数値補正は次の3つです(オファー・帰国・限界突破の抽選は別にあります)。(1)出場機会: 適応の重さとして、在籍1年目0.55/2年目0.75/3年目以降0.85の係数を出場率にだけ掛けます(J1の0.62/0.78/0.90より重い)。(2)契約更新: 引退判定に-3.0ポイントの補正を掛けます(J1の-1.5の2倍)。(3)タイトルと代表: 得点王・ベストイレブンは「欧州リーグ得点王」「欧州リーグベストイレブン」という海外表記になり、日本代表はJ1シーズンと同一条件(出来0.92以上など)が海外シーズンにもそのまま適用されます。大一番に負けたシーズンは出来の天井が抑えられる既存ルールは海外でも同じで、限界突破後は負けたシーズンでも金シーズンに届く場合があります。</p>
 <p>帰国は2通りあります。低調なシーズン(出来0.35未満)の後、確率50%で即帰国し、J2の新しいクラブに所属します。それ以外は海外3シーズン(契約満了)で、J1の新しいクラブへ帰国します。ただし海外シーズンで契約終了(引退判定)が決まった場合は帰国せず、そのままプロ契約終了となり、J1と同じ8%でプロ契約終了後のJFL降下判定を受けます。その最終シーズンは限界突破の抽選も行われません。帰国先のクラブ名は入団時と同じ生成器で新しく作られ(元のクラブと同名なら引き直し)、帰国は国内移籍の通算2回制限・クールダウンの対象には数えません。</p>
-<p>限界突破は、海外でしか起きない「quality(入団時の総合から決まる、その選手の出来の天井)の突破」です。海外シーズンで、そのシーズンの大一番に勝利し、かつ出場を確保できた(そのシーズンの出場がフィールダー20試合以上/GK15試合以上)場合に、確率50%で発動抽選を行います。キャリア通算1回までで、発動すると翌シーズンから quality が入団時+0.08(総合換算で約+14.4点相当)になり、帰国後も永続します。能力値そのものと上限120は一切変わりません。発動したシーズンの記録と結果カードには「限界突破」のマーカーが残ります。</p>
+<p>限界突破は、海外でしか起きない「quality(入団時の総合から決まる、その選手の出来の天井)の突破」です。海外シーズンで、そのシーズンの大一番に勝利し、かつ出場を確保できた(そのシーズンの出場がフィールダー20試合以上/GK15試合以上)場合に、確率50%で発動抽選を行います。キャリア通算1回までで、発動すると翌シーズンから quality が入団時+0.08(総合換算で約+14.4点相当)になり、帰国後も永続します。能力値そのものと能力上限(120、上限突破後は130)は一切変わりません。発動したシーズンの記録と結果カードには「限界突破」のマーカーが残ります。</p>
 <p>この設定(オファー60%/突破50%/+0.08)は、実装前に現行の実コードを抽出したシミュレーションで、455万人生・プロ到達13,200人を同一シードで比べるペアード実測をして決めました(2026年12月10日)。<b>実測はオファーを常時受諾する前提(上限ケース)で測っています。</b>その結果、海外経験率はプロ到達者の約8.3%(フィールダー)、限界突破率はプロ到達者の約5.0%(全人生では約0.015%)でした。全体の平均現役年数のドリフトは最大でも+0.03年程度で、設計ゲート(±0.3年)の内側に十分収まります。全体で一番動いたのは日本代表率で、約+0.6ポイント程度でした。なお海外コホートは、選抜条件(J1で金シーズン/タイトル)自体が超エリートの集まりで、平均現役は約11年・代表率は約58%ありますが、これは補正の効果ではなく選抜効果です。帰国者のうちJ2への早期帰国は約2〜3%にとどまります(このコホートでは低調シーズン自体が稀なため)。大一番のオフセット帯そのものを広げる「天井拡張」案も試算しましたが、効きが強すぎて制御しにくいため採用していません。</p>
 <p>学生から直接海外へ行くルートもあります。対象は高校経由だけです。高校卒業時のプロ判定に合格し、かつスカウト評価 S が948以上(高校プロ到達者の上位2.00%)だった場合、J1クラブへの内定の代わりに海外クラブへ直接内定し、プロ1年目から海外所属で始まります。これは、現行の高校J1入団帯(S905以上、高校プロの14.87%)の最上位スライスを海外内定に割り直す再配分で、プロ判定そのものには触れていないため、プロ到達率は変わりません。大学経由・JFL経由にはこの直接帯はありません。海外での数値補正・帰国ルール・限界突破は上記の海外移籍と同じ仕様が1年目から適用され、海外滞在はキャリア通算1回までなので、直接組に後の海外オファーは来ません。</p>
 <p>直接ルートの前提実測(2026年12月10日、455万人生・プロ到達13,200人の同一シード・ペアード実測)では、直接組は高校プロの2.00%・全プロの0.97%・全人生の0.0028%(約36,000人生に1回)でした。直接コホートの平均現役は約7.0年、日本代表率は約18%で、J1で金シーズンを取ってから海外へ行くオファー組(平均現役約11年・代表率約58%)より明確に控えめです。これは、海外1〜3年目は代表条件(4年目以降)の対象外で、若年は出来が伸びにくく、帰国も早いためです。帰国者のうちJ2への早期帰国は14〜17%と、オファー組の約2〜3%よりずっと多く、「欧州挑戦から出戻り」という物語はむしろ直接組の方が濃くなります。直接組の山は海外1年目(出場係数0.55の下積み)ではなく、帰国後のJ1側にあります。</p>
@@ -7432,20 +7491,20 @@ const SHEET_HTML = `
 <h3>人間関係イベントと出会い</h3>
 <p>年に一度、人間関係の出来事が起こることがあります。幼馴染(小学校で出会い、後年そう呼ぶ関係)・クラスメイト・先輩・後輩、そして大人になってからの出会い(大学・職場・合コン)が登場し、関係は「出会い→親しくなる→彼女→(別れる|結婚)」と移り変わります。同時に付き合うのは1人だけですが、別れて別の人と付き合ったり、プロ入り後に出会った人と結婚したりすることもあります。深く関わる相手は時期ごとに中心の1人(恋人・結婚相手がいればその人、いなければ親しい友人。幼馴染が優先されやすい)に絞られ、新しい出会いは中心の相手がいない時期に起こるため、登場人物は人生を通して少数になります。彼女や結婚相手は、結果カードのメタ行と共有文にも小さく残ります。</p>
 <p>線引きとして、小学生のうちは出会いと友情だけ(転校のお別れはあります)、中学生までは再登場と応援までで交際には発展せず、彼女への発展は高校以降、結婚の抽選は大学3年以降・社会人・プロ入り後だけにしています。転校していった幼馴染とは、中学・高校の節目で再会することもあります。</p>
-<p>数値効果はメンタルにだけ、出来事の瞬間に±1〜3が付きます(出会いの年だけ、変化なしの0になることがあります)。応援や支えのプラスと、失恋や「練習に身が入らない」のマイナスが打ち消し合う対称設計で、期待値はほぼゼロです。人生を通しての累積は±6で頭打ちにし、効果が実際に効いた場合は、その年のコメントと履歴に「(メンタル+N)」と出します。累積上限や能力上限で実効0になった場合は表示されませんが、累積枠自体は消費します(能力上限120で伸びなかった分も含みます)。ライバルから学ぶ技術の生涯上限も同様に、能力上限で伸びなかった分まで消費します。他の5能力や、大会・覚醒・RUSHの確率には触れていません。</p>
+<p>数値効果はメンタルにだけ、出来事の瞬間に±1〜3が付きます(出会いの年だけ、変化なしの0になることがあります)。応援や支えのプラスと、失恋や「練習に身が入らない」のマイナスが打ち消し合う対称設計で、期待値はほぼゼロです。人生を通しての累積は±6で頭打ちにし、効果が実際に効いた場合は、その年のコメントと履歴に「(メンタル+N)」と出します。累積上限や能力上限で実効0になった場合は表示されませんが、累積枠自体は消費します(能力上限で伸びなかった分も含みます)。ライバルから学ぶ技術の生涯上限も同様に、能力上限で伸びなかった分まで消費します。他の5能力や、大会・覚醒・RUSHの確率には触れていません。</p>
 <p>出会いの頻度は出身地でも変わります。2020年国勢調査の都道府県人口をもとに、人口の多い土地(おおむね370万人以上)は出会いの頻度を上げ、人口の少ない土地(おおむね110万人以下)は出会い自体は減る代わりに幼馴染が残りやすく(再登場と発展の確率が上がる)しました。実測(各6万人生)では、東京都出身は1人生あたりの出会いが約0.92回・幼馴染が彼女以上に発展した人生は約7.6%だったのに対し、鳥取県出身は出会い約0.70回・幼馴染との発展は約12.5%と、「都会は出会いが多いが入れ替わりも多い/田舎は出会いが少ないが一途」という対比になっています。</p>
 <p>大人になってからの出会いには、場面ごとの職業・所属が付きます。大学では学部やサークル(アナウンサー志望もいます)、社会人の職場では同僚・他部署・取引先といった所属、合コンでは看護師・保育士・教師・公務員・CA・美容師など幅広い職業、プロ入り後の出会いではアナウンサー・スポーツキャスター・リポーターを重めに、トレーナー・栄養士・スポーツ記者・通訳・チームスタッフなどサッカーに近い職業が中心です。職業は出会い文のほか、交際後の応援・栄養管理・取材といった年の出来事の文面、別れた相手の記録、結婚の行と結果カード・共有文の「(職業)の○○と結婚」という表記に使われます。大学で出会ったアナウンサー志望の同級生が、プロ入り後にアナウンサーとして取材で再会し、条件を満たせば結婚することもあります(詳細は下の例外)。職業は原則として表示専用で、メンタル効果の大きさには影響しません。例外は1つだけ、大学で出会ったアナウンサー志望の相手です。プロ入り後にアナウンサーとして取材で再会し、恋人・結婚相手がいなければ45%で結婚まで進みます。それ以外の職業による当たり外れはありません。</p>
 <p>数値効果を入れたことで全体のバランスが動いていないか、実コードを複製したシミュレーションで、ルート別に効果あり・なし各80万人生を実測しました(2026年12月10日)。プロ到達率は強豪ルート約0.41%→約0.42%、公立ルート約0.19%→約0.19%、選手権出場率は約70.9%→約71.1%で、いずれも入れる前と同水準でした。人間関係イベントは1人生に平均約2.4回起き、彼女ができた人生は約18%、結婚まで行った人生は約3.5%でした(高校→社会人の長期編では結婚まで進む人生が増えるため、現在の全体の結婚率はこの実測より上がる見込みです)。メンタルへの累積効果の平均は約+0.4(上限±6)で、判定の裾を動かすほどの偏りにはなっていません。</p>
 <h3>ライバル</h3>
 <p>人生の始まりに、ライバルの割り振りが決まります。同格のライバル 50% / 圧倒的に強い「壁」 22.5% / ライバルなし 27.5% で、活動するのは学校時代だけです。ライバルとの関わりは結果カードのメタ行と共有文にも残ります。</p>
 <p>同格のライバルとは、年に一度の人間関係イベントが起きなかった年に限り、30%ほどの確率で直接対決が起こります。勝てば自信でメンタルが上がり、負ければメンタルは下がりますが、対決から学んで技術が伸びます。技術の伸びは「その年の他の能力の成長を、ライバル関連の能力へ振り替える」分と、小さな純増(+1〜2)の組み合わせです。得意能力と★能力には付かず、純増は同格分で生涯+2まで、ライバルの技術効果は通算+4までが上限です。</p>
-<p>壁は年のイベントには現れず、都道府県大会・予選の通過ラインを少しだけ(最大+0.01)引き上げます。ただし出身地の激戦補正との合算は+0.03で頭打ちなので、激戦区では原則として実質の上乗せはありません(東京都の高校都予選決勝だけ、補正が半分になる分、壁の上乗せが最大+0.01残ります)。都道府県段階で敗れた年は、その敗北が壁に阻まれたものとして記録され、メンタルが下がる代わりに敗北から技術を学びます(+1〜2、上限は同格と共有)。都道府県段階を突破した時点で壁は撃破となり、メンタル+3(人生の累積±6の上限と能力上限120の範囲内で実際に効く分だけ)が付いて、以降はラインが上がりません。地区大会で敗れた年は壁に帰属せず未撃破のまま次の大会へ持ち越され、最後まで都道府県段階を突破できなければ結果は「生涯未撃破」になります。同格ライバルも、対決が一度も起きない人生では結果カードに「対決なし」と残ります。壁の相殺は「敗北で大会の実績ボーナスの機会を失う」ことが実コストであり、それ以上の追加ペナルティは付けていません。</p>
+<p>壁は年のイベントには現れず、都道府県大会・予選の通過ラインを少しだけ(最大+0.01)引き上げます。ただし出身地の激戦補正との合算は+0.03で頭打ちなので、激戦区では原則として実質の上乗せはありません(東京都の高校都予選決勝だけ、補正が半分になる分、壁の上乗せが最大+0.01残ります)。都道府県段階で敗れた年は、その敗北が壁に阻まれたものとして記録され、メンタルが下がる代わりに敗北から技術を学びます(+1〜2、上限は同格と共有)。都道府県段階を突破した時点で壁は撃破となり、メンタル+3(人生の累積±6の上限と能力上限の範囲内で実際に効く分だけ)が付いて、以降はラインが上がりません。地区大会で敗れた年は壁に帰属せず未撃破のまま次の大会へ持ち越され、最後まで都道府県段階を突破できなければ結果は「生涯未撃破」になります。同格ライバルも、対決が一度も起きない人生では結果カードに「対決なし」と残ります。壁の相殺は「敗北で大会の実績ボーナスの機会を失う」ことが実コストであり、それ以上の追加ペナルティは付けていません。</p>
 <p>ライバルが出なかった人生では、同じ年の枠で自己研鑽イベント(自主練など)が30%ほどの確率で起こります。メンタルだけが±に動き、技術は付きません。「ライバルが出た人生だけ得をする」にならないよう、出ない人生にも同じ枠の出来事を用意して期待値を揃えています。ライバルのメンタル効果は人間関係とまったく同じ枠組み(1回±1〜3、人生の累積は±6で頭打ち)を使い、効果が実際に効いた場合はその年のコメントと履歴に表示します。</p>
 <p>バランス検証: 実装に先立ち、実コードを複製したシミュレーションにライバル仕様を仮載せして、ルート別に80万人生をプールして実測しました(2026年12月10日)。プロ到達率の変化は強豪ルート+0.015ポイント・公立ルート+0.004ポイント、選手権出場率は約+0.16ポイントで、いずれも設計ゲート(プロ率±0.03ポイント/出場率±1ポイント)の内側でした。ライバルの有無・種類によるプロ到達率の開き(プールしたペア差)も、強豪0.025ポイント・公立0.038ポイントと、公平性ゲート(強豪0.06/公立0.04ポイント)の内側です。実装後も実コードから抽出して再検証しました。ルート別に240万人生をプールした実測で、プロ到達率の変化は強豪ルート+0.028ポイント・公立ルート+0.006ポイント、選手権出場率は+0.05/+0.11ポイント、コホート間の開きは強豪0.030ポイント・公立0.017ポイントで、いずれも同じゲートの内側でした。</p>
 <h3>順位の物差しの統一について</h3>
 <p>以前は、順位を出す場面ごとに物差しがずれていました。結果カードの最終順位だけ専用の別の分布で計算され、大会・スカウト提示・進路判定は「学年が進んだ後」の分布(高校3年の判定に至っては、学年名のない分布)で評価され、大学・社会人は全学年共通の分布でした。同じ総合でも場面によって順位が跳ぶのはそのためです。</p>
 <p>現在は、プレイ中の順位・立場、大会、スカウト提示、進路判定、結果カードの最終順位まですべてを「そのステージ・その学年の分布」という1つの物差しで評価します。大会と進路は「終えた学年」の物差しで評価し、最終順位は最終ステージ・最終学年の物差しで出すので、プレイ中の最後の表示と結果カードの順位は必ず一致します。大学には学年別、社会人・JFLには通算年数別の分布を用意しました(大学最終学年と社会人3年目の物差しは従来の固定値と同じです。社会人の分布は長期編に合わせて17年目まで拡張し、平均は20代後半でピークアウトする形にしています。ただし昇格・プロ判定のスカウト評価では、校正を保つため立場を社会人3年目の物差しで評価し続けます)。なお、自己ベストの順位は旧い物差しで記録されたものとは比べられないため、統一前の記録はリセットされます(人生の回数はそのまま引き継がれます)。</p>
-<p>統一に合わせて、スカウト提示の閾値と大会の通過ラインは、従来の実効レートに合うよう再調整しました。検証としてルート別に30万人生ずつシミュレーションした結果、当時の実測ではプロ到達率は強豪ルート約0.40%・公立ルート約0.18%で、選手権出場率は約71%、スカウト提示率・選手権優勝率も統一前と同水準でした(現行版の再測値は冒頭のとおり強豪約0.39%・公立約0.20%です)。立場が正しい物差しで評価されるようになった分、大学・社会人へ進む人生の割合はわずかに増えています。</p>
+<p>統一に合わせて、スカウト提示の閾値と大会の通過ラインは、従来の実効レートに合うよう再調整しました。検証としてルート別に30万人生ずつシミュレーションした結果、当時の実測ではプロ到達率は強豪ルート約0.40%・公立ルート約0.18%で、選手権出場率は約71%、スカウト提示率・選手権優勝率も統一前と同水準でした(現行版の再測値は冒頭のとおり強豪約0.41%・公立約0.20%です)。立場が正しい物差しで評価されるようになった分、大学・社会人へ進む人生の割合はわずかに増えています。</p>
 <h3>演出と音について</h3>
 <p>スピン中の予告は「チャンス→大チャンス→激アツ」と段階的に発展します。最終段階はその年の実際の結果に対応し、赤でチャンス、金で大チャンス、虹または覚醒で激アツまで発展します(覚醒は目とは独立なので、ハズレや通常の目でも覚醒の年は激アツになります。ガセ発展はありません)。また、最後のリール(メンタル)が開始時109未満で確定値103〜108となり、Sグレードの境界(109)まであと少しに迫った年は、そのリールが一瞬だけ109(S)に触れて滑り落ちる「ニアミス」の見せ方をしますが、能力値そのものは変わりません(虹の年と演出スキップ時は出ません)。</p>
 <p>「プチュン」(画面と音がプツッと切れて真っ暗・無音になり、間を置いてから爆発する演出)は、虹の年(基礎確率0.3%。強豪・RUSHでは上がります)とプロ内定のときだけ発動します。プロ編では、出来が上限際まで届いた虹級のシーズン(出来0.95以上)でも発動します。動きを減らす設定(Reduced Motion)では発動せず、演出スキップ中は虹の年・プロ編シーズンでは出ません(プロ内定だけはスキップ中でも出ます)。終えた年で好調(青以上か覚醒)が続くと「熱」のメーターに直近の連続年数が溜まっていきますが、これは表示専用で、抽選や判定には影響しません。学年レールの色も終えた年の記録で、灰色に光る区切りが今年です(待機中・回転中とも灰色で、確定するとその年のティア色に変わります。能力バーは回転中もグレード色のままです)。</p>
@@ -7491,6 +7550,7 @@ trapSheetKeys("historySheet", "historyClose");
 trapSheetKeys("cardSheet", "cardSheetClose");
 /* アップデート履歴: 新しい順。更新時は先頭に1件足す(ver.24/26/29は未公開・短命のため載せない) */
 const UPDATE_HISTORY = [
+{ ver: "ver.37", date: "2026/12/23", text: "能力上限突破を追加（120到達後プラス5回目から5%抽選で上限130）" },
 { ver: "ver.36", date: "2026/12/21", text: "家系候補の削除時に確認ボックスを表示" },
 { ver: "ver.35", date: "2026/12/21", text: "不具合修正" },
 { ver: "ver.34", date: "2026/12/21", text: "家系候補まわりの不具合修正、学校・クラブ名の地名核を96件に拡張、細部の表示調整" },
