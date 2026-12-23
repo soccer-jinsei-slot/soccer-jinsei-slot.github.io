@@ -1160,7 +1160,7 @@ const IMG_PRELOAD = Object.values(IMG).map(u => { const i = new Image(); i.src =
       </div>
       <button class="btn-again tt-start" id="ttStart" type="button"><b>はじめる</b><small id="ttLife">1回目の人生</small></button>
       <!-- バージョン: パッケージ刷新時に CACHE_NAME (sls-pwa-vNN) と同期して書き換える -->
-      <button type="button" class="tt-ver" id="ttVer" data-version="38" aria-haspopup="dialog" aria-label="ver.38 アップデート履歴を開く">ver.38</button>
+      <button type="button" class="tt-ver" id="ttVer" data-version="39" aria-haspopup="dialog" aria-label="ver.39 アップデート履歴を開く">ver.39</button>
     </section>
 
     <!-- スロット -->
@@ -5113,7 +5113,12 @@ if (myEpoch !== lifeEpoch) { spinFailed = true; return; }
 reelRows.forEach(r => r.row.classList.add("spinning"));
 /* 1行ずつ止まる */
 const before = total();
-L.capPlus = Object.assign({}, o.capPlusAfter); L.capBroken = Object.assign({}, o.capBrokenAfter);
+/* 上限突破した年は、演出(bigWord)まで capPlus/capBroken の適用を遅らせる。
+   先に適用すると未停止リールのスクランブルや確定表示で120超・「上限130」バッジが
+   演出前に見えて突破が先バレするため。確定保存(committed)側は適用済みで正しい */
+const capRevealPending = !!(o.capBrokenNow && o.capBrokenNow.length);
+if (!capRevealPending) { L.capPlus = Object.assign({}, o.capPlusAfter); L.capBroken = Object.assign({}, o.capBrokenAfter); }
+const dispValOf = (k, v) => (capRevealPending && o.capBrokenNow.indexOf(k) >= 0)? Math.min(v, CAP_BASE): v;
 abilList().forEach(([k]) => { L.abils[k] = clamp(L.abils[k] + o.gains[k], 0, capAfterOf(k));});
 const lastIdx = reelRows.length - 1;
 for (let i = 0; i < reelRows.length; i++) {
@@ -5132,7 +5137,7 @@ if (U.skip) { res2(); return;}
 if (document.hidden) { tt0 += 200; beat += 200; setTimeout(tameStep, 200); return; }
 const el = performance.now() - tt0, p = clamp(el / tameMs, 0, 1);
 if (beat === 0 || el > beat) { Sound.heartbeat(p); beat = el + 430;}
-L.abildisp = abilList().map(([k], j) => j < lastIdx? L.abils[k]: clamp(startVals[j] + rnd(-3, 4), 0, capOf(L, k)));
+L.abildisp = abilList().map(([k], j) => j < lastIdx? dispValOf(k, L.abils[k]): clamp(startVals[j] + rnd(-3, 4), 0, capOf(L, k)));
 paintReels();
 if (p >= 1) { res2(); return;}
 setTimeout(tameStep, RM? 120: 90 + p * 190); /* スローモーション気味に間隔が広がる */
@@ -5148,11 +5153,11 @@ if (i === lastIdx && !U.skip && o.tier < 6) {
 const vF = L.abils[r.key] - (r.key === "mental"? deferMental: 0), vS = startVals[i];
 if (vS < 109 && vF < 109 && vF >= 103) {
 r.row.classList.add("nearmiss");
-L.abildisp = abilList().map(([k], j) => j < lastIdx? L.abils[k]: j === lastIdx? 109: clamp(startVals[j] + rnd(-9, 14), 0, capOf(L, k)));
+L.abildisp = abilList().map(([k], j) => j < lastIdx? dispValOf(k, L.abils[k]): j === lastIdx? 109: clamp(startVals[j] + rnd(-9, 14), 0, capOf(L, k)));
 paintReels();
 Sound.nearMissCue(true);
 await sleep(RM? 120: 470);
-L.abildisp = abilList().map(([k], j) => j < lastIdx? L.abils[k]: j === lastIdx? vF: clamp(startVals[j] + rnd(-9, 14), 0, capOf(L, k)));
+L.abildisp = abilList().map(([k], j) => j < lastIdx? dispValOf(k, L.abils[k]): j === lastIdx? vF: clamp(startVals[j] + rnd(-9, 14), 0, capOf(L, k)));
 paintReels();
 Sound.nearMissCue(false);
 setMarquee("あと少し…!", "hot");
@@ -5161,7 +5166,7 @@ r.row.classList.remove("nearmiss");
 setMarquee("回転中…", "");
 }
 }
-L.abildisp = abilList().map(([k], j) => j <= i? L.abils[k] - (k === "mental"? deferMental: 0): clamp(startVals[j] + rnd(-9, 14), 0, capOf(L, k)));
+L.abildisp = abilList().map(([k], j) => j <= i? dispValOf(k, L.abils[k] - (k === "mental"? deferMental: 0)): clamp(startVals[j] + rnd(-9, 14), 0, capOf(L, k)));
 paintReels();
 r.row.classList.remove("spinning");
 if (!RM && !U.skip) { r.row.classList.remove("stopped"); void r.row.offsetWidth; r.row.classList.add("stopped");}
@@ -5172,7 +5177,8 @@ if (gi(newGrade) < gi(startGrades[i])) { r.grade.classList.remove("rankup"); voi
 if (gi(newGrade) < gi(startGrades[i]) && newGrade === "S" && !U.skip) { try { const pr = $("phone").getBoundingClientRect(), rr = r.row.getBoundingClientRect(); fx.burst(rr.left - pr.left + rr.width / 2, rr.top - pr.top + rr.height / 2, ["#ff5ec8", "#ffe89a", "#ffffff"], 22, 5);} catch (e) {} }
 if (gi(newGrade) < gi(startGrades[i]) && !U.skip) Sound.gradeCue(newGrade === "S");
 const g = o.effGains? o.effGains[r.key]: o.gains[r.key];
-r.delta.textContent = (r.key === "mental" && deferCmEarly)? "": (g >= 0? "+": "") + g;
+/* 突破した能力の増分も演出まで伏せる(120に「+1」が付くと突破が分かる) */
+r.delta.textContent = ((r.key === "mental" && deferCmEarly) || (capRevealPending && o.capBrokenNow.indexOf(r.key) >= 0))? "": (g >= 0? "+": "") + g;
 /* 伸びた数値ごとに、その伸び幅に応じた色を付ける(大きな伸びは光らせる) */
 const gc = g < 0? "#ff8d7a": gainColor(g);
 r.delta.style.color = gc;
@@ -5181,7 +5187,7 @@ Sound.stopPitch(i);
 await wait(isHigh? 80: o.tier >= 2? 62: 36);
 }
 if (myEpoch !== lifeEpoch) { spinFailed = true; return; }
-L.abildisp = deferMental? abilList().map(([k]) => L.abils[k] - (k === "mental"? deferMental: 0)): null; paintReels(true);
+L.abildisp = (deferMental || capRevealPending)? abilList().map(([k]) => dispValOf(k, L.abils[k] - (k === "mental"? deferMental: 0))): null; paintReels(true);
 if (o.rushStart) { updateRushUI(); toast("成長期RUSH突入!"); Sound.rushCue(); }
 /* プチュン(虹の年のみ): 歓声ごとプツッと真っ黒+無音に落とし、この後のジングル+シェイク+バーストで爆発させる */
 if (o.tier >= 6 && !U.skip) await puchun(720);
@@ -5227,6 +5233,16 @@ const capNames = o.capBrokenNow.map(k => (abilList().find(d => d[0] === k) || [k
 Sound.awakenCue(); vibrate([60, 40, 90, 40, 140]);
 await bigWord("上限突破", capNames + " 上限130解放");
 if (myEpoch !== lifeEpoch) { spinFailed = true; return; }
+/* 演出後に初めて突破状態を画面へ適用する(値・バッジ・増分) */
+L.capPlus = Object.assign({}, o.capPlusAfter); L.capBroken = Object.assign({}, o.capBrokenAfter);
+L.abildisp = deferMental? abilList().map(([k]) => L.abils[k] - (k === "mental"? deferMental: 0)): null;
+paintReels(true);
+o.capBrokenNow.forEach(k => { const r = reelRows.find(x => x.key === k); if (!r) return;
+const g = o.effGains? o.effGains[k]: o.gains[k];
+r.delta.textContent = (k === "mental" && deferCmEarly)? "": (g >= 0? "+": "") + g;
+const gc = g < 0? "#ff8d7a": gainColor(g);
+r.delta.style.color = gc;
+r.delta.style.textShadow = g >= 10? `0 0 9px ${gc}, 0 0 3px ${gc}`: g >= 7? `0 0 6px ${gc}`: ""; });
 toast("上限突破！ " + capNames + "の上限が130になりました");
 }
 setMarquee(o.tier === 0? "伸び悩んだ1年…": o.tier >= 5? "スカウトの目に留まる大活躍!": "1年が過ぎた", "");
@@ -7562,6 +7578,7 @@ trapSheetKeys("historySheet", "historyClose");
 trapSheetKeys("cardSheet", "cardSheetClose");
 /* アップデート履歴: 新しい順。更新時は先頭に1件足す(ver.24/26/29は未公開・短命のため載せない) */
 const UPDATE_HISTORY = [
+{ ver: "ver.39", date: "2026/12/23", text: "上限突破の先バレとランキング上限を修正" },
 { ver: "ver.38", date: "2026/12/23", text: "上限突破後の伸びを+1ずつに調整" },
 { ver: "ver.37", date: "2026/12/23", text: "能力上限突破を追加（120到達後プラス5回目から5%抽選で上限130）" },
 { ver: "ver.36", date: "2026/12/21", text: "家系候補の削除時に確認ボックスを表示" },
@@ -7615,7 +7632,7 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
        リセット等）に自動追従し、登録・更新のクリック時点でも再計算します。
      ・チーム力は本体メモリ上の最新マイチームを優先して読みます（保存失敗時も
        画面表示と食い違いません）。本体値が読めない場合のみ保存データを読み、
-       本体と同じ ov 検証（有限数・0〜720・プール上限）を通します。
+       本体と同じ ov 検証（有限数・0〜780・プール上限）を通します。
      ・登録用 identity（client_id/secret）がこの端末に保存できない環境では、
        登録のたびに別チームが増殖しないよう、登録自体を止めて警告します。
      ============================================================ -->
@@ -7779,7 +7796,7 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
       client_id: x.client_id,
       secret: x.secret,
       name: typeof x.name === "string" ? sliceCodePoints(x.name, 64) : "",
-      registered_power: (typeof x.registered_power === "number" && isFinite(x.registered_power)) ? clampNum(Math.round(x.registered_power), 0, 7920) : null,
+      registered_power: (typeof x.registered_power === "number" && isFinite(x.registered_power)) ? clampNum(Math.round(x.registered_power), 0, 8580) : null,
       registered_formation: FORMATIONS[x.registered_formation] ? x.registered_formation : null,
       registered_date: (typeof x.registered_date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x.registered_date)) ? x.registered_date : null
     };
@@ -7949,7 +7966,7 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
       var arr = Array.isArray(pool[line]) ? pool[line].filter(function (e) {
         return e && typeof e.name === "string" && e.name && typeof e.ov === "number" && isFinite(e.ov);
       }).slice(0, POOL_CAPS[line]).map(function (e) {
-        return clampNum(Math.round(sumScale ? e.ov : e.ov * 6), 0, 720);
+        return clampNum(Math.round(sumScale ? e.ov : e.ov * 6), 0, 780);
       }) : [];
       arr.sort(function (a, b) { return b - a; });
       have[line] = arr.length;
@@ -7958,7 +7975,7 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
       starters += pick.length;
       if (pick.length < counts[line]) missing.push(line + "があと" + (counts[line] - pick.length) + "人");
     }
-    power = clampNum(power, 0, 7920);
+    power = clampNum(power, 0, 8580);
     if (starters < 11) {
       var reason = "スタメンが " + starters + "/11 人です。" + missing.join("、") + "そろえると登録できます。";
       var alt = [];
@@ -7984,8 +8001,8 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
         if (typeof teamPower === "function" && typeof teamCount === "function") {
           var pw = teamPower(), ct = teamCount();
           if (typeof pw === "number" && isFinite(pw) && typeof ct === "number" && isFinite(ct)) {
-            if (clampNum(Math.round(pw), 0, 7920) !== t.power || ct !== t.starters) {
-              t.power = clampNum(Math.round(pw), 0, 7920);
+            if (clampNum(Math.round(pw), 0, 8580) !== t.power || ct !== t.starters) {
+              t.power = clampNum(Math.round(pw), 0, 8580);
               t.starters = clampNum(Math.round(ct), 0, 11);
               t.ok = t.starters >= 11;
               if (!t.ok && !t.reason) t.reason = "スタメンが " + t.starters + "/11 人です。11人そろえると登録できます。";
@@ -8366,7 +8383,7 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
             codePointLen(vr.display_name) < 1 || codePointLen(vr.display_name) > 20 ||
             !hasVisibleBase(cleanName(vr.display_name)) ||
             typeof vr.team_power !== "number" || !Number.isInteger(vr.team_power) ||
-            vr.team_power < 1 || vr.team_power > 7920 ||
+            vr.team_power < 1 || vr.team_power > 8580 ||
             (vi > 0 && vr.team_power > rows[vi - 1].team_power) ||
             !FORMATIONS[vr.formation] ||
             !validUpdatedAt(vr.updated_at)) {
