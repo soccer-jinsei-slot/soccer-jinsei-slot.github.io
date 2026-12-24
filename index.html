@@ -1180,7 +1180,7 @@ const IMG_PRELOAD = Object.values(IMG).map(u => { const i = new Image(); i.src =
       </div>
       <button class="btn-again tt-start" id="ttStart" type="button"><b>はじめる</b><small id="ttLife">1回目の人生</small></button>
       <!-- バージョン: パッケージ刷新時に CACHE_NAME (sls-pwa-vNN) と同期して書き換える -->
-      <button type="button" class="tt-ver" id="ttVer" data-version="42" aria-haspopup="dialog" aria-label="ver.42 アップデート履歴を開く">ver.42</button>
+      <button type="button" class="tt-ver" id="ttVer" data-version="43" aria-haspopup="dialog" aria-label="ver.43 アップデート履歴を開く">ver.43</button>
       <p style="margin:0 auto;text-align:center;font-size:11px;opacity:.75">アクセス解析（GoatCounter・Cookieなし）を使用しています</p>
     </section>
 
@@ -1873,7 +1873,7 @@ rookie: ["見習い", "rookie"], bench: ["ベンチ", "bench"], reg: ["レギュ
    結果に応じた歓声・落胆は、画面で結果が発表される瞬間以降にだけ鳴らす(ネタバレ防止)。 */
 const Sound = {
 ctx: null, muted: false, vol: 1, master: null, _sil: false,
-_bus: null, _verbSend: null, _noiseBuf: null, _amb: null, _ambWanted: null, _unlocked: false, _lastPrev: 0,
+_bus: null, _verbSend: null, _noiseBuf: null, _amb: null, _ambWanted: null, _ambProf: null, _ambTimer: null, _unlocked: false, _lastPrev: 0,
 ensure() {
 if (!this.ctx) {
 try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { /* 音なし */ }
@@ -1981,26 +1981,56 @@ const v = vol == null ? 0.2 : vol, p = pitch || 1;
 this.voice({ f: 165 * p, f2: 48 * p, dur: 0.18, type: "sine", vol: v, when: when || 0, attack: 0.004, verb: 0.12 });
 this.noise({ dur: 0.055, vol: v * 0.45, when: when || 0, ftype: "lowpass", freq: 950, attack: 0.003, verb: 0.08 });
 },
+/* 手拍子1粒: 短い帯域ノイズ+ときどき小さな反響。持続ノイズに頼らず粒立ちで聞かせる */
+_clapHit(vol, when, bus, verb) {
+const f = 1150 + Math.random() * 1250;
+this.noise({ dur: 0.05 + Math.random() * 0.04, vol, when: when || 0, freq: f, q: 0.9 + Math.random() * 0.5, attack: 0.003, bus, verb: verb == null ? 0.32 : verb });
+if (Math.random() < 0.5) this.noise({ dur: 0.04, vol: vol * 0.35, when: (when || 0) + 0.016 + Math.random() * 0.012, freq: f * 1.35, q: 1.1, attack: 0.002, bus, verb: verb == null ? 0.32 : verb });
+},
 clap(vol, when, n) {
 const v = vol == null ? 0.03 : vol, cnt = n || 7;
-for (let i = 0; i < cnt; i++) this.noise({ dur: 0.07, vol: v * (0.7 + Math.random() * 0.6), when: (when || 0) + i * 0.055 + Math.random() * 0.03, freq: 1350 + Math.random() * 500, q: 1.1, attack: 0.004, verb: 0.35 });
+for (let i = 0; i < cnt; i++) this._clapHit(v * (0.7 + Math.random() * 0.6), (when || 0) + i * 0.05 + Math.random() * 0.03);
 },
-/* 歓声の爆発: 帯域ノイズのうねり。level 1=小さな歓声 / 2=沸く / 3=スタジアム全体 */
+/* 歓声(A案・拍手中心): 手拍子の粒が主体で、持続ノイズは薄い下地だけ。
+   level 1=小さな拍手 / 2=沸く / 3=スタジアム全体。粒の密度と強さで段階を付け、音量は従来と同程度 */
 cheer(level, dur, when) {
 const lv = clamp(level || 1, 1, 3), d = dur || (0.8 + lv * 0.35), w = when || 0;
-const base = [0, 0.045, 0.08, 0.125][lv];
-this.noise({ dur: d, vol: base, when: w, freq: 750, freq2: 1250, q: 0.55, attack: 0.07, hold: true, release: d * 0.55, verb: 0.4 });
-this.noise({ dur: d * 0.9, vol: base * 0.55, when: w + 0.04, freq: 2300, freq2: 3100, q: 0.7, attack: 0.1, hold: true, release: d * 0.5, verb: 0.4 });
-if (lv >= 2) this.noise({ dur: d, vol: base * 0.5, when: w, ftype: "lowpass", freq: 420, attack: 0.09, hold: true, release: d * 0.55, verb: 0.3 });
+const dens = [0, 28, 42, 56][lv], gvol = [0, 0.135, 0.175, 0.235][lv], bed = [0, 0.009, 0.015, 0.022][lv];
+/* 薄い下地(声のざわめき程度。高域の持続層は置かず「ザー」にしない) */
+this.noise({ dur: d, vol: bed, when: w, freq: 650, freq2: 950, q: 0.6, attack: 0.09, hold: true, release: d * 0.55, verb: 0.35 });
+const n = Math.round(d * dens);
+for (let i = 0; i < n; i++) {
+const t = Math.random() * d;
+let env = Math.min(1, t / 0.12);
+if (t > d * 0.55) env *= Math.max(0.15, 1 - (t - d * 0.55) / (d * 0.45) * 0.85);
+if (Math.random() > 0.25 + 0.75 * env) continue;
+this._clapHit(gvol * (0.55 + 0.45 * env) * (0.6 + Math.random() * 0.8), w + t);
+}
+/* そろった手拍子のうねり(level2以上で約0.5秒ごとに小さな塊を重ねる) */
+if (lv >= 2) for (let bt = 0.03; bt < d * 0.8; bt += 0.5) {
+const cnt = 2 + lv;
+for (let i = 0; i < cnt; i++) this._clapHit(gvol * 0.85 * (0.7 + Math.random() * 0.5), w + bt + Math.random() * 0.03);
+}
 if (lv >= 2) this.duck(Math.min(d, 1.4), 0.35);
 },
-/* 惜しい場面・敗北のどよめき(下降するざわめき) */
+/* 惜しい場面・敗北のどよめき(下降するざわめき。持続層は薄くし、低い粒の下降で表す) */
 groan(vol, when) {
-const v = vol == null ? 0.05 : vol;
-this.noise({ dur: 0.75, vol: v, when: when || 0, freq: 720, freq2: 360, q: 0.7, attack: 0.06, hold: true, release: 0.45, verb: 0.35 });
-this.voice({ f: 196, f2: 147, dur: 0.5, type: "triangle", vol: v * 0.7, when: when || 0, verb: 0.25 });
+const v = vol == null ? 0.05 : vol, w = when || 0;
+this.noise({ dur: 0.7, vol: v * 0.55, when: w, freq: 680, freq2: 360, q: 0.7, attack: 0.06, hold: true, release: 0.42, verb: 0.35 });
+for (let i = 0; i < 10; i++) {
+const t = Math.random() * 0.55;
+this.noise({ dur: 0.09 + Math.random() * 0.05, vol: v * 0.5 * (0.6 + Math.random() * 0.7), when: w + t, freq: 680 - (t / 0.55) * 300 + Math.random() * 80, q: 0.9, attack: 0.02, verb: 0.3 });
+}
+this.voice({ f: 196, f2: 147, dur: 0.5, type: "triangle", vol: v * 0.7, when: w, verb: 0.25 });
 },
-applause(vol, dur, when) { this.clap(vol == null ? 0.026 : vol, when || 0, Math.round((dur || 1) * 14)); },
+applause(vol, dur, when) {
+const v = vol == null ? 0.026 : vol, d = dur || 1, w = when || 0, n = Math.round(d * 20);
+for (let i = 0; i < n; i++) {
+const t = (i + Math.random() * 0.8) / 20;
+const env = t > d * 0.7 ? Math.max(0.3, 1 - (t - d * 0.7) / (d * 0.3) * 0.7) : 1;
+this._clapHit(v * env * (0.7 + Math.random() * 0.6), w + t);
+}
+},
 /* 審判の笛: 狭帯域ノイズ+細かな震え(ピー玉の震動)で電子音にしない */
 whistle(kind) {
 if (!this._ok()) return;
@@ -2278,16 +2308,18 @@ else if (kind === "swapYes") { this.kick(0.12, 0, 1); this.arp([659, 880], 0.09,
 else if (kind === "swapNo") this.click("back");
 else this.click("tap");
 },
-/* ---- 環境音(ステージ別) ----
-   小学=小さなグラウンド / 中学・高校=応援が増える / 大学・社会人=落ち着いた観客 / プロ・海外=大きなスタジアム */
+/* ---- 環境音(ステージ別・拍手中心) ----
+   持続ノイズは薄い下地だけに下げ、まばらな手拍子の粒と短いざわめきで観客を表す(常時「ザー」にしない)。
+   小学=小さなグラウンド / 中学・高校=応援が増える / 大学・社会人=落ち着いた観客 / プロ・海外=大きなスタジアム
+   gap=拍手の塊の間隔(秒) / claps=1塊の粒数 / cvol=粒の強さ */
 _ambProfiles: {
-elem: { gain: 0.015, lp: 620, bp: 480, swell: 0.4, rate: 0.06 },
-jh: { gain: 0.021, lp: 840, bp: 640, swell: 0.42, rate: 0.075 },
-hs: { gain: 0.029, lp: 1050, bp: 800, swell: 0.45, rate: 0.09 },
-college: { gain: 0.023, lp: 800, bp: 600, swell: 0.35, rate: 0.065 },
-corp: { gain: 0.019, lp: 720, bp: 540, swell: 0.32, rate: 0.06 },
-pro: { gain: 0.04, lp: 1300, bp: 950, swell: 0.5, rate: 0.1 },
-overseas: { gain: 0.048, lp: 1450, bp: 1050, swell: 0.52, rate: 0.11 }
+elem: { gain: 0.006, lp: 520, bp: 420, swell: 0.4, rate: 0.06, gap: [1.6, 3.2], claps: [1, 3], cvol: 0.016 },
+jh: { gain: 0.008, lp: 700, bp: 560, swell: 0.42, rate: 0.075, gap: [1.2, 2.4], claps: [2, 4], cvol: 0.019 },
+hs: { gain: 0.011, lp: 880, bp: 700, swell: 0.45, rate: 0.09, gap: [0.9, 1.9], claps: [2, 5], cvol: 0.022 },
+college: { gain: 0.009, lp: 680, bp: 530, swell: 0.35, rate: 0.065, gap: [1.3, 2.6], claps: [2, 4], cvol: 0.018 },
+corp: { gain: 0.0075, lp: 620, bp: 480, swell: 0.32, rate: 0.06, gap: [1.5, 3.0], claps: [1, 3], cvol: 0.016 },
+pro: { gain: 0.015, lp: 1080, bp: 830, swell: 0.5, rate: 0.1, gap: [0.7, 1.5], claps: [3, 6], cvol: 0.03 },
+overseas: { gain: 0.018, lp: 1200, bp: 920, swell: 0.52, rate: 0.11, gap: [0.6, 1.3], claps: [3, 7], cvol: 0.034 }
 },
 startCrowd(profile) {
 this._ambWanted = profile || "hs";
@@ -2297,6 +2329,7 @@ _ambResume() {
 if (!this.ctx || !this._bus || !this._ambWanted || this.muted || this.vol === 0) return;
 if (typeof document !== "undefined" && document.hidden) return;
 const prof = this._ambProfiles[this._ambWanted] || this._ambProfiles.hs;
+this._ambProf = prof;
 try {
 const ctx = this.ctx, now = ctx.currentTime;
 if (this._amb) {
@@ -2306,6 +2339,7 @@ this._amb.lp.frequency.setTargetAtTime(prof.lp, now, 0.4);
 this._amb.bp.frequency.setTargetAtTime(prof.bp, now, 0.4);
 this._amb.lfo.frequency.setTargetAtTime(prof.rate, now, 0.4);
 this._amb.lfoGain.gain.setTargetAtTime(prof.gain * prof.swell, now, 0.4);
+this._ambGrainsStart();
 return;
 }
 const src = ctx.createBufferSource(); src.buffer = this._noiseBuf; src.loop = true;
@@ -2324,9 +2358,25 @@ const lfoGain = ctx.createGain(); lfoGain.gain.value = prof.gain * prof.swell;
 lfo.connect(lfoGain); lfoGain.connect(g.gain);
 src.start(); lfo.start();
 this._amb = { src, g, lp, bp, lfo, lfoGain };
+this._ambGrainsStart();
 } catch (e) { /* 音なし */ }
 },
+/* 環境音の粒: ときどき小さな拍手の塊と短いざわめきを置く。環境音が止まればタイマーも止まる */
+_ambGrainsStart() {
+if (this._ambTimer != null) return;
+const tick = () => {
+this._ambTimer = null;
+if (!this._amb || !this._ambWanted || !this._ambProf) return;
+const prof = this._ambProf;
+const cnt = prof.claps[0] + Math.floor(Math.random() * (prof.claps[1] - prof.claps[0] + 1));
+for (let i = 0; i < cnt; i++) this._clapHit(prof.cvol * (0.6 + Math.random() * 0.7), i * (0.05 + Math.random() * 0.09) + Math.random() * 0.04, "amb", 0.15);
+if (Math.random() < 0.45) this.noise({ dur: 0.16 + Math.random() * 0.14, vol: prof.gain * 0.55, when: Math.random() * 0.2, freq: prof.bp * (0.85 + Math.random() * 0.3), freq2: prof.bp * 0.8, q: 0.8, attack: 0.05, hold: true, release: 0.12, bus: "amb", verb: 0.2 });
+this._ambTimer = setTimeout(tick, (prof.gap[0] + Math.random() * (prof.gap[1] - prof.gap[0])) * 1000);
+};
+this._ambTimer = setTimeout(tick, 350 + Math.random() * 600);
+},
 _ambStopNodes() {
+if (this._ambTimer != null) { clearTimeout(this._ambTimer); this._ambTimer = null; }
 if (!this._amb || !this.ctx) { this._amb = null; return; }
 const amb = this._amb; this._amb = null;
 try {
@@ -7598,7 +7648,8 @@ trapSheetKeys("historySheet", "historyClose");
 trapSheetKeys("cardSheet", "cardSheetClose");
 /* アップデート履歴: 新しい順。更新時は先頭に1件足す(ver.24/26/29は未公開・短命のため載せない) */
 const UPDATE_HISTORY = [
-{ ver: "ver.42", date: "2026/12/24", text: "アクセス解析（GoatCounter）を追加しました（Cookieなし・画面にカウンタは表示されません）" },
+{ ver: "ver.43", date: "2026/12/25", text: "歓声・観客音を拍手中心に変更" },
+{ ver: "ver.42", date: "2026/12/24", text: "アクセス計測を追加" },
 { ver: "ver.41", date: "2026/12/24", text: "ピンチ拡大ができるよう修正（ダブルタップズームだけ抑制）" },
 { ver: "ver.40", date: "2026/12/24", text: "上限突破後の能力数字が見切れる不具合を修正" },
 { ver: "ver.39", date: "2026/12/23", text: "上限突破の先バレとランキング上限を修正" },
