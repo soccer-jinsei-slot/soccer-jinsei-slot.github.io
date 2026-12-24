@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
 <meta name="theme-color" content="#04070d" />
 <link rel="manifest" href="manifest.webmanifest" />
@@ -33,7 +33,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@500;700;900&family=Rajdhani:wght@600;700&family=Shippori+Mincho:wght@700;800&display=swap" rel="stylesheet" />
 <style>
   button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
   :root{
     --gold:#f5c542; --gold-hi:#ffe89a; --gold-lo:#b97e10;
     --red:#e3261b; --red-dk:#8c0c11;
@@ -134,7 +134,7 @@
   .gen2-title small{ display:block; font-size:11.5px; font-weight:700; color:var(--ink-dim); letter-spacing:0; }
   .gen2-count{ flex:none; font-family:"Rajdhani",sans-serif; font-size:14px; font-weight:700; color:#ffd3e4; background:rgba(255,122,168,.14); border:1px solid rgba(255,122,168,.45); border-radius:999px; padding:4px 10px; }
   /* 横スライド: カード幅85%で次の候補が見える。縦スクロールと競合しないよう両方向のパンを受け、ブラウザの方向判定に任せる */
-  .gen2-track{ display:flex; gap:10px; overflow-x:auto; scroll-snap-type:x mandatory; margin:7px -2px 0; padding:2px 2px 3px; scrollbar-width:none; -webkit-overflow-scrolling:touch; touch-action:pan-x pan-y; overscroll-behavior-x:contain; }
+  .gen2-track{ display:flex; gap:10px; overflow-x:auto; scroll-snap-type:x mandatory; margin:7px -2px 0; padding:2px 2px 3px; scrollbar-width:none; -webkit-overflow-scrolling:touch; touch-action:pan-x pan-y pinch-zoom; overscroll-behavior-x:contain; }
   .gen2-track::-webkit-scrollbar{ display:none; }
   .gen2-card{ flex:0 0 85%; scroll-snap-align:start; display:flex; flex-direction:column; border-radius:12px; background:rgba(10,17,40,.72); border:1.5px solid rgba(255,122,168,.35); }
   .gen2-track.single .gen2-card{ flex-basis:100%; }
@@ -1179,7 +1179,7 @@ const IMG_PRELOAD = Object.values(IMG).map(u => { const i = new Image(); i.src =
       </div>
       <button class="btn-again tt-start" id="ttStart" type="button"><b>はじめる</b><small id="ttLife">1回目の人生</small></button>
       <!-- バージョン: パッケージ刷新時に CACHE_NAME (sls-pwa-vNN) と同期して書き換える -->
-      <button type="button" class="tt-ver" id="ttVer" data-version="40" aria-haspopup="dialog" aria-label="ver.40 アップデート履歴を開く">ver.40</button>
+      <button type="button" class="tt-ver" id="ttVer" data-version="41" aria-haspopup="dialog" aria-label="ver.41 アップデート履歴を開く">ver.41</button>
     </section>
 
     <!-- スロット -->
@@ -7596,6 +7596,7 @@ trapSheetKeys("historySheet", "historyClose");
 trapSheetKeys("cardSheet", "cardSheetClose");
 /* アップデート履歴: 新しい順。更新時は先頭に1件足す(ver.24/26/29は未公開・短命のため載せない) */
 const UPDATE_HISTORY = [
+{ ver: "ver.41", date: "2026/12/24", text: "ピンチ拡大ができるよう修正（ダブルタップズームだけ抑制）" },
 { ver: "ver.40", date: "2026/12/24", text: "上限突破後の能力数字が見切れる不具合を修正" },
 { ver: "ver.39", date: "2026/12/23", text: "上限突破の先バレとランキング上限を修正" },
 { ver: "ver.38", date: "2026/12/23", text: "上限突破後の伸びを+1ずつに調整" },
