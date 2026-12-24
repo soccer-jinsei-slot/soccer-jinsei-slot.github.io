@@ -33,6 +33,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@500;700;900&family=Rajdhani:wght@600;700&family=Shippori+Mincho:wght@700;800&display=swap" rel="stylesheet" />
 <style>
   button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+  /* ダブルタップズームだけ抑え、ピンチ拡大は許可する(manipulation = pan + pinch-zoom) */
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
   :root{
     --gold:#f5c542; --gold-hi:#ffe89a; --gold-lo:#b97e10;
