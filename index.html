@@ -1180,7 +1180,7 @@ const IMG_PRELOAD = Object.values(IMG).map(u => { const i = new Image(); i.src =
       </div>
       <button class="btn-again tt-start" id="ttStart" type="button"><b>はじめる</b><small id="ttLife">1回目の人生</small></button>
       <!-- バージョン: パッケージ刷新時に CACHE_NAME (sls-pwa-vNN) と同期して書き換える -->
-      <button type="button" class="tt-ver" id="ttVer" data-version="43" aria-haspopup="dialog" aria-label="ver.43 アップデート履歴を開く">ver.43</button>
+      <button type="button" class="tt-ver" id="ttVer" data-version="45" aria-haspopup="dialog" aria-label="ver.45 アップデート履歴を開く">ver.45</button>
       <p style="margin:0 auto;text-align:center;font-size:11px;opacity:.75">アクセス解析（GoatCounter・Cookieなし）を使用しています</p>
     </section>
 
@@ -1865,7 +1865,7 @@ const ROLE_TXT = {
 rookie: ["見習い", "rookie"], bench: ["ベンチ", "bench"], reg: ["レギュラー", "reg"], star: ["エース", "star"], captain: ["主将", "captain"]
 };
 
-/* ---------- 音(WebAudio合成・B案: サッカーらしい音響演出。BGMなし・外部音声ファイルなし) ----------
+/* ---------- 音(WebAudio合成・新SEセット: 木琴+ベル+拍手+笛、持続ノイズ全廃。BGMなし・外部音声ファイルなし) ----------
    構成: UI / 効果音 / 環境音の3バス → マスター(知覚カーブの音量・消音・プチュンの無音) → コンプレッサー → 出力。
    効果音・UI音の一部は生成インパルスのリバーブへ送り、スタジアムの空間感を付ける。
    消音とプチュンはマスター段で落とすため、残響・環境音も含めて確実に無音になる。
@@ -1953,6 +1953,30 @@ this._out(g, o.bus, o.verb == null ? 0.22 : o.verb);
 } catch (e) {}
 },
 tone(f, _t, dur, type, vol, when, opts) { this.voice(Object.assign({ f, dur, type, vol, when }, opts || {})); },
+/* 新SEセットの音色部品: 木琴(サイン+2倍音/3.9倍音・速い減衰)/ベル(非整数倍音2.76・5.4)/ブラス(鋸波+LP1600Hz)/太鼓(低音サイン下降) */
+_partials(f, parts, dur, vol, when, opts) {
+if (!this._ok()) return;
+try {
+const ctx = this.ctx, t0 = ctx.currentTime + (when || 0), o = opts || {};
+const g = ctx.createGain(); g.gain.value = 1;
+parts.forEach(pt => {
+const d = dur * (pt[2] || 1);
+const osc = ctx.createOscillator(); osc.type = "sine"; osc.frequency.value = f * pt[0];
+const og = ctx.createGain();
+og.gain.setValueAtTime(0.0001, t0);
+og.gain.exponentialRampToValueAtTime(Math.max(vol * pt[1], 0.0002), t0 + (o.attack || 0.004));
+og.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
+osc.connect(og); og.connect(g); osc.start(t0); osc.stop(t0 + d + 0.05);
+});
+this._out(g, o.bus, o.verb == null ? 0.3 : o.verb);
+} catch (e) {}
+},
+marimba(f, vol, when, opts) { const o = opts || {}; this._partials(f, [[1, 1, 1], [2, 0.34, 0.55], [3.9, 0.16, 0.3]], o.dur || 0.34, vol == null ? 0.05 : vol, when, o); },
+bellTone(f, vol, when, opts) { const o = opts || {}; this._partials(f, [[1, 1, 1], [2.76, 0.42, 0.6], [5.4, 0.14, 0.32]], o.dur || 0.95, vol == null ? 0.04 : vol, when, Object.assign({ verb: 0.5 }, o)); },
+brass(f, vol, when, dur, opts) { const o = opts || {}; this.voice({ f, dur: dur || 0.5, type: "sawtooth", vol: vol == null ? 0.045 : vol, when: when || 0, attack: o.attack || 0.035, lp: 1600, verb: o.verb == null ? 0.38 : o.verb, bus: o.bus }); },
+drum(vol, when, pitch) { const v = vol == null ? 0.16 : vol, p = pitch || 1; this.voice({ f: 118 * p, f2: 44 * p, dur: 0.38, type: "sine", vol: v, when: when || 0, attack: 0.005, verb: 0.18 }); },
+/* 木琴グリッサンド(ペンタトニック上昇) */
+gliss(base, n, step, vol, when) { const scale = [1, 9 / 8, 5 / 4, 3 / 2, 5 / 3, 2, 9 / 4, 5 / 2, 3]; for (let i = 0; i < n; i++) this.marimba(base * scale[Math.min(i, scale.length - 1)], vol * (0.8 + 0.35 * i / Math.max(n - 1, 1)), (when || 0) + i * step, { dur: 0.3, verb: 0.35 }); },
 /* フィルタ付きノイズ(歓声・笛・打撃・ざわめきの素) */
 noise(o) {
 if (!this._ok() || !this._noiseBuf) return;
@@ -1991,37 +2015,46 @@ clap(vol, when, n) {
 const v = vol == null ? 0.03 : vol, cnt = n || 7;
 for (let i = 0; i < cnt; i++) this._clapHit(v * (0.7 + Math.random() * 0.6), (when || 0) + i * 0.05 + Math.random() * 0.03);
 },
-/* 歓声(A案・拍手中心): 手拍子の粒が主体で、持続ノイズは薄い下地だけ。
-   level 1=小さな拍手 / 2=沸く / 3=スタジアム全体。粒の密度と強さで段階を付け、音量は従来と同程度 */
-cheer(level, dur, when) {
+/* 歓声(新SE): 笛(短+長、levelで段階)→チャント風リズム手拍子+低い太鼓+まばらな拍手。下地の持続ノイズなし。
+   level 1=小さく / 2=沸く / 3=スタジアム全体。opts.noWhistle は直前・直後に別の笛が鳴る場面(優勝ジングル等)で二重にしないための指定 */
+cheer(level, dur, when, opts) {
 const lv = clamp(level || 1, 1, 3), d = dur || (0.8 + lv * 0.35), w = when || 0;
-const dens = [0, 28, 42, 56][lv], gvol = [0, 0.135, 0.175, 0.235][lv], bed = [0, 0.009, 0.015, 0.022][lv];
-/* 薄い下地(声のざわめき程度。高域の持続層は置かず「ザー」にしない) */
-this.noise({ dur: d, vol: bed, when: w, freq: 650, freq2: 950, q: 0.6, attack: 0.09, hold: true, release: d * 0.55, verb: 0.35 });
-const n = Math.round(d * dens);
-for (let i = 0; i < n; i++) {
-const t = Math.random() * d;
-let env = Math.min(1, t / 0.12);
-if (t > d * 0.55) env *= Math.max(0.15, 1 - (t - d * 0.55) / (d * 0.45) * 0.85);
-if (Math.random() > 0.25 + 0.75 * env) continue;
-this._clapHit(gvol * (0.55 + 0.45 * env) * (0.6 + Math.random() * 0.8), w + t);
+const gvol = [0, 0.12, 0.16, 0.21][lv], dvol = [0, 0.1, 0.14, 0.19][lv];
+const hasWhistle = !(opts && opts.noWhistle);
+if (hasWhistle) this.whistle("cheer" + lv, w, [0, 0.72, 0.88, 1][lv]);
+const start = w + (hasWhistle ? 0.16 : 0.02);
+const span = Math.max(d - (start - w), 0.25);
+/* チャントのリズム(タン・タン・タンタンタン)を繰り返し、太鼓は強拍に置く */
+const beat = 0.34, pat = [[0, 1], [1, 0.8], [2, 1], [2.5, 0.75], [3, 0.9]];
+for (let bar = 0; bar * beat * 4 < span; bar++) {
+pat.forEach(pt => {
+const t = (bar * 4 + pt[0]) * beat;
+if (t > span) return;
+const env = t > span * 0.6 ? Math.max(0.35, 1 - (t - span * 0.6) / (span * 0.4) * 0.65) : 1;
+const cnt = 1 + lv;
+for (let i = 0; i < cnt; i++) this._clapHit(gvol * pt[1] * env * (0.65 + Math.random() * 0.6), start + t + Math.random() * 0.028);
+if (pt[0] === 0 || pt[0] === 2) this.drum(dvol * env, start + t, 0.92 + lv * 0.05);
+else if (lv >= 3) this.drum(dvol * 0.45 * env, start + t, 1.05);
+});
 }
-/* そろった手拍子のうねり(level2以上で約0.5秒ごとに小さな塊を重ねる) */
-if (lv >= 2) for (let bt = 0.03; bt < d * 0.8; bt += 0.5) {
-const cnt = 2 + lv;
-for (let i = 0; i < cnt; i++) this._clapHit(gvol * 0.85 * (0.7 + Math.random() * 0.5), w + bt + Math.random() * 0.03);
+/* 拍の合間のまばらな拍手 */
+const n = Math.round(span * [0, 7, 11, 15][lv]);
+for (let i = 0; i < n; i++) {
+const t = Math.random() * span;
+const env = t > span * 0.6 ? Math.max(0.3, 1 - (t - span * 0.6) / (span * 0.4) * 0.7) : 1;
+this._clapHit(gvol * 0.55 * env * (0.6 + Math.random() * 0.7), start + t);
 }
 if (lv >= 2) this.duck(Math.min(d, 1.4), 0.35);
 },
-/* 惜しい場面・敗北のどよめき(下降するざわめき。持続層は薄くし、低い粒の下降で表す) */
+/* 惜しい場面・敗北のどよめき(下降する拍手の粒+低い木琴の下降。持続ノイズなし) */
 groan(vol, when) {
 const v = vol == null ? 0.05 : vol, w = when || 0;
-this.noise({ dur: 0.7, vol: v * 0.55, when: w, freq: 680, freq2: 360, q: 0.7, attack: 0.06, hold: true, release: 0.42, verb: 0.35 });
-for (let i = 0; i < 10; i++) {
+for (let i = 0; i < 12; i++) {
 const t = Math.random() * 0.55;
-this.noise({ dur: 0.09 + Math.random() * 0.05, vol: v * 0.5 * (0.6 + Math.random() * 0.7), when: w + t, freq: 680 - (t / 0.55) * 300 + Math.random() * 80, q: 0.9, attack: 0.02, verb: 0.3 });
+this.noise({ dur: 0.08 + Math.random() * 0.05, vol: v * 0.85 * (0.6 + Math.random() * 0.7), when: w + t, freq: 720 - (t / 0.55) * 340 + Math.random() * 80, q: 0.9, attack: 0.02, verb: 0.3 });
 }
-this.voice({ f: 196, f2: 147, dur: 0.5, type: "triangle", vol: v * 0.7, when: w, verb: 0.25 });
+this.marimba(196, v * 0.9, w, { dur: 0.4, verb: 0.25 });
+this.marimba(147, v * 0.8, w + 0.22, { dur: 0.5, verb: 0.25 });
 },
 applause(vol, dur, when) {
 const v = vol == null ? 0.026 : vol, d = dur || 1, w = when || 0, n = Math.round(d * 20);
@@ -2032,22 +2065,24 @@ this._clapHit(v * env * (0.7 + Math.random() * 0.6), w + t);
 }
 },
 /* 審判の笛: 狭帯域ノイズ+細かな震え(ピー玉の震動)で電子音にしない */
-whistle(kind) {
+whistle(kind, when, volScale) {
 if (!this._ok()) return;
-const pat = kind === "long" ? [0.55] : kind === "double" ? [0.14, 0.2] : kind === "triple" ? [0.14, 0.14, 0.42] : [0.16];
-let at = 0;
+const pat = kind === "long" ? [0.55] : kind === "double" ? [0.14, 0.2] : kind === "triple" ? [0.14, 0.14, 0.42]
+: kind === "cheer1" ? [0.14] : kind === "cheer2" ? [0.12, 0.3] : kind === "cheer3" ? [0.12, 0.44] : [0.16];
+const vs = volScale == null ? 1 : volScale;
+let at = when || 0;
 pat.forEach(d => {
 const f = 2280 + Math.random() * 140;
-this.noise({ dur: d, vol: 0.038, when: at, freq: f, q: 11, attack: 0.012, hold: true, release: 0.04, verb: 0.3 });
+this.noise({ dur: d, vol: 0.038 * vs, when: at, freq: f, q: 11, attack: 0.012, hold: true, release: 0.04, verb: 0.3 });
 try {
 const ctx = this.ctx, t0 = ctx.currentTime + at;
 const osc = ctx.createOscillator(); osc.type = "sine"; osc.frequency.value = f;
 const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t0);
-g.gain.exponentialRampToValueAtTime(0.02, t0 + 0.015);
-g.gain.setValueAtTime(0.02, t0 + Math.max(0.02, d - 0.04));
+g.gain.exponentialRampToValueAtTime(0.02 * vs, t0 + 0.015);
+g.gain.setValueAtTime(0.02 * vs, t0 + Math.max(0.02, d - 0.04));
 g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
 const lfo = ctx.createOscillator(); lfo.frequency.value = 29;
-const lg = ctx.createGain(); lg.gain.value = 0.009;
+const lg = ctx.createGain(); lg.gain.value = 0.009 * vs;
 lfo.connect(lg); lg.connect(g.gain);
 osc.connect(g); this._out(g, "sfx", 0.3);
 osc.start(t0); osc.stop(t0 + d + 0.03); lfo.start(t0); lfo.stop(t0 + d + 0.03);
@@ -2055,15 +2090,25 @@ osc.start(t0); osc.stop(t0 + d + 0.03); lfo.start(t0); lfo.stop(t0 + d + 0.03);
 at += d + 0.13;
 });
 },
+/* 旧来の type 指定を新音色へ振り分ける: triangle=木琴 / sine=ベル / sawtooth=ブラス */
 arp(freqs, step, dur, vol, type, when, verb) {
-freqs.forEach((f, i) => this.voice({ f, dur: dur || 0.22, type: type || "triangle", vol: vol || 0.05, when: (when || 0) + i * (step || 0.09), verb: verb == null ? 0.3 : verb, lp: type === "sawtooth" ? 2600 : 0 }));
+freqs.forEach((f, i) => {
+const at = (when || 0) + i * (step || 0.09), v = vol || 0.05, vb = verb == null ? 0.3 : verb;
+if (type === "sawtooth") this.brass(f, v, at, dur || 0.34, { verb: vb });
+else if (type === "sine") this.bellTone(f, v * 0.85, at, { dur: Math.max(dur || 0.4, 0.5), verb: Math.max(vb, 0.45) });
+else this.marimba(f, v, at, { dur: Math.max(dur || 0.3, 0.28), verb: vb });
+});
 },
 chord(freqs, when, dur, vol, type) {
-freqs.forEach(f => this.voice({ f, dur: dur || 0.6, type: type || "triangle", vol: vol || 0.04, when: when || 0, attack: 0.02, verb: 0.4, lp: type === "sawtooth" ? 2400 : 0 }));
+freqs.forEach(f => {
+const v = vol || 0.04;
+if (type === "sawtooth") this.brass(f, v, when || 0, dur || 0.6, { verb: 0.4 });
+else this.bellTone(f, v * 0.9, when || 0, { dur: Math.max(dur || 0.6, 0.7), verb: 0.45 });
+});
 },
 sparkle(when, n) {
 const base = [1568, 2093, 2637, 3136];
-for (let i = 0; i < (n || 4); i++) this.voice({ f: base[i % base.length], dur: 0.32, type: "sine", vol: 0.028, when: (when || 0) + i * 0.07, verb: 0.55 });
+for (let i = 0; i < (n || 4); i++) this.bellTone(base[i % base.length], 0.024, (when || 0) + i * 0.07, { dur: 0.55, verb: 0.55 });
 },
 /* 環境音を一時的に下げて、ジングルや発表音を埋もれさせない */
 duck(sec, amt) {
@@ -2075,33 +2120,32 @@ g.setTargetAtTime(amt == null ? 0.35 : amt, now, 0.05);
 g.setTargetAtTime(1, now + (sec || 1), 0.3);
 } catch (e) {}
 },
-/* ---- UI音(控えめに使い分ける) ---- */
+/* ---- UI音(木琴2音で統一。決定=上昇/戻る=下降) ---- */
 click(kind) {
 if (!this._ok()) return;
 const ui = { bus: "ui", verb: 0.06 };
-if (kind === "confirm") { this.voice(Object.assign({ f: 659, dur: 0.09, type: "triangle", vol: 0.034 }, ui)); this.voice(Object.assign({ f: 880, dur: 0.13, type: "triangle", vol: 0.034, when: 0.055 }, ui)); }
-else if (kind === "select") { this.voice(Object.assign({ f: 880, dur: 0.07, type: "sine", vol: 0.03 }, ui)); this.voice(Object.assign({ f: 1760, dur: 0.05, type: "sine", vol: 0.012 }, ui)); }
-else if (kind === "back" || kind === "close") { this.voice(Object.assign({ f: 523, f2: 392, dur: 0.11, type: "triangle", vol: 0.03 }, ui)); this.noise({ dur: 0.04, vol: 0.012, ftype: "lowpass", freq: 1400, bus: "ui", verb: 0.04 }); }
-else if (kind === "deny") { this.voice(Object.assign({ f: 233, dur: 0.12, type: "triangle", vol: 0.04 }, ui)); this.voice(Object.assign({ f: 196, dur: 0.16, type: "triangle", vol: 0.04, when: 0.09 }, ui)); }
-else { this.noise({ dur: 0.035, vol: 0.016, freq: 1900, q: 0.9, bus: "ui", verb: 0.04, attack: 0.003 }); this.voice(Object.assign({ f: 660, dur: 0.055, type: "sine", vol: 0.022 }, ui)); }
+if (kind === "confirm") { this.marimba(659, 0.04, 0, Object.assign({ dur: 0.22 }, ui)); this.marimba(880, 0.042, 0.055, Object.assign({ dur: 0.3 }, ui)); }
+else if (kind === "select") { this.marimba(880, 0.036, 0, Object.assign({ dur: 0.18 }, ui)); this.bellTone(1760, 0.012, 0, Object.assign({ dur: 0.3 }, ui)); }
+else if (kind === "back" || kind === "close") { this.marimba(523, 0.036, 0, Object.assign({ dur: 0.2 }, ui)); this.marimba(392, 0.034, 0.06, Object.assign({ dur: 0.26 }, ui)); }
+else if (kind === "deny") { this.marimba(233, 0.045, 0, Object.assign({ dur: 0.24 }, ui)); this.marimba(196, 0.045, 0.09, Object.assign({ dur: 0.32 }, ui)); }
+else this.marimba(660, 0.03, 0, Object.assign({ dur: 0.16 }, ui));
 },
 /* 音量スライダーの試聴用(連打にならないよう間引く) */
 volPreview() { const now = performance.now(); if (now - this._lastPrev < 140) return; this._lastPrev = now; this.click("select"); },
 /* ---- スロット本体 ---- */
-/* 回転中のティック: 柔らかい打撃。減速(p→1)に合わせて少し高く・強くなる */
+/* 回転中のティック: 木琴の粒。減速(p→1)に合わせて間隔が広がり(呼び出し側)、音程が少し上がる */
 tick(p) {
 const pr = clamp(p || 0, 0, 1);
-this.noise({ dur: 0.04, vol: 0.011 + pr * 0.011, freq: 750 + pr * 550 + Math.random() * 120, q: 1.1, attack: 0.003, verb: 0.05 });
-this.voice({ f: 320 + pr * 170, dur: 0.04, type: "sine", vol: 0.014 + pr * 0.01, verb: 0.05 });
+this.marimba(620 + pr * 460, 0.02 + pr * 0.016, 0, { dur: 0.12, verb: 0.08 });
 },
-stop() { this.kick(0.18, 0, 0.95); },
-/* リール停止: ボールを蹴る芯+行ごとに上がる音階 */
+stop() { this.kick(0.18, 0, 0.95); this.marimba(523, 0.04, 0, { dur: 0.24, verb: 0.25 }); },
+/* リール停止: ボールを蹴る芯+行ごとに上がる木琴の音階(+ベルの倍音) */
 stopPitch(i) {
 const scale = [523, 587, 659, 784, 880, 1046];
 const f = scale[clamp(i, 0, scale.length - 1)];
 this.kick(0.15 + i * 0.016, 0, 0.9 + i * 0.055);
-this.voice({ f, dur: 0.16, type: "triangle", vol: 0.062, verb: 0.3 });
-this.voice({ f: f * 2, dur: 0.1, type: "sine", vol: 0.024, verb: 0.3 });
+this.marimba(f, 0.065, 0, { dur: 0.32, verb: 0.3 });
+this.bellTone(f * 2, 0.018, 0, { dur: 0.4, verb: 0.4 });
 },
 heartbeat(inten) {
 const v = 0.17 + clamp(inten || 0, 0, 1) * 0.09;
@@ -2110,14 +2154,14 @@ this.voice({ f: 56, f2: 43, dur: 0.15, type: "sine", vol: v * 0.72, when: 0.21, 
 },
 /* 予告の発展(正直な煽りの範囲内でのみ鳴らす) */
 escCue(step) {
-if (step <= 1) { this.kick(0.1, 0, 1); this.voice({ f: 660, dur: 0.14, type: "triangle", vol: 0.045, verb: 0.25 }); this.noise({ dur: 0.35, vol: 0.02, freq: 800, freq2: 1300, q: 0.7, attack: 0.08, verb: 0.3 }); }
+if (step <= 1) { this.kick(0.1, 0, 1); this.marimba(660, 0.05, 0, { dur: 0.26, verb: 0.25 }); }
 else if (step === 2) { this.kick(0.12, 0, 1.05); this.arp([660, 880], 0.12, 0.16, 0.05, "triangle"); this.clap(0.018, 0.05, 4); }
 else { this.kick(0.16, 0, 1.1); this.arp([523, 659, 784, 1046], 0.085, 0.2, 0.055, "sawtooth"); this.cheer(1, 0.85); this.sparkle(0.3, 3); }
 },
-rivalCue() { this.kick(0.13, 0, 0.85); this.arp([392, 311], 0.14, 0.2, 0.05, "triangle"); this.noise({ dur: 0.4, vol: 0.018, freq: 500, freq2: 900, q: 0.8, attack: 0.06, verb: 0.3 }); },
+rivalCue() { this.drum(0.12, 0, 0.85); this.arp([392, 311], 0.14, 0.2, 0.05, "triangle"); },
 nearMissCue(up) {
-if (up) { this.voice({ f: 880, f2: 1174, dur: 0.22, type: "sine", vol: 0.045, verb: 0.35 }); this.heartbeat(0.7); }
-else { this.voice({ f: 587, f2: 311, dur: 0.34, type: "triangle", vol: 0.05, verb: 0.3 }); this.groan(0.03); }
+if (up) { this.marimba(880, 0.05, 0, { dur: 0.24, verb: 0.35 }); this.marimba(1174, 0.05, 0.09, { dur: 0.3, verb: 0.35 }); this.heartbeat(0.7); }
+else { this.marimba(587, 0.055, 0, { dur: 0.3, verb: 0.3 }); this.marimba(311, 0.05, 0.12, { dur: 0.42, verb: 0.3 }); this.groan(0.03); }
 },
 gradeCue(isS) {
 if (isS) { this.arp([1046, 1318, 1568], 0.07, 0.24, 0.045, "sine", 0.05, 0.5); this.clap(0.02, 0.05, 5); }
@@ -2125,38 +2169,37 @@ else this.arp([784, 988], 0.07, 0.16, 0.032, "sine", 0.04, 0.4);
 },
 rushCue() { this.arp([659, 784, 988, 1174], 0.065, 0.18, 0.045, "triangle"); this.cheer(1, 0.7); },
 awakenCue() {
-this.noise({ dur: 0.7, vol: 0.045, freq: 500, freq2: 2600, q: 1.4, attack: 0.3, hold: true, release: 0.3, verb: 0.5 });
-this.kick(0.18, 0.32, 1.05);
-this.arp([1046, 1318, 1568, 2093], 0.08, 0.4, 0.045, "sine", 0.34, 0.6);
-this.chord([523, 659, 784], 0.4, 0.7, 0.04, "triangle");
-this.cheer(2, 1.1, 0.34);
+this.drum(0.22, 0, 0.85);
+this.arp([1046, 1318, 1568, 2093], 0.09, 0.5, 0.042, "sine", 0.14, 0.6);
+this.kick(0.19, 0.52, 1.05);
+this.chord([523, 659, 784, 1046], 0.56, 0.85, 0.042, "sawtooth");
+this.cheer(2, 1.1, 0.52);
 },
 /* 総合カウントアップの小さな上昇音(テンポは変えない) */
-countTick(p, up) { this.voice({ f: up === false ? 760 - clamp(p || 0, 0, 1) * 260 : 500 + clamp(p || 0, 0, 1) * 520, dur: 0.035, type: "sine", vol: 0.013, verb: 0.08, bus: "ui" }); },
-/* ティア確定: ティアに応じて和音・低音・打撃・歓声を段階的に足す。虹はプチュン明けに最大 */
+countTick(p, up) { this.marimba(up === false ? 760 - clamp(p || 0, 0, 1) * 260 : 500 + clamp(p || 0, 0, 1) * 520, 0.016, 0, { dur: 0.1, verb: 0.08, bus: "ui" }); },
+/* ティア確定: 木琴グリッサンド上昇→蹴り音+ベル和音+キラキラ。ティアで段階を付け、虹はプチュン明けに最大 */
 tier(t, opts) {
 const rush = !!(opts && opts.rush);
 if (t <= 0) { this.arp([196, 147], 0.13, 0.26, 0.05, "triangle"); this.kick(0.07, 0, 0.8); return; }
-if (t === 1) { this.voice({ f: 523, dur: 0.14, type: "triangle", vol: 0.045, verb: 0.25 }); this.kick(0.08, 0, 0.9); return; }
+if (t === 1) { this.marimba(523, 0.05, 0, { dur: 0.26, verb: 0.25 }); this.kick(0.08, 0, 0.9); return; }
 const base = [0, 0, 523, 587, 659, 784, 880][clamp(t, 0, 6)];
-const n = t >= 5 ? 5 : t >= 3 ? 4 : 3;
-const notes = [];
-for (let i = 0; i < n; i++) notes.push(base * Math.pow(1.122, i * 2));
-this.kick(0.1 + t * 0.022, 0, 0.95 + t * 0.04);
-this.arp(notes, 0.07, 0.2, 0.05, t >= 4 ? "sawtooth" : "triangle");
-if (t >= 3) this.chord([base / 2, base * 0.75, base], 0.16, 0.55, 0.036, "triangle");
-if (t === 2) this.clap(0.016, 0.12, 4);
-if (t === 3) { this.cheer(1, 0.9, 0.1); this.clap(0.02, 0.14, 6); }
-if (t === 4) { this.cheer(2, 1.15, 0.08); this.applause(0.024, 0.8, 0.15); this.sparkle(0.34, 3); }
-if (t === 5) { this.cheer(2, 1.5, 0.05); this.applause(0.03, 1.1, 0.12); this.arp([1046, 1174, 1318, 1568], 0.08, 0.34, 0.05, "triangle", 0.38); this.chord([523, 659, 784, 1046], 0.55, 0.8, 0.042, "sawtooth"); this.sparkle(0.6, 4); }
+const n = t >= 6 ? 9 : t >= 5 ? 7 : t >= 3 ? 6 : 4;
+this.gliss(base / 2, n, 0.05, 0.038 + t * 0.004, 0);
+const hit = n * 0.05 + 0.04;
+this.kick(0.1 + t * 0.022, hit, 0.95 + t * 0.04);
+this.chord([base / 2, base * 0.75, base, base * 1.5], hit + 0.02, 0.8, 0.034 + t * 0.002, "triangle");
+if (t === 2) this.clap(0.016, hit + 0.06, 4);
+if (t === 3) { this.cheer(1, 0.9, 0.08); this.clap(0.02, hit + 0.06, 6); }
+if (t === 4) { this.cheer(2, 1.15, 0.06); this.applause(0.024, 0.8, 0.12); this.sparkle(hit + 0.15, 3); }
+if (t === 5) { this.cheer(2, 1.5, 0.04); this.applause(0.03, 1.1, 0.1); this.arp([1046, 1174, 1318, 1568], 0.08, 0.4, 0.04, "sine", hit + 0.18); this.chord([523, 659, 784, 1046], hit + 0.32, 0.9, 0.04, "sawtooth"); this.sparkle(hit + 0.35, 4); }
 if (t >= 6) {
-this.noise({ dur: 0.5, vol: 0.09, freq: 300, freq2: 2400, q: 0.6, attack: 0.02, hold: true, release: 0.35, verb: 0.45 });
+this.drum(0.2, 0, 0.9);
 this.cheer(3, 2.1, 0.03); this.applause(0.034, 1.5, 0.1);
-this.arp([880, 1046, 1318, 1568, 2093], 0.075, 0.42, 0.055, "sawtooth", 0.1);
-this.chord([523, 659, 784, 1046, 1318], 0.5, 1.1, 0.045, "sawtooth");
-this.kick(0.22, 0.5, 1.1); this.sparkle(0.55, 5);
+this.arp([880, 1046, 1318, 1568, 2093], 0.075, 0.5, 0.046, "sine", hit + 0.05);
+this.chord([523, 659, 784, 1046, 1318], hit + 0.3, 1.1, 0.044, "sawtooth");
+this.kick(0.22, hit + 0.3, 1.1); this.sparkle(hit + 0.35, 5);
 }
-if (rush && t >= 2) this.arp([1174, 1397, 1760], 0.06, 0.2, 0.03, "sine", 0.5, 0.5);
+if (rush && t >= 2) this.arp([1174, 1397, 1760], 0.06, 0.3, 0.03, "sine", 0.55, 0.5);
 },
 /* カットイン(覚醒・スカウト・プロ内定の発表) */
 cutCue(enhanced) {
@@ -2165,48 +2208,50 @@ if (enhanced) this.arp([392, 523, 659], 0.11, 0.24, 0.045, "sawtooth", 0.1);
 else this.kick(0.09, 0.05, 0.95);
 },
 /* ---- 人間関係・ライバル系 ---- */
-bell() { this.voice({ f: 1568, dur: 0.42, type: "sine", vol: 0.042, verb: 0.55 }); this.voice({ f: 2093, dur: 0.48, type: "sine", vol: 0.032, when: 0.09, verb: 0.55 }); this.voice({ f: 1046, dur: 0.3, type: "sine", vol: 0.02, verb: 0.5 }); },
+bell() { this.bellTone(1568, 0.04, 0, { dur: 0.85, verb: 0.55 }); this.bellTone(2093, 0.03, 0.09, { dur: 0.9, verb: 0.55 }); this.bellTone(1046, 0.022, 0, { dur: 0.7, verb: 0.5 }); },
 cueDown(short) { this.arp(short ? [392, 311] : [392, 311, 262], 0.14, 0.26, 0.045, "triangle", 0, 0.35); },
-cueHit(win) {
-if (win) { this.kick(0.17, 0, 1.05); this.cheer(1, 0.8, 0.03); this.arp([523, 784], 0.1, 0.2, 0.05, "triangle", 0.08); }
+cueHit(win, opts) {
+if (win) { this.kick(0.17, 0, 1.05); this.cheer(1, 0.8, 0.03, opts); this.arp([523, 784], 0.1, 0.2, 0.05, "triangle", 0.08); }
 else { this.kick(0.12, 0, 0.8); this.groan(0.045); this.arp([220, 175], 0.14, 0.3, 0.05, "triangle", 0.05); }
 },
-cueSelf() { this.voice({ f: 660, dur: 0.16, type: "triangle", vol: 0.032, verb: 0.3 }); this.voice({ f: 990, dur: 0.12, type: "sine", vol: 0.016, when: 0.07, verb: 0.3 }); },
-cueFriend() { this.arp([880, 1174], 0.09, 0.2, 0.038, "triangle", 0, 0.4); this.voice({ f: 587, dur: 0.24, type: "sine", vol: 0.022, verb: 0.4 }); },
+cueSelf() { this.marimba(660, 0.038, 0, { dur: 0.26, verb: 0.3 }); this.bellTone(990, 0.016, 0.07, { dur: 0.4, verb: 0.35 }); },
+cueFriend() { this.arp([880, 1174], 0.09, 0.2, 0.038, "triangle", 0, 0.4); this.bellTone(587, 0.02, 0, { dur: 0.55, verb: 0.4 }); },
 marryJingle() { this.arp([523, 659, 784, 1046, 1318], 0.1, 0.45, 0.045, "sine", 0, 0.55); this.chord([523, 659, 784], 0.52, 0.9, 0.038, "triangle"); this.bell(); this.applause(0.02, 0.9, 0.2); },
 wallJingle() { this.kick(0.18, 0, 1.05); this.arp([392, 523, 659, 784], 0.09, 0.32, 0.052, "sawtooth"); this.cheer(2, 1.3, 0.1); this.arp([1046, 1318, 1568], 0.09, 0.45, 0.048, "triangle", 0.42); this.chord([523, 659, 784, 1046], 0.65, 0.8, 0.04, "sawtooth"); },
 /* ---- 大会 ---- */
 /* 各試合の発表瞬間にだけ鳴らす。勝ち=蹴る音+歓声 / 引き分け=中立 / 負け=どよめき */
 cupResultCue(r, idx, rounds, natStart) {
 const res = (r && r.res) || "";
-if (/引分|引き分け|ドロー/.test(res)) { this.whistle("short"); this.arp([440, 440], 0.16, 0.18, 0.04, "triangle", 0.12); this.noise({ dur: 0.6, vol: 0.028, freq: 650, q: 0.7, attack: 0.08, hold: true, release: 0.35, verb: 0.35 }); return; }
-if (r && r.cls === "champ") { this.kick(0.2, 0, 1.1); this.cheer(2, 1.2); this.arp([659, 784, 1046], 0.08, 0.26, 0.05, "sawtooth", 0.05); return; }
+if (/引分|引き分け|ドロー/.test(res)) { this.whistle("short"); this.arp([440, 440], 0.16, 0.2, 0.04, "triangle", 0.12); this.clap(0.014, 0.32, 4); return; }
+if (r && r.cls === "champ") { this.kick(0.2, 0, 1.1); this.cheer(2, 1.2, 0, { noWhistle: true }); this.arp([659, 784, 1046], 0.08, 0.26, 0.05, "sawtooth", 0.05); return; }
 if (r && r.cls === "win") {
 const deep = idx >= (natStart || 99);
 this.kick(0.13 + Math.min(idx, 10) * 0.006, 0, 1);
 this.cheer(deep ? 2 : 1, deep ? 1.0 : 0.7, 0.02);
-this.voice({ f: 523 * Math.pow(1.059, Math.min(idx, 11)), dur: 0.18, type: "triangle", vol: 0.042, when: 0.05, verb: 0.3 });
+this.marimba(523 * Math.pow(1.059, Math.min(idx, 11)), 0.048, 0.05, { dur: 0.28, verb: 0.3 });
 return;
 }
 /* 敗退: 決勝なら拍手で送り、それ以外はどよめきと下降音 */
 if (idx >= (rounds || 1) - 1) { this.whistle("long"); this.applause(0.026, 1.1, 0.15); this.arp([523, 440, 392], 0.16, 0.32, 0.042, "triangle", 0.1, 0.4); }
 else { this.groan(0.05); this.arp([311, 262], 0.15, 0.28, 0.045, "triangle", 0.05); }
 },
-/* 優勝専用ジングル(終了の笛→歓声の爆発→和音の進行)。従来ファンファーレの使い回しにしない */
+/* 優勝専用ジングル(終了の笛3連→チャント歓声→柔らかいブラスの新旋律+拍手+ベル) */
 champCue() {
 this.whistle("triple");
-this.cheer(3, 2.2, 0.55); this.applause(0.034, 1.6, 0.6);
-this.kick(0.2, 0.58, 1.08);
-this.arp([523, 659, 784, 1046], 0.11, 0.36, 0.055, "sawtooth", 0.6);
-this.chord([523, 659, 784], 1.05, 0.7, 0.045, "sawtooth");
-this.chord([440, 523, 659], 1.35, 0.6, 0.04, "sawtooth");
-this.chord([523, 659, 784, 1046], 1.62, 1.0, 0.048, "sawtooth");
-this.kick(0.18, 1.62, 1.05); this.sparkle(1.7, 4);
-this.duck(2.2, 0.3);
+this.cheer(3, 2.2, 0.55, { noWhistle: true }); this.applause(0.034, 1.6, 0.6);
+this.drum(0.2, 0.58, 0.95); this.kick(0.2, 0.58, 1.08);
+/* ブラス旋律: ソ・ミ・ソ・ド(伸ばす)→シ・ラ・ソ→ド和音で締める */
+this.brass(784, 0.055, 0.62, 0.28); this.brass(659, 0.05, 0.86, 0.24); this.brass(784, 0.055, 1.08, 0.28);
+this.brass(1046, 0.06, 1.32, 0.5); this.chord([523, 659, 784], 1.32, 0.55, 0.04, "sawtooth");
+this.brass(988, 0.052, 1.78, 0.24); this.brass(880, 0.05, 1.98, 0.24); this.brass(784, 0.052, 2.18, 0.3);
+this.chord([523, 659, 784, 1046], 2.44, 1.05, 0.048, "sawtooth");
+this.bellTone(1568, 0.03, 2.44, { dur: 1.0, verb: 0.55 });
+this.kick(0.18, 2.44, 1.05); this.sparkle(2.52, 4);
+this.duck(2.4, 0.3);
 },
-runnerUpCue() { this.applause(0.03, 1.4); this.cheer(1, 1.0, 0.05); this.arp([523, 587, 659, 784], 0.13, 0.4, 0.042, "triangle", 0.1, 0.45); this.chord([392, 523, 659], 0.62, 0.9, 0.038, "triangle"); },
-nationalCue() { this.cheer(2, 1.4); this.kick(0.16, 0, 1.05); this.arp([523, 659, 784, 1046], 0.1, 0.34, 0.052, "sawtooth", 0.05); this.chord([523, 659, 784], 0.5, 0.8, 0.042, "sawtooth"); this.applause(0.026, 1.0, 0.15); },
-stageCue() { this.cheer(1, 0.9); this.arp([523, 659, 784], 0.1, 0.28, 0.045, "triangle", 0.04); },
+runnerUpCue() { this.applause(0.03, 1.4); this.cheer(1, 1.0, 0.05, { noWhistle: true }); this.arp([523, 587, 659, 784], 0.13, 0.4, 0.042, "triangle", 0.1, 0.45); this.chord([392, 523, 659], 0.62, 0.9, 0.038, "triangle"); },
+nationalCue() { this.cheer(2, 1.4, 0, { noWhistle: true }); this.kick(0.16, 0, 1.05); this.arp([523, 659, 784, 1046], 0.1, 0.34, 0.052, "sawtooth", 0.05); this.chord([523, 659, 784], 0.5, 0.8, 0.042, "sawtooth"); this.applause(0.026, 1.0, 0.15); },
+stageCue() { this.cheer(1, 0.9, 0, { noWhistle: true }); this.arp([523, 659, 784], 0.1, 0.28, 0.045, "triangle", 0.04); },
 cupLoseCue() { this.groan(0.04); this.arp([392, 330, 262], 0.16, 0.34, 0.042, "triangle", 0.05, 0.4); },
 /* ---- 分かれ道・進路 ---- */
 scoutCue() { this.bell(); this.arp([659, 784, 1046], 0.12, 0.36, 0.045, "triangle", 0.05, 0.45); this.chord([523, 659, 784], 0.42, 0.8, 0.038, "triangle"); this.duck(1.2, 0.45); },
@@ -2225,8 +2270,8 @@ this.duck(1.2, 0.45);
 },
 /* プロ内定(プチュンの沈黙が明けた後にだけ鳴らす)。海外直接内定は一段希少に */
 proOfferCue(direct) {
-this.kick(0.22, 0, direct ? 1.12 : 1.05);
-this.noise({ dur: 0.45, vol: 0.08, freq: 320, freq2: 2200, q: 0.6, attack: 0.02, hold: true, release: 0.3, verb: 0.45 });
+this.drum(0.2, 0, 0.9); this.kick(0.22, 0, direct ? 1.12 : 1.05);
+this.gliss(direct ? 587 : 523, 7, 0.05, 0.04, 0.02);
 this.cheer(3, direct ? 2.4 : 2.0, 0.02); this.applause(0.032, 1.4, 0.1);
 this.arp(direct ? [587, 740, 880, 1174, 1479] : [523, 659, 784, 1046, 1318], 0.1, 0.4, 0.056, "sawtooth", 0.05);
 this.chord(direct ? [587, 740, 880, 1174] : [523, 659, 784, 1046], 0.58, 1.0, 0.046, "sawtooth");
@@ -2252,7 +2297,7 @@ seasonCue(s) {
 if (!s) { this.click("tap"); return; }
 const lg = s.league;
 this.kick(0.11, 0, lg === 0 ? 1.08 : lg === 1 ? 1.02 : lg === 3 ? 0.92 : 0.97);
-this.voice({ f: lg === 0 ? 784 : lg === 1 ? 659 : lg === 3 ? 523 : 587, dur: 0.16, type: "triangle", vol: 0.038, when: 0.04, verb: 0.3 });
+this.marimba(lg === 0 ? 784 : lg === 1 ? 659 : lg === 3 ? 523 : 587, 0.044, 0.04, { dur: 0.26, verb: 0.3 });
 if (s.gold) this.arp([880, 1046], 0.08, 0.2, 0.034, "sine", 0.12, 0.45);
 if (s.breakthrough) this.sparkle(0.2, 4);
 if (s.transfer === "overseas") { this.arp([880, 1174, 1568], 0.09, 0.32, 0.04, "sine", 0.18, 0.55); this.cheer(1, 0.8, 0.2); }
@@ -2279,11 +2324,11 @@ offerCue() { this.bell(); this.arp([740, 880, 1108], 0.13, 0.36, 0.042, "triangl
 offerAcceptCue() { this.kick(0.17, 0, 1.08); this.arp([740, 988, 1318, 1760], 0.09, 0.38, 0.05, "triangle", 0.04, 0.5); this.cheer(2, 1.4, 0.08); this.sparkle(0.45, 4); this.chord([587, 740, 880], 0.5, 0.8, 0.042, "triangle"); },
 offerDeclineCue() { this.chord([523, 659, 784], 0.02, 0.8, 0.04, "triangle"); this.arp([784, 659], 0.14, 0.3, 0.036, "triangle", 0.25, 0.4); },
 breakthroughCue() {
-this.noise({ dur: 0.8, vol: 0.05, freq: 420, freq2: 3000, q: 1.3, attack: 0.35, hold: true, release: 0.35, verb: 0.5 });
-this.kick(0.19, 0.4, 1.1);
-this.arp([880, 1108, 1318, 1760, 2093], 0.075, 0.42, 0.048, "sine", 0.42, 0.6);
-this.chord([659, 880, 1108], 0.55, 0.9, 0.042, "triangle");
-this.cheer(2, 1.4, 0.42);
+this.drum(0.23, 0, 0.82);
+this.arp([880, 1108, 1318, 1760, 2093], 0.085, 0.5, 0.042, "sine", 0.16, 0.6);
+this.kick(0.19, 0.62, 1.1);
+this.chord([659, 880, 1108, 1318], 0.66, 0.95, 0.042, "sawtooth");
+this.cheer(2, 1.4, 0.62);
 },
 seasonExplosion() { this.kick(0.21, 0, 1.1); this.cheer(3, 1.8, 0.02); this.arp([784, 1046, 1318, 1568], 0.08, 0.4, 0.054, "sawtooth", 0.05); this.chord([523, 659, 784, 1046], 0.45, 0.9, 0.046, "sawtooth"); this.sparkle(0.5, 4); this.duck(1.6, 0.3); },
 contractEndCue(jfl) {
@@ -2299,7 +2344,7 @@ if (t === "ur") { this.kick(0.21, 0, 1.1); this.cheer(3, 2.0, 0.02); this.arp([6
 else if (t === "ssr") { this.kick(0.18, 0, 1.06); this.cheer(2, 1.6, 0.02); this.arp([587, 784, 988, 1318], 0.09, 0.4, 0.052, "sawtooth", 0.04); this.chord([523, 659, 784, 1046], 0.48, 0.9, 0.044, "sawtooth"); this.sparkle(0.55, 3); }
 else if (t === "sr") { this.kick(0.15, 0, 1.02); this.cheer(1, 1.1, 0.03); this.arp([523, 659, 880, 1046], 0.09, 0.34, 0.048, "triangle", 0.04); this.chord([523, 659, 784], 0.44, 0.8, 0.04, "triangle"); this.applause(0.022, 0.8, 0.15); }
 else if (t === "r") { this.kick(0.12, 0, 0.98); this.arp([523, 659, 784], 0.1, 0.3, 0.044, "triangle", 0.03); this.clap(0.018, 0.15, 5); }
-else { this.noise({ dur: 0.16, vol: 0.02, ftype: "lowpass", freq: 1800, attack: 0.02, verb: 0.15 }); this.arp([440, 523], 0.14, 0.32, 0.038, "triangle", 0.05, 0.4); if (isPro) this.cheer(1, 0.9, 0.1); }
+else { this.arp([440, 523], 0.14, 0.3, 0.04, "triangle", 0.02, 0.4); if (isPro) this.cheer(1, 0.9, 0.1); }
 if (isPro && (t === "r" || t === "sr")) this.cheer(1, 0.9, 0.12);
 },
 teamCue(kind) {
@@ -2308,18 +2353,18 @@ else if (kind === "swapYes") { this.kick(0.12, 0, 1); this.arp([659, 880], 0.09,
 else if (kind === "swapNo") this.click("back");
 else this.click("tap");
 },
-/* ---- 環境音(ステージ別・拍手中心) ----
-   持続ノイズは薄い下地だけに下げ、まばらな手拍子の粒と短いざわめきで観客を表す(常時「ザー」にしない)。
+/* ---- 環境音(ステージ別・粒中心) ----
+   持続ノイズはごく薄い下地だけに下げ、まばらな手拍子の粒と短いざわめきで観客を表す(常時「ザー」にしない)。
    小学=小さなグラウンド / 中学・高校=応援が増える / 大学・社会人=落ち着いた観客 / プロ・海外=大きなスタジアム
    gap=拍手の塊の間隔(秒) / claps=1塊の粒数 / cvol=粒の強さ */
 _ambProfiles: {
-elem: { gain: 0.006, lp: 520, bp: 420, swell: 0.4, rate: 0.06, gap: [1.6, 3.2], claps: [1, 3], cvol: 0.016 },
-jh: { gain: 0.008, lp: 700, bp: 560, swell: 0.42, rate: 0.075, gap: [1.2, 2.4], claps: [2, 4], cvol: 0.019 },
-hs: { gain: 0.011, lp: 880, bp: 700, swell: 0.45, rate: 0.09, gap: [0.9, 1.9], claps: [2, 5], cvol: 0.022 },
-college: { gain: 0.009, lp: 680, bp: 530, swell: 0.35, rate: 0.065, gap: [1.3, 2.6], claps: [2, 4], cvol: 0.018 },
-corp: { gain: 0.0075, lp: 620, bp: 480, swell: 0.32, rate: 0.06, gap: [1.5, 3.0], claps: [1, 3], cvol: 0.016 },
-pro: { gain: 0.015, lp: 1080, bp: 830, swell: 0.5, rate: 0.1, gap: [0.7, 1.5], claps: [3, 6], cvol: 0.03 },
-overseas: { gain: 0.018, lp: 1200, bp: 920, swell: 0.52, rate: 0.11, gap: [0.6, 1.3], claps: [3, 7], cvol: 0.034 }
+elem: { gain: 0.003, lp: 520, bp: 420, swell: 0.4, rate: 0.06, gap: [1.6, 3.2], claps: [1, 3], cvol: 0.016 },
+jh: { gain: 0.004, lp: 700, bp: 560, swell: 0.42, rate: 0.075, gap: [1.2, 2.4], claps: [2, 4], cvol: 0.019 },
+hs: { gain: 0.0055, lp: 880, bp: 700, swell: 0.45, rate: 0.09, gap: [0.9, 1.9], claps: [2, 5], cvol: 0.022 },
+college: { gain: 0.0045, lp: 680, bp: 530, swell: 0.35, rate: 0.065, gap: [1.3, 2.6], claps: [2, 4], cvol: 0.018 },
+corp: { gain: 0.0038, lp: 620, bp: 480, swell: 0.32, rate: 0.06, gap: [1.5, 3.0], claps: [1, 3], cvol: 0.016 },
+pro: { gain: 0.0075, lp: 1080, bp: 830, swell: 0.5, rate: 0.1, gap: [0.7, 1.5], claps: [3, 6], cvol: 0.03 },
+overseas: { gain: 0.009, lp: 1200, bp: 920, swell: 0.52, rate: 0.11, gap: [0.6, 1.3], claps: [3, 7], cvol: 0.034 }
 },
 startCrowd(profile) {
 this._ambWanted = profile || "hs";
@@ -2370,7 +2415,7 @@ if (!this._amb || !this._ambWanted || !this._ambProf) return;
 const prof = this._ambProf;
 const cnt = prof.claps[0] + Math.floor(Math.random() * (prof.claps[1] - prof.claps[0] + 1));
 for (let i = 0; i < cnt; i++) this._clapHit(prof.cvol * (0.6 + Math.random() * 0.7), i * (0.05 + Math.random() * 0.09) + Math.random() * 0.04, "amb", 0.15);
-if (Math.random() < 0.45) this.noise({ dur: 0.16 + Math.random() * 0.14, vol: prof.gain * 0.55, when: Math.random() * 0.2, freq: prof.bp * (0.85 + Math.random() * 0.3), freq2: prof.bp * 0.8, q: 0.8, attack: 0.05, hold: true, release: 0.12, bus: "amb", verb: 0.2 });
+if (Math.random() < 0.3) this.noise({ dur: 0.16 + Math.random() * 0.14, vol: prof.gain * 0.7, when: Math.random() * 0.2, freq: prof.bp * (0.85 + Math.random() * 0.3), freq2: prof.bp * 0.8, q: 0.8, attack: 0.05, hold: true, release: 0.12, bus: "amb", verb: 0.2 });
 this._ambTimer = setTimeout(tick, (prof.gap[0] + Math.random() * (prof.gap[1] - prof.gap[0])) * 1000);
 };
 this._ambTimer = setTimeout(tick, 350 + Math.random() * 600);
@@ -4895,7 +4940,7 @@ $("vsLabel").textContent = o.label;
 if (o.deferRecord) $("vsRecord").textContent = o.record || "";
 st.textContent = o.stamp; st.className = "vs-stamp " + (o.win? "win": "lose");
 el.classList.add("stamped");
-if (o.win) { Sound.cueHit(true); if (!RM) vibrate([50, 40, 80]); } else Sound.cueDown(false);
+if (o.win) { Sound.cueHit(true, { noWhistle: true }); if (!RM) vibrate([50, 40, 80]); } else Sound.cueDown(false);
 await sleep(U.skip? 200: RM? 420: 980);
 if (ovTokens.ovVs === my) el.classList.remove("on", "stamped");
 }
@@ -7648,6 +7693,8 @@ trapSheetKeys("historySheet", "historyClose");
 trapSheetKeys("cardSheet", "cardSheetClose");
 /* アップデート履歴: 新しい順。更新時は先頭に1件足す(ver.24/26/29は未公開・短命のため載せない) */
 const UPDATE_HISTORY = [
+{ ver: "ver.45", date: "2026/12/25", text: "SEを新しく作り直し" },
+{ ver: "ver.44", date: "2026/12/25", text: "歓声をホイッスル＋拍手に変更" },
 { ver: "ver.43", date: "2026/12/25", text: "歓声・観客音を拍手中心に変更" },
 { ver: "ver.42", date: "2026/12/24", text: "アクセス計測を追加" },
 { ver: "ver.41", date: "2026/12/24", text: "ピンチ拡大ができるよう修正（ダブルタップズームだけ抑制）" },
