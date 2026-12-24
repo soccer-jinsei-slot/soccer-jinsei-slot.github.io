@@ -292,14 +292,14 @@
   .marquee.rainbow{ background:linear-gradient(90deg, rgba(255,0,90,.25), rgba(255,180,0,.25), rgba(0,220,120,.25), rgba(0,140,255,.25), rgba(180,0,255,.25)); color:#fff; }
   .reels{ margin-top:9px; display:grid; grid-template-columns:1fr 1fr; gap:6px; }
   .reel{
-    display:grid; grid-template-columns:1fr auto; grid-template-areas:"name grade" "bar val";
+    display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-areas:"name grade" "bar val";
     align-items:center; column-gap:8px; row-gap:2px;
     background:rgba(4,8,22,.75); border:1px solid rgba(140,165,225,.13); border-radius:11px; padding:6px 10px;
     position:relative; overflow:hidden;
   }
   .reel.good{ border-color:rgba(245,197,66,.45); }
   .reel.good::before{ content:"★"; position:absolute; left:3px; top:1px; font-size:8px; color:var(--gold); opacity:.9; }
-  .reel .rname{ grid-area:name; font-size:12.5px; font-weight:900; letter-spacing:.03em; white-space:nowrap; }
+  .reel .rname{ grid-area:name; min-width:0; overflow:hidden; font-size:12.5px; font-weight:900; letter-spacing:.03em; word-break:keep-all; }
   .reel .rgrade{ grid-area:grade; font-family:"Rajdhani",sans-serif; font-size:20px; font-weight:700; text-align:center; line-height:1; }
   .reel .rbar{ grid-area:bar; height:7px; border-radius:4px; background:rgba(150,170,220,.15); overflow:hidden; }
   .reel .rbar i{ display:block; height:100%; border-radius:4px; background:linear-gradient(90deg,#2b6cb0,#63b3ed); transition:width .5s cubic-bezier(.2,.9,.25,1); }
@@ -307,7 +307,6 @@
   .reel .rval .delta{ display:inline; font-size:11.5px; font-weight:700; margin-left:3px; }
   .reel .rcap{ display:none; margin-left:5px; font-size:8.5px; font-weight:900; letter-spacing:.02em; color:#ffd94d; background:rgba(120,85,5,.45); border:1px solid rgba(245,197,66,.55); border-radius:999px; padding:1px 5px; vertical-align:1px; white-space:nowrap; }
   .reel .rcap.on{ display:inline-block; }
-  .reel .rcap.broken{ color:#1c1502; background:linear-gradient(180deg,var(--gold-hi),var(--gold)); }
   .reel .rval .rcapmax, .card-abil .av .avcap{ font-size:11px; font-weight:700; color:#ffd94d; }
   .reel.spinning .rval, .reel.spinning .rgrade{ filter:blur(1.1px); opacity:.75; }
   .reel.spinning.taming .rval, .reel.spinning.taming .rgrade{ filter:blur(.4px); opacity:.9; }
@@ -629,14 +628,13 @@
   .cs-rank b small{ font-size:15px; margin-left:2px; }
   .card-mid{ display:flex; gap:8px; margin-top:14px; align-items:center; }
   .radar{ width:148px; height:148px; flex:none; }
-  .card-abil{ list-style:none; margin:0; padding:0; flex:1; display:flex; flex-direction:column; gap:5px; }
-  .card-abil li{ display:grid; grid-template-columns:64px 26px 1fr; align-items:baseline; gap:7px; font-size:12.5px; }
+  .card-abil{ list-style:none; margin:0; padding:0; flex:1; min-width:0; display:flex; flex-direction:column; gap:5px; }
+  .card-abil li{ display:grid; grid-template-columns:64px 24px minmax(0,1fr) auto; align-items:baseline; gap:7px; font-size:12.5px; }
   .card-abil .an{ font-weight:700; color:#c9d6f2; white-space:nowrap; }
   .card-abil .ag{ font-family:"Rajdhani",sans-serif; font-weight:700; font-size:16px; text-align:center; }
-  .card-abil .abar{ height:6px; border-radius:3px; background:rgba(150,170,220,.16); overflow:hidden; align-self:center; }
+  .card-abil .abar{ min-width:0; height:6px; border-radius:3px; background:rgba(150,170,220,.16); overflow:hidden; align-self:center; }
   .card-abil .abar i{ display:block; height:100%; background:linear-gradient(90deg,#2f9e6e,#7ee2b8); }
-  .card-abil .av{ font-family:"Rajdhani",sans-serif; font-weight:700; font-size:15px; text-align:right; }
-  .card-abil li{ grid-template-columns:64px 24px 1fr 30px; }
+  .card-abil .av{ font-family:"Rajdhani",sans-serif; font-weight:700; font-size:15px; text-align:right; white-space:nowrap; }
   .card-hist{ list-style:none; margin:14px 0 0; padding:12px 2px 0; border-top:1px solid rgba(160,180,230,.16); display:flex; flex-direction:column; gap:6px; max-height:238px; overflow-y:auto; }
   .card-hist li{ display:flex; gap:9px; font-size:12px; line-height:1.55; color:#c2cfee; align-items:baseline; }
   .card-hist .hy{ flex:none; width:66px; font-weight:900; color:#8fa5cf; font-size:11px; letter-spacing:.02em; }
@@ -960,17 +958,38 @@
   .cardview-body .card-stat.pre{ white-space:pre-line; }
   .cardview-note{ margin:12px 2px 0; font-size:12.5px; line-height:1.7; color:var(--ink-dim); font-weight:700; }
   /* 狭幅: 結果カード能力欄と熱/RUSHバッジがはみ出さないよう縮める */
+  @media (max-width:430px){
+    .reel{ padding:6px 8px; column-gap:6px; }
+    .reel .rname{ font-size:11.5px; letter-spacing:.01em; }
+    .reel .rgrade{ font-size:18px; }
+    .reel .rval{ font-size:18px; }
+    .reel .rcap{ margin-left:4px; font-size:8px; padding:1px 3px; }
+    .reel .rval .rcapmax{ font-size:10px; }
+    .reel .rval .delta{ font-size:10.5px; margin-left:2px; }
+  }
   @media (max-width:380px){
     .radar{ width:112px; height:112px; }
-    .card-abil li{ grid-template-columns:54px 20px 1fr 26px; gap:5px; font-size:11.5px; }
+    .card-abil li{ grid-template-columns:62px 20px minmax(0,1fr) auto; gap:5px; font-size:11.5px; }
     .card-in{ padding:16px 13px 14px; }
     .heat{ font-size:10px; padding:4px 8px; left:8px; }
     .heat-track{ width:24px; }
     .rush-badge{ font-size:10.5px; padding:5px 9px; right:8px; letter-spacing:.08em; }
   }
+  @media (max-width:340px){
+    .scr-slot{ padding-left:10px; padding-right:10px; }
+    .cab{ padding:10px 8px 11px; }
+    .reels{ gap:5px; }
+    .reel{ padding:5px 7px; column-gap:5px; }
+    .reel .rname{ font-size:11px; letter-spacing:0; }
+    .reel .rgrade{ font-size:17px; }
+    .reel .rval{ font-size:17px; }
+    .reel .rcap{ margin-left:3px; font-size:7.5px; }
+    .reel .rval .rcapmax{ font-size:9.5px; }
+    .reel .rval .delta{ font-size:10px; }
+  }
   @media (max-width:330px){
     .radar{ width:94px; height:94px; }
-    .card-abil li{ grid-template-columns:48px 18px 1fr 24px; gap:4px; font-size:11px; }
+    .card-abil li{ grid-template-columns:58px 18px minmax(0,1fr) auto; gap:4px; font-size:11px; }
     .card-mid{ gap:5px; }
   }
   .tt-start{ width:100%; margin-top:14px; }
@@ -1160,7 +1179,7 @@ const IMG_PRELOAD = Object.values(IMG).map(u => { const i = new Image(); i.src =
       </div>
       <button class="btn-again tt-start" id="ttStart" type="button"><b>はじめる</b><small id="ttLife">1回目の人生</small></button>
       <!-- バージョン: パッケージ刷新時に CACHE_NAME (sls-pwa-vNN) と同期して書き換える -->
-      <button type="button" class="tt-ver" id="ttVer" data-version="39" aria-haspopup="dialog" aria-label="ver.39 アップデート履歴を開く">ver.39</button>
+      <button type="button" class="tt-ver" id="ttVer" data-version="40" aria-haspopup="dialog" aria-label="ver.40 アップデート履歴を開く">ver.40</button>
     </section>
 
     <!-- スロット -->
@@ -4581,9 +4600,8 @@ r.bar.style.width = clamp(v, 0, capOf(L, r.key)) / capOf(L, r.key) * 100 + "%";
 /* 上限突破カウンタ: 確定表示(final)のときだけ更新し、回転中に当年の結果を先出ししない */
 if (final && r.capBadge) {
 const plus = capPlusOf(L, r.key), broken = capBrokenOf(L, r.key);
-r.capBadge.textContent = broken? "上限130": plus >= CAP_PLUS_NEED? "上限突破抽選中": plus > 0? "プラス" + plus + "回": "";
-r.capBadge.classList.toggle("on", !!(broken || plus > 0));
-r.capBadge.classList.toggle("broken", broken);
+r.capBadge.textContent = broken? "": plus >= CAP_PLUS_NEED? "抽選中": plus > 0? "プラス" + plus + "回": "";
+r.capBadge.classList.toggle("on", !!(!broken && plus > 0));
 if (r.capMax) r.capMax.textContent = broken? "/130": "";
 }
 /* 能力バーは回転中も含め常に従来どおりグレード色(黄色のDグレード含む) */
@@ -5114,7 +5132,7 @@ reelRows.forEach(r => r.row.classList.add("spinning"));
 /* 1行ずつ止まる */
 const before = total();
 /* 上限突破した年は、演出(bigWord)まで capPlus/capBroken の適用を遅らせる。
-   先に適用すると未停止リールのスクランブルや確定表示で120超・「上限130」バッジが
+   先に適用すると未停止リールのスクランブルや確定表示で120超・「/130」表示が
    演出前に見えて突破が先バレするため。確定保存(committed)側は適用済みで正しい */
 const capRevealPending = !!(o.capBrokenNow && o.capBrokenNow.length);
 if (!capRevealPending) { L.capPlus = Object.assign({}, o.capPlusAfter); L.capBroken = Object.assign({}, o.capBrokenAfter); }
@@ -7451,7 +7469,7 @@ const SHEET_HTML = `
 </table>
 <p>99時代は最終時点で強豪9.8%・公立7.3%の人生が上限に届いていたので、張り付きは半分以下になりました。プロ到達者に限ると強豪約98%・公立約7割が120を持ちます(99時代は100%・98%)。頂点の選手が上限近くまで伸びること自体は残りますが、学校時代から張り付くことはほぼなくなりました。</p>
 <p>再調整の検証として、変更後のロジックでルート別に40万人生ずつシミュレーションしました(ポジションやGK/フィールドの別は成長計算に影響しないため区別していません)。当時の実測ではプロ到達率は強豪ルート約0.41%・公立ルート約0.18%で、変更前と同水準でした(現行版の再測値は冒頭のとおりです)。選手権出場率(約71%)、プロの平均現役年数(約5.9年)・平均引退年齢(約26.6歳)も、変更前とほぼ変わりません。</p>
-<p><b>上限突破</b>は、120に張り付いた後も伸び続けた努力への見返りです。能力ごとに、120に張り付いた状態でその年の純伸びが正(プラス)だった回数を数えます(スロット画面の能力名の横に「プラス○回」と出ます)。プラス5回目以降は、プラスが出るたびに5%の抽選を行い(表示は「上限突破抽選中」)、当たるとその能力の上限が130に解放されます。ただし突破後は伸びが鈍ります。突破した年も含め、突破済みの能力は、その年の純伸び(覚醒の上乗せや、その年に合流する人間関係・ライバルの加算も含みます)がプラスの年でも伸び量によらず+1ずつだけ伸び(最大130)、マイナスの年は通常どおり減ります。大会後の壁イベントなど年次スロット外の加算はこの+1ルールの対象外で、上限130まで通常どおり乗ります。外れたら次のプラスの年に再抽選します。カウンタは能力が120を下回ってもリセットされず、能力ごとに独立しています。突破した能力は「125/130」のように上限付きで表示され、バー・レーダーチャートも130基準になります。総合の上限は通常720で、突破した能力1つにつき+10(1能力突破で730、理論上は6能力すべて突破して780)です。海外編の「限界突破」(qualityの天井)とは別の仕組みです。</p>
+<p><b>上限突破</b>は、120に張り付いた後も伸び続けた努力への見返りです。能力ごとに、120に張り付いた状態でその年の純伸びが正(プラス)だった回数を数えます(スロット画面の能力名の横に「プラス○回」と出ます)。プラス5回目以降は、プラスが出るたびに5%の抽選を行い(表示は「抽選中」)、当たるとその能力の上限が130に解放されます。ただし突破後は伸びが鈍ります。突破した年も含め、突破済みの能力は、その年の純伸び(覚醒の上乗せや、その年に合流する人間関係・ライバルの加算も含みます)がプラスの年でも伸び量によらず+1ずつだけ伸び(最大130)、マイナスの年は通常どおり減ります。大会後の壁イベントなど年次スロット外の加算はこの+1ルールの対象外で、上限130まで通常どおり乗ります。外れたら次のプラスの年に再抽選します。カウンタは能力が120を下回ってもリセットされず、能力ごとに独立しています。突破した能力は「125/130」のように上限付きで表示され、バー・レーダーチャートも130基準になります。総合の上限は通常720で、突破した能力1つにつき+10(1能力突破で730、理論上は6能力すべて突破して780)です。海外編の「限界突破」(qualityの天井)とは別の仕組みです。</p>
 <p>上限突破は物差しの再調整なしで入れています。突破後の伸びを+1ずつに調整した実測(2026年12月23日、各100万人生)では、突破に到達する人生は強豪約0.46%・公立約0.18%、プロ到達率は強豪約0.40%(約252人に1人)・公立約0.20%(約498人に1人)で、導入前(2026年12月15日再測の強豪約0.39%・約254人に1人)とほぼ同水準です。「約250人に1人」の文言はそのまま維持しています。突破はほぼ★能力で起き、時期は大学後半〜社会人期が中心です。</p>
 <h3>総合700超えの実測</h3>
 <p>総合の上限は通常720(120×6、上限突破した能力1つにつき+10で最大780)で、700超えは「6能力の上限からの欠けが合計19点以内」という世界です。この「最終総合が701以上になる人生」の割合を、実コードを複製したシミュレーションでルート別に300万人生ずつ(計600万人生)実測しました(2026年12月10日、上限突破の導入前)。強豪ルートはスカウトの提示があれば強豪・ユースを選ぶ進み方、公立ルートは常に地元公立を選ぶ進み方です。</p>
@@ -7578,6 +7596,7 @@ trapSheetKeys("historySheet", "historyClose");
 trapSheetKeys("cardSheet", "cardSheetClose");
 /* アップデート履歴: 新しい順。更新時は先頭に1件足す(ver.24/26/29は未公開・短命のため載せない) */
 const UPDATE_HISTORY = [
+{ ver: "ver.40", date: "2026/12/24", text: "上限突破後の能力数字が見切れる不具合を修正" },
 { ver: "ver.39", date: "2026/12/23", text: "上限突破の先バレとランキング上限を修正" },
 { ver: "ver.38", date: "2026/12/23", text: "上限突破後の伸びを+1ずつに調整" },
 { ver: "ver.37", date: "2026/12/23", text: "能力上限突破を追加（120到達後プラス5回目から5%抽選で上限130）" },
