@@ -1180,7 +1180,8 @@ const IMG_PRELOAD = Object.values(IMG).map(u => { const i = new Image(); i.src =
       </div>
       <button class="btn-again tt-start" id="ttStart" type="button"><b>はじめる</b><small id="ttLife">1回目の人生</small></button>
       <!-- バージョン: パッケージ刷新時に CACHE_NAME (sls-pwa-vNN) と同期して書き換える -->
-      <button type="button" class="tt-ver" id="ttVer" data-version="41" aria-haspopup="dialog" aria-label="ver.41 アップデート履歴を開く">ver.41</button>
+      <button type="button" class="tt-ver" id="ttVer" data-version="42" aria-haspopup="dialog" aria-label="ver.42 アップデート履歴を開く">ver.42</button>
+      <p style="margin:0 auto;text-align:center;font-size:11px;opacity:.75">アクセス解析（GoatCounter・Cookieなし）を使用しています</p>
     </section>
 
     <!-- スロット -->
@@ -7597,6 +7598,7 @@ trapSheetKeys("historySheet", "historyClose");
 trapSheetKeys("cardSheet", "cardSheetClose");
 /* アップデート履歴: 新しい順。更新時は先頭に1件足す(ver.24/26/29は未公開・短命のため載せない) */
 const UPDATE_HISTORY = [
+{ ver: "ver.42", date: "2026/12/24", text: "アクセス解析（GoatCounter）を追加しました（Cookieなし・画面にカウンタは表示されません）" },
 { ver: "ver.41", date: "2026/12/24", text: "ピンチ拡大ができるよう修正（ダブルタップズームだけ抑制）" },
 { ver: "ver.40", date: "2026/12/24", text: "上限突破後の能力数字が見切れる不具合を修正" },
 { ver: "ver.39", date: "2026/12/23", text: "上限突破の先バレとランキング上限を修正" },
@@ -8871,5 +8873,10 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
 <!-- ============================================================
      SLS PWA END
      ============================================================ -->
+<!-- GOATCOUNTER:BEGIN (soccer-jinsei-slot) -->
+<script>
+(function(){"use strict";if(location.hostname!=="soccer-jinsei-slot.github.io")return;if(document.querySelector('script[data-goatcounter="https://soccer-jinsei-slot.goatcounter.com/count"]'))return;var s=document.createElement("script");s.async=true;s.dataset.goatcounter="https://soccer-jinsei-slot.goatcounter.com/count";s.src="https://gc.zgo.at/count.js";(document.head||document.documentElement).appendChild(s);})();
+</script>
+<!-- GOATCOUNTER:END (soccer-jinsei-slot) -->
 </body>
 </html>
