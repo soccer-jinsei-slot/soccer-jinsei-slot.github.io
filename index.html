@@ -1180,7 +1180,7 @@ const IMG_PRELOAD = Object.values(IMG).map(u => { const i = new Image(); i.src =
       </div>
       <button class="btn-again tt-start" id="ttStart" type="button"><b>はじめる</b><small id="ttLife">1回目の人生</small></button>
       <!-- バージョン: パッケージ刷新時に CACHE_NAME (sls-pwa-vNN) と同期して書き換える -->
-      <button type="button" class="tt-ver" id="ttVer" data-version="45" aria-haspopup="dialog" aria-label="ver.45 アップデート履歴を開く">ver.45</button>
+      <button type="button" class="tt-ver" id="ttVer" data-version="46" aria-haspopup="dialog" aria-label="ver.46 アップデート履歴を開く">ver.46</button>
       <p style="margin:0 auto;text-align:center;font-size:11px;opacity:.75">アクセス解析（GoatCounter・Cookieなし）を使用しています</p>
     </section>
 
@@ -1921,6 +1921,9 @@ try { this.master.gain.setTargetAtTime(t, this.ctx.currentTime, 0.02); } catch (
 savePref() { const val = JSON.stringify({ v: Math.round(this.vol * 100), m: this.muted }); if (typeof storeSet === "function") storeSet("sls_sound_v1", val); else { try { localStorage.setItem("sls_sound_v1", val); } catch (e) {} } },
 setVol(v) { this.vol = clamp(v, 0, 1); if (this.vol > 0) this.muted = false; this.savePref(); this.applyVol(); if (this.vol === 0) this._ambStopNodes(); else this._ambResume(); syncVolUI(); },
 setMuted(m) { this.muted = !!m; this.savePref(); this.applyVol(); if (this.muted) this._ambStopNodes(); else this._ambResume(); syncVolUI(); },
+/* 別タブで変わった音量設定の取り込み用。保存し直さず、消音・音量0なら環境音ノードも止め、
+   消音解除・音量復帰なら観客の環境音も再開する(マスター音量だけ戻しても、止めたノードは戻らない) */
+applyExternalPref() { this.applyVol(); if (this.muted || this.vol === 0) this._ambStopNodes(); else this._ambResume(); syncVolUI(); },
 beginSilence() { this._sil = true; if (this.ctx && this.master) { try { const g = this.master.gain, now = this.ctx.currentTime; g.cancelScheduledValues(now); g.setValueAtTime(0, now); } catch (e) {} } },
 endSilence() { this._sil = false; this.applyVol(); },
 _ok() { return !!(this.ctx && this.ctx.state === "running" && this._bus && !this.muted && !this._sil && this.vol > 0 && !(typeof document !== "undefined" && document.hidden)); },
@@ -7410,8 +7413,8 @@ return true;
 noteSaveOk(key);
 if (key === "sls_sound_v1") {
 storeBase[key] = raw;
-if (!raw) { Sound.vol = 1; Sound.muted = false; Sound.applyVol(); syncVolUI(); return true; }
-try { const p = JSON.parse(raw); if (typeof p.v === "number") Sound.vol = clamp(p.v, 0, 100) / 100; if (typeof p.m === "boolean") Sound.muted = p.m; Sound.applyVol(); syncVolUI(); } catch (e) {}
+if (!raw) { Sound.vol = 1; Sound.muted = false; Sound.applyExternalPref(); return true; }
+try { const p = JSON.parse(raw); if (typeof p.v === "number") Sound.vol = clamp(p.v, 0, 100) / 100; if (typeof p.m === "boolean") Sound.muted = p.m; Sound.applyExternalPref(); } catch (e) {}
 return true;
 }
 if (key === LINEAGE_GONE_KEY) {
@@ -7499,7 +7502,8 @@ toast("別の画面でデータが消去されたため、最新の状態に合�
 return;
 }
 if (e.key === "sls_sound_v1") {
-try { const p = e.newValue? JSON.parse(e.newValue): null; if (p) { if (typeof p.v === "number") Sound.vol = clamp(p.v, 0, 100) / 100; if (typeof p.m === "boolean") Sound.muted = p.m; Sound.applyVol(); syncVolUI(); } } catch (err) {}
+/* 削除(null)も含め handleExternalStore に一本化する。環境音の停止・再開と storeBase の追随まで揃う */
+handleExternalStore("sls_sound_v1", e.newValue, true);
 return;
 }
 if (e.key === LINEAGE_GONE_KEY) { refreshLineageGone(); return; }
@@ -7693,6 +7697,7 @@ trapSheetKeys("historySheet", "historyClose");
 trapSheetKeys("cardSheet", "cardSheetClose");
 /* アップデート履歴: 新しい順。更新時は先頭に1件足す(ver.24/26/29は未公開・短命のため載せない) */
 const UPDATE_HISTORY = [
+{ ver: "ver.46", date: "2026/12/25", text: "別のタブで音を戻したときに観客音も再開するよう修正" },
 { ver: "ver.45", date: "2026/12/25", text: "SEを新しく作り直し" },
 { ver: "ver.44", date: "2026/12/25", text: "歓声をホイッスル＋拍手に変更" },
 { ver: "ver.43", date: "2026/12/25", text: "歓声・観客音を拍手中心に変更" },
