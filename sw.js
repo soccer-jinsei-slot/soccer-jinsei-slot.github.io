@@ -12,7 +12,7 @@
      未知のパス（末尾スラッシュ含む）は index.html に寄せない。
    ・opaque（中身を確認できない）応答はキャッシュしない（エラー応答の固定化防止）。
    ※ ゲームを更新したら CACHE_NAME のバージョンを上げること（例: sls-pwa-v23）。 */
-var CACHE_NAME = "sls-pwa-v49";
+var CACHE_NAME = "sls-pwa-v50";
 var CORE_ASSETS = [
   "./index.html",
   "./share.html",

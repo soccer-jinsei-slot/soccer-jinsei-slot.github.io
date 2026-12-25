@@ -1180,7 +1180,7 @@ const IMG_PRELOAD = Object.values(IMG).map(u => { const i = new Image(); i.src =
       </div>
       <button class="btn-again tt-start" id="ttStart" type="button"><b>はじめる</b><small id="ttLife">1回目の人生</small></button>
       <!-- バージョン: パッケージ刷新時に CACHE_NAME (sls-pwa-vNN) と同期して書き換える -->
-      <button type="button" class="tt-ver" id="ttVer" data-version="49" aria-haspopup="dialog" aria-label="ver.49 アップデート履歴を開く">ver.49</button>
+      <button type="button" class="tt-ver" id="ttVer" data-version="50" aria-haspopup="dialog" aria-label="ver.50 アップデート履歴を開く">ver.50</button>
       <p style="margin:0 auto;text-align:center;font-size:11px;opacity:.75">アクセス解析（GoatCounter・Cookieなし）を使用しています</p>
     </section>
 
@@ -2758,14 +2758,14 @@ const p = JSON.parse(raw);
 const sumScale = !!(p && p.ovScale === "sum");
 if (p && p.pool && typeof p.pool === "object") {
 if (p.formation && FORMATIONS[p.formation]) form = p.formation;
-["GK", "DF", "MF", "FW"].forEach(k => { if (Array.isArray(p.pool[k])) pool[k] = p.pool[k].filter(e => e && typeof e.name === "string" && e.name && typeof e.ov === "number" && isFinite(e.ov)).slice(0, POOL_CAPS[k]).map(e => poolEntry(e, sumScale));});
+["GK", "DF", "MF", "FW"].forEach(k => { if (Array.isArray(p.pool[k])) pool[k] = p.pool[k].filter(e => e && typeof e.name === "string" && e.name && typeof e.ov === "number" && isFinite(e.ov) && !(typeof e.pos === "string" && LINE_OF_POS[e.pos] && LINE_OF_POS[e.pos] !== k)).slice(0, POOL_CAPS[k]).map(e => poolEntry(e, sumScale));});
 if (!sumScale) migrated = true;
 pend = sanitizePendingSwap(p.pendingSwap, sumScale);
 if (Array.isArray(p.pendingSwapQueue)) pendQ = p.pendingSwapQueue.map(x => sanitizePendingSwap(x, sumScale)).filter(Boolean).slice(0, 64);
 } else if (p && typeof p === "object") {
 /* 旧形式 sls_team_v1(登録済み11人をライン別に直接保持)からの移行: そのままプールとして引き継ぐ */
 if (p.formation && FORMATIONS[p.formation]) form = p.formation;
-["GK", "DF", "MF", "FW"].forEach(k => { if (Array.isArray(p[k])) pool[k] = p[k].filter(e => e && typeof e.name === "string" && e.name && typeof e.ov === "number" && isFinite(e.ov)).slice(0, POOL_CAPS[k]).map(e => poolEntry(e, sumScale));});
+["GK", "DF", "MF", "FW"].forEach(k => { if (Array.isArray(p[k])) pool[k] = p[k].filter(e => e && typeof e.name === "string" && e.name && typeof e.ov === "number" && isFinite(e.ov) && !(typeof e.pos === "string" && LINE_OF_POS[e.pos] && LINE_OF_POS[e.pos] !== k)).slice(0, POOL_CAPS[k]).map(e => poolEntry(e, sumScale));});
 migrated = true;
 }
 }
@@ -3980,10 +3980,18 @@ const f = $("bkFileInput").files && $("bkFileInput").files[0];
 if (!f) return;
 const seq = ++bkFileSeq;
 bkDisarm(); /* 新しいファイルで貼り付け欄が置き換わるため、旧内容への復元武装は先に解く */
+/* 読込中に貼り付け欄を手編集したら、その編集をファイル内容で上書きしない。
+   選択時点の内容を控え、完了時に変わっていたら手編集を優先する */
+const bkTextBefore = $("bkImportText").value;
+const bkEditedDuringLoad = () => $("bkImportText").value !== bkTextBefore;
 if (f.size > 6000000) { bkMsg("ファイルが大きすぎます（上限約6MB）。バックアップファイルか確認してください。", false); $("bkFileInput").value = ""; return; }
 const rd = new FileReader();
-rd.onload = () => { if (seq !== bkFileSeq) return; $("bkImportText").value = String(rd.result || ""); bkDisarm(); bkMsg("ファイルを読み込みました。「読み込む」を押すと復元します。", true);};
-rd.onerror = rd.onabort = () => { if (seq !== bkFileSeq) return; bkDisarm(); bkMsg("ファイルを読めませんでした。", false);};
+rd.onload = () => { if (seq !== bkFileSeq) return;
+if (bkEditedDuringLoad()) { bkMsg("読込中に貼り付け欄が編集されたため、ファイルの内容では上書きしませんでした。ファイルを使う場合は、もう一度ファイルを選んでください。", false); return; }
+$("bkImportText").value = String(rd.result || ""); bkDisarm(); bkMsg("ファイルを読み込みました。「読み込む」を押すと復元します。", true);};
+rd.onerror = rd.onabort = () => { if (seq !== bkFileSeq) return;
+if (bkEditedDuringLoad()) { bkMsg("ファイルを読めませんでした。貼り付け欄の編集内容はそのままです。", false); return; }
+bkDisarm(); bkMsg("ファイルを読めませんでした。", false);};
 rd.readAsText(f);
 $("bkFileInput").value = "";
 });
@@ -6175,10 +6183,14 @@ return true;
 }
 /* オファーパネルの描画: 提示先は保存済みのオファーそのもの。再開しても同じ提示に戻る */
 let proFocusRestore = null; /* 選択操作をした利用者のフォーカスを次パネルへ引き継ぐ */
+function armProFocusRestore(idx) { proFocusRestore = { idx, life: L }; }
+function clearProFocusRestore() { proFocusRestore = null; }
 function restoreProFocus(panel) {
 if (!proFocusRestore) return;
 const focusIdx = proFocusRestore.idx;
+const focusLife = proFocusRestore.life;
 proFocusRestore = null; /* 選択直後の次パネルへ1回だけ引き継ぎ、次人生まで残さない */
+if (focusLife && focusLife !== L) return; /* 別人生で残っていた引き継ぎでは自動フォーカスしない */
 const ae = document.activeElement;
 if (ae && ae !== document.body && ae.isConnected && !(ae.closest && ae.closest("[hidden]"))) return;
 let t = null;
@@ -6210,7 +6222,8 @@ restoreProFocus("offer");
 let offerBusy = false;
 async function chooseOffer(accept) {
 const P = L.pro;
-if (offerBusy || overlayOn() || !P || P.done || !P.offer) return;
+if (offerBusy) return; /* 進行中の選択が引き継ぎを消費する */
+if (overlayOn() || !P || P.done || !P.offer) { clearProFocusRestore(); return; }
 offerBusy = true;
 try { await chooseOfferInner(accept); }
 catch (e) {
@@ -6221,7 +6234,7 @@ if (L.pro.offer) renderOffer();
 else { if (!L.pro.pending) { L.pro.pending = rollBigMatch(); saveLife("pro"); } renderBigMatch(); }
 }
 } catch (e2) { console.error(e2); }
-} finally { offerBusy = false; }
+} finally { offerBusy = false; clearProFocusRestore(); } /* 外部更新等で早期終了しても引き継ぎを残さない(消費済みなら無効) */
 }
 async function chooseOfferInner(accept) {
 const P = L.pro;
@@ -6248,8 +6261,8 @@ if (!okO2 && storeWasExternal()) return;
 renderBigMatch();
 $("bmPanel").scrollIntoView({ block: "nearest" });
 }
-$("offerAccept").addEventListener("click", ev => { if (isTransitionDoubleTap(ev, 450)) return; Sound.ensure(); Sound.click("confirm"); proFocusRestore = { idx: 0 }; chooseOffer(true); });
-$("offerDecline").addEventListener("click", ev => { if (isTransitionDoubleTap(ev, 450)) return; Sound.ensure(); Sound.click("back"); proFocusRestore = { idx: 1 }; chooseOffer(false); });
+$("offerAccept").addEventListener("click", ev => { if (isTransitionDoubleTap(ev, 450)) return; Sound.ensure(); Sound.click("confirm"); armProFocusRestore(0); chooseOffer(true); });
+$("offerDecline").addEventListener("click", ev => { if (isTransitionDoubleTap(ev, 450)) return; Sound.ensure(); Sound.click("back"); armProFocusRestore(1); chooseOffer(false); });
 /* 限界突破の専用モーメント: 既存の特大文字+エッジグロー+バーストを流用する(表示専用) */
 async function breakthroughMoment() {
 edgeGlow("rgba(110,200,255,.7)"); Sound.breakthroughCue(); if (!RM) vibrate([60, 40, 90]);
@@ -6344,7 +6357,7 @@ BM_DIRS.forEach((dirName, i) => {
 const b = document.createElement("button");
 b.type = "button"; b.className = "bm-btn";
 b.innerHTML = "<b>" + esc(def.acts[i]) + "</b><small>成功率 " + bmPct(1 - d[i]) + "</small>";
-b.addEventListener("click", ev => { if (isTransitionDoubleTap(ev, 450)) return; Sound.ensure(); Sound.click("select"); proFocusRestore = { idx: i }; chooseBigMatch(i); });
+b.addEventListener("click", ev => { if (isTransitionDoubleTap(ev, 450)) return; Sound.ensure(); Sound.click("select"); armProFocusRestore(i); chooseBigMatch(i); });
 btns.appendChild(b);
 });
 $("bmNote").textContent = "成功すれば今季の出来は上位の帯、失敗すれば下位の帯から決まります。帯の幅は成功率に連動します（当たりやすい読みほど成功時の帯は広く薄く、外れる賭けほど当たれば濃い）。どの方向を選んでも、出来の分布そのものは変わりません。";
@@ -6357,7 +6370,8 @@ let bmBusy = false;
    悪いシーズンをリロードで引き直すことはできない */
 async function chooseBigMatch(dir) {
 const P = L.pro;
-if (bmBusy || overlayOn() || !P || P.done || !P.pending) return;
+if (bmBusy) return; /* 進行中の選択が引き継ぎを消費する */
+if (overlayOn() || !P || P.done || !P.pending) { clearProFocusRestore(); return; }
 bmBusy = true;
 try { await chooseBigMatchInner(dir); }
 catch (e) {
@@ -6369,7 +6383,7 @@ else if (L.pro.offer) renderOffer();
 else { if (!L.pro.pending) { L.pro.pending = rollBigMatch(); saveLife("pro"); } renderBigMatch(); }
 }
 } catch (e2) { console.error(e2); }
-} finally { bmBusy = false; }
+} finally { bmBusy = false; clearProFocusRestore(); } /* 外部更新等で早期終了しても引き継ぎを残さない(消費済みなら無効) */
 }
 async function chooseBigMatchInner(dir) {
 const P = L.pro;
@@ -7480,9 +7494,12 @@ if (!p || typeof p !== "object" || Array.isArray(p)) return false;
 if (key === TEAM_KEY) {
 /* saveTeam は常に4ライン分の配列を書く。pool:{} や一部ライン欠落・壊れた選手項目を
    正当な更新として取り込むとマイチームが空になるため、必須形まで検証する */
-const entryOk = e => !!(e && typeof e === "object" && typeof e.name === "string" && e.name && typeof e.ov === "number" && isFinite(e.ov));
+/* ポジションとラインが食い違う選手(例: GKプールにFW)がいる外部値は壊れた値として弾く。
+   ポジション無しの旧データだけ許容する(入れ替え候補・バックアップと同じ判定) */
+const entryOk = (e, k) => !!(e && typeof e === "object" && typeof e.name === "string" && e.name && typeof e.ov === "number" && isFinite(e.ov)
+&& !(typeof e.pos === "string" && LINE_OF_POS[e.pos] && LINE_OF_POS[e.pos] !== k));
 const poolOk = pool => !!(pool && typeof pool === "object" && !Array.isArray(pool)
-&& ["GK", "DF", "MF", "FW"].every(k => Array.isArray(pool[k]) && pool[k].length <= POOL_CAPS[k] && pool[k].every(entryOk)));
+&& ["GK", "DF", "MF", "FW"].every(k => Array.isArray(pool[k]) && pool[k].length <= POOL_CAPS[k] && pool[k].every(e => entryOk(e, k))));
 if (p.formation != null && !FORMATIONS[p.formation]) return false;
 if (p.pool != null) {
 if (!poolOk(p.pool)) return false;
@@ -7500,13 +7517,17 @@ if (typeof p.lifeCount !== "number" || !isFinite(p.lifeCount) || p.lifeCount < 0
 if (!("bestRank" in p) || !(p.bestRank === null || (typeof p.bestRank === "number" && isFinite(p.bestRank) && p.bestRank >= 1 && p.bestRank <= COHORT))) return false;
 if (!Array.isArray(p.nameHist) || p.nameHist.some(m => typeof m !== "string")) return false;
 if (p.lastPref != null && (typeof p.lastPref !== "string" || (p.lastPref !== "" && !PREF_MAP[p.lastPref]))) return false;
-if (p.lineages != null && !Array.isArray(p.lineages)) return false;
+/* lineages:[{}] のような壊れた候補を含む外部値を取り込むと、検証で全候補が落ちて
+   そのまま保存され家系候補が全消えで固定される。候補1件でも基本形を満たさなければ
+   壊れた外部値として弾き、現在の候補を保持する(残数・IDの補完は従来どおり許容) */
+if (p.lineages != null && (!Array.isArray(p.lineages) || p.lineages.some(x => !sanitizeLineage(x)))) return false;
 if (p.lineageGone != null && !Array.isArray(p.lineageGone)) return false;
 return true;
 }
 if (key === "sls_sound_v1") return (typeof p.v === "number" && isFinite(p.v) || typeof p.m === "boolean")
 && (p.v == null || (typeof p.v === "number" && isFinite(p.v))) && (p.m == null || typeof p.m === "boolean");
-if (key === LINEAGE_GONE_KEY) return Array.isArray(p.gone);
+if (key === LINEAGE_GONE_KEY) return Array.isArray(p.gone)
+&& p.gone.every(x => x && typeof x === "object" && ((typeof x.id === "string" && x.id) || (typeof x.sig === "string" && x.sig)));
 if (key === LIFE_KEY) return !!normalizeLife(p);
 return true;
 }
@@ -7588,6 +7609,7 @@ if (L) {
 lifeEpoch++; L = null;
 clearOverlays(); U.busy = false; U.skip = false; Sound.stopCrowd();
 try { bmBusy = false; offerBusy = false; } catch (e) {}
+try { clearProFocusRestore(); } catch (e) {}
 const sbExt = $("spinBtn"); if (sbExt) { sbExt.disabled = false; sbExt.classList.remove("spinning"); }
 const railExt = $("rail"); if (railExt) railExt.classList.remove("spinning");
 const tbExt = $("tierBanner"); if (tbExt) tbExt.classList.remove("on");
@@ -7617,7 +7639,7 @@ if (e.key === "sls_sound_v1") {
 handleExternalStore("sls_sound_v1", e.newValue, true);
 return;
 }
-if (e.key === LINEAGE_GONE_KEY) { refreshLineageGone(); return; }
+if (e.key === LINEAGE_GONE_KEY) { handleExternalStore(e.key, e.newValue, true); return; } /* 壊れた墓標で現在の墓標を消さない */
 if ([TEAM_KEY, META_KEY, LIFE_KEY].indexOf(e.key) < 0) return;
 if (e.newValue === storeBase[e.key]) return;
 handleExternalStore(e.key, e.newValue);
@@ -7808,6 +7830,7 @@ trapSheetKeys("historySheet", "historyClose");
 trapSheetKeys("cardSheet", "cardSheetClose");
 /* アップデート履歴: 新しい順。更新時は先頭に1件足す(ver.24/26/29は未公開・短命のため載せない) */
 const UPDATE_HISTORY = [
+{ ver: "ver.50", date: "2026/12/25", text: "不具合修正（壊れたデータの取り込み防止・フォーカスとバックアップ読込まわり）" },
 { ver: "ver.49", date: "2026/12/25", text: "不具合修正（壊れたデータの取り込み防止・復元と表示まわり）" },
 { ver: "ver.48", date: "2026/12/25", text: "不具合修正（別の画面の壊れたデータで止まる問題・「動きを減らす」設定の反映）" },
 { ver: "ver.47", date: "2026/12/25", text: "不具合修正（確認の期限切れ・フォーカス・表示まわり）" },
