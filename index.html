@@ -1180,7 +1180,7 @@ const IMG_PRELOAD = Object.values(IMG).map(u => { const i = new Image(); i.src =
       </div>
       <button class="btn-again tt-start" id="ttStart" type="button"><b>はじめる</b><small id="ttLife">1回目の人生</small></button>
       <!-- バージョン: パッケージ刷新時に CACHE_NAME (sls-pwa-vNN) と同期して書き換える -->
-      <button type="button" class="tt-ver" id="ttVer" data-version="52" aria-haspopup="dialog" aria-label="ver.52 アップデート履歴を開く">ver.52</button>
+      <button type="button" class="tt-ver" id="ttVer" data-version="53" aria-haspopup="dialog" aria-label="ver.53 アップデート履歴を開く">ver.53</button>
       <p style="margin:0 auto;text-align:center;font-size:11px;opacity:.75">アクセス解析（GoatCounter・Cookieなし）を使用しています</p>
     </section>
 
@@ -2767,7 +2767,9 @@ if (p.formation && FORMATIONS[p.formation]) form = p.formation;
 ["GK", "DF", "MF", "FW"].forEach(k => { if (Array.isArray(p.pool[k])) pool[k] = p.pool[k].filter(e => e && typeof e.name === "string" && e.name && typeof e.ov === "number" && isFinite(e.ov) && entryLineOk(e, k)).slice(0, POOL_CAPS[k]).map(e => poolEntry(e, sumScale));});
 if (!sumScale) migrated = true;
 pend = sanitizePendingSwap(p.pendingSwap, sumScale);
-if (Array.isArray(p.pendingSwapQueue)) pendQ = p.pendingSwapQueue.map(x => sanitizePendingSwap(x, sumScale)).filter(Boolean).slice(0, 64);
+if (Array.isArray(p.pendingSwapQueue)) pendQ = p.pendingSwapQueue.map(x => sanitizePendingSwap(x, sumScale)).filter(Boolean).slice(0, pend? 64: 65);
+/* 保留なしで待ちだけある保存データは先頭を保留へ繰り上げ、合計65件を保ったまま判断できる形にする */
+if (!pend && pendQ.length) pend = pendQ.shift();
 } else if (p && typeof p === "object") {
 /* 旧形式 sls_team_v1(登録済み11人をライン別に直接保持)からの移行: そのままプールとして引き継ぐ */
 if (p.formation && FORMATIONS[p.formation]) form = p.formation;
@@ -3923,8 +3925,11 @@ if (p.meta.lastPref != null) { if (typeof p.meta.lastPref !== "string" || (p.met
    (子ども残数は抽選)。不正値は候補なしとして扱う(バックアップ全体は弾かない) */
 const lgs = readLineagesFrom(p.meta, [], true);
 const lgGone = Array.isArray(p.meta.lineageGone)? sanitizeLineageGone(p.meta.lineageGone): null;
-const bkPend = sanitizePendingSwap(p.team.pendingSwap, bkSumScale);
-/* 候補キューも上限64件分だけ正規化し、超過分は軽い妥当性チェックで数えるだけにする */
+let bkPend = sanitizePendingSwap(p.team.pendingSwap, bkSumScale);
+/* 候補は保留+待ち合計65件が上限。保留が無い場合は待ちを65件まで取り込み、
+   先頭を保留へ繰り上げる(合計65件ちょうどで1件切り捨てない)。
+   超過分は軽い妥当性チェックで数えるだけにする */
+const bkQueueCap = bkPend? 64: 65;
 const bkPendQ = [];
 let bkPendQValid = 0;
 if (Array.isArray(p.team.pendingSwapQueue)) {
@@ -3935,10 +3940,11 @@ const okShape = x && typeof x === "object" && ["GK", "DF", "MF", "FW"].indexOf(x
 && entryLineOk(x.entry, x.line);
 if (!okShape) continue;
 bkPendQValid++;
-if (bkPendQ.length < 64) { const sx = sanitizePendingSwap(x, bkSumScale); if (sx) bkPendQ.push(sx); }
+if (bkPendQ.length < bkQueueCap) { const sx = sanitizePendingSwap(x, bkSumScale); if (sx) bkPendQ.push(sx); }
 }
 }
-return { formation: form, pool, lifeCount: lc, bestRank: br, nameHist: nh, lastPref: lp, lineages: lgs, lineageGone: lgGone, pendingSwap: bkPend, pendingSwapQueue: bkPendQ, truncatedQueue: Math.max(0, bkPendQValid - 64) };
+if (!bkPend && bkPendQ.length) bkPend = bkPendQ.shift();
+return { formation: form, pool, lifeCount: lc, bestRank: br, nameHist: nh, lastPref: lp, lineages: lgs, lineageGone: lgGone, pendingSwap: bkPend, pendingSwapQueue: bkPendQ, truncatedQueue: Math.max(0, bkPendQValid - bkQueueCap) };
 }
 let bkLastExport = "";
 $("bkExportBtn").addEventListener("click", () => {
@@ -7836,6 +7842,7 @@ trapSheetKeys("historySheet", "historyClose");
 trapSheetKeys("cardSheet", "cardSheetClose");
 /* アップデート履歴: 新しい順。更新時は先頭に1件足す(ver.24/26/29は未公開・短命のため載せない) */
 const UPDATE_HISTORY = [
+{ ver: "ver.53", date: "2026/12/25", text: "不具合修正（ランキング集計と候補復元の検証）" },
 { ver: "ver.52", date: "2026/12/25", text: "不具合修正（ランキング登録中の表示）" },
 { ver: "ver.51", date: "2026/12/25", text: "不具合修正（選手カードと配置ラインの不一致防止・ランキング登録の待ち時間上限）" },
 { ver: "ver.50", date: "2026/12/25", text: "不具合修正（壊れたデータの取り込み防止・フォーカスとバックアップ読込まわり）" },
@@ -8241,10 +8248,14 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
     var power = 0, starters = 0, have = {}, missing = [];
     for (var i = 0; i < LINES.length; i++) {
       var line = LINES[i];
+      /* 本体 loadTeamData と同じ検証: ポジション・カード役割がラインと食い違う選手は
+         数えず、総合は poolEntry で正規化する(カード付きは能力合計へ寄せる) */
       var arr = Array.isArray(pool[line]) ? pool[line].filter(function (e) {
-        return e && typeof e.name === "string" && e.name && typeof e.ov === "number" && isFinite(e.ov);
+        return e && typeof e.name === "string" && e.name && typeof e.ov === "number" && isFinite(e.ov)
+          && (typeof entryLineOk !== "function" || entryLineOk(e, line));
       }).slice(0, POOL_CAPS[line]).map(function (e) {
-        return clampNum(Math.round(sumScale ? e.ov : e.ov * 6), 0, 780);
+        return (typeof poolEntry === "function") ? poolEntry(e, sumScale).ov
+          : clampNum(Math.round(sumScale ? e.ov : e.ov * 6), 0, 780);
       }) : [];
       arr.sort(function (a, b) { return b - a; });
       have[line] = arr.length;
