@@ -12,7 +12,7 @@
      未知のパス（末尾スラッシュ含む）は index.html に寄せない。
    ・opaque（中身を確認できない）応答はキャッシュしない（エラー応答の固定化防止）。
    ※ ゲームを更新したら CACHE_NAME のバージョンを上げること（例: sls-pwa-v23）。 */
-var CACHE_NAME = "sls-pwa-v47";
+var CACHE_NAME = "sls-pwa-v49";
 var CORE_ASSETS = [
   "./index.html",
   "./share.html",
@@ -84,6 +84,18 @@ function isAppPath(path) {
   var sp = scopePath();
   return path === sp || path === sp + "index.html";
 }
+/* 扱うのは既知の資産だけ。未知の同一オリジンパスは素通しし、
+   クエリを落としてキャッシュに固定したりしない */
+var KNOWN_PATHS = {
+  "": true, "index.html": true, "share.html": true, "ogp.png": true,
+  "manifest.webmanifest": true, "icon-192.png": true,
+  "icon-512.png": true, "icon-maskable-512.png": true
+};
+function isKnownPath(path) {
+  var sp = scopePath();
+  if (path.indexOf(sp) !== 0) return false;
+  return !!KNOWN_PATHS[path.slice(sp.length)];
+}
 function canonicalKey(url) {
   if (isAppPath(url.pathname)) {
     return new URL("./index.html", self.registration.scope).href;
@@ -104,6 +116,7 @@ self.addEventListener("fetch", function (event) {
   try { url = new URL(req.url); } catch (e) { return; }
   var sameOrigin = url.origin === self.location.origin;
   if (!sameOrigin && !isFontUrl(url)) return; /* Supabase等は素通し */
+  if (sameOrigin && !isKnownPath(url.pathname)) return; /* 未知パスはキャッシュ対象にしない */
 
   var key = sameOrigin ? canonicalKey(url) : url.href;
   var isHtml = sameOrigin && /\.html$/.test(new URL(key).pathname);

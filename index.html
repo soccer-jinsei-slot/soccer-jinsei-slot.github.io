@@ -1180,7 +1180,7 @@ const IMG_PRELOAD = Object.values(IMG).map(u => { const i = new Image(); i.src =
       </div>
       <button class="btn-again tt-start" id="ttStart" type="button"><b>はじめる</b><small id="ttLife">1回目の人生</small></button>
       <!-- バージョン: パッケージ刷新時に CACHE_NAME (sls-pwa-vNN) と同期して書き換える -->
-      <button type="button" class="tt-ver" id="ttVer" data-version="47" aria-haspopup="dialog" aria-label="ver.47 アップデート履歴を開く">ver.47</button>
+      <button type="button" class="tt-ver" id="ttVer" data-version="49" aria-haspopup="dialog" aria-label="ver.49 アップデート履歴を開く">ver.49</button>
       <p style="margin:0 auto;text-align:center;font-size:11px;opacity:.75">アクセス解析（GoatCounter・Cookieなし）を使用しています</p>
     </section>
 
@@ -2462,7 +2462,16 @@ const mb = $("volMuteBtn"); if (mb) mb.textContent = (Sound.muted || Sound.vol =
 const sb = $("sndBtn"); if (sb) sb.classList.toggle("muted", Sound.muted || Sound.vol === 0);
 }
 function vibrate(pat) { try { if (navigator.vibrate) navigator.vibrate(pat);} catch (e) {}}
-const RM = (() => { try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches;} catch (e) { return false;}})();
+/* 「動きを減らす」設定は起動時に固定せず、プレイ中のOS切替にも追随する
+   (CSSのメディアクエリは自動で追随するので、JS演出側も同じにする) */
+let RM = false;
+try {
+const rmMq = window.matchMedia("(prefers-reduced-motion: reduce)");
+RM = !!rmMq.matches;
+const onRmChange = e => { RM = !!(e && e.matches); };
+if (typeof rmMq.addEventListener === "function") rmMq.addEventListener("change", onRmChange);
+else if (typeof rmMq.addListener === "function") rmMq.addListener(onRmChange);
+} catch (e) {}
 
 /* ---------- 紙吹雪 ---------- */
 const fx = (() => {
@@ -2632,7 +2641,12 @@ storeBase["sls_sound_v1"] = storeRaw("sls_sound_v1");
 function storeSet(key, value) {
 const cur = storeRaw(key);
 if (cur !== undefined && key in storeBase && cur !== storeBase[key] && cur !== value) {
-if (typeof handleExternalStore === "function" && handleExternalStore(key, cur)) { lastStoreResult = "external"; return false; }
+/* 壊れた外部値は取り込まず現在の内容を保持する約束なので、その保存自体を止めず
+   現在の正しい値で上書きして進める(止めるとスピン確定保存が弾かれて進行不能になる)。
+   正当な外部更新のときだけ取り込んで今回の変更を捨てる */
+let brokenExternal = false;
+try { brokenExternal = typeof externalRawValid === "function" && !externalRawValid(key, cur); } catch (e) {}
+if (typeof handleExternalStore === "function" && handleExternalStore(key, cur) && !brokenExternal) { lastStoreResult = "external"; return false; }
 }
 try { localStorage.setItem(key, value); storeBase[key] = value; noteSaveOk(key); lastStoreResult = "ok"; return true;}
 catch (e) { noteSaveFail(key); lastStoreResult = "fail"; return false;}
@@ -2640,7 +2654,9 @@ catch (e) { noteSaveFail(key); lastStoreResult = "fail"; return false;}
 function storeRemove(key) {
 const cur = storeRaw(key);
 if (cur !== undefined && key in storeBase && cur !== storeBase[key] && cur !== null) {
-if (typeof handleExternalStore === "function" && handleExternalStore(key, cur)) { lastStoreResult = "external"; return false; }
+let brokenExternal = false;
+try { brokenExternal = typeof externalRawValid === "function" && !externalRawValid(key, cur); } catch (e) {}
+if (typeof handleExternalStore === "function" && handleExternalStore(key, cur) && !brokenExternal) { lastStoreResult = "external"; return false; }
 }
 try { localStorage.removeItem(key); storeBase[key] = null; noteSaveOk(key); lastStoreResult = "ok"; return true;}
 catch (e) { noteSaveFail(key); lastStoreResult = "fail"; return false;}
@@ -3958,13 +3974,16 @@ $("bkExportArea").classList.remove("on");
 bkDisarm();
 });
 $("bkFilePickBtn").addEventListener("click", () => { Sound.ensure(); Sound.click(); $("bkFileInput").click();});
+let bkFileSeq = 0; /* 読込中の再選択で古い読込結果が新しい選択を上書きしないよう世代で判別 */
 $("bkFileInput").addEventListener("change", () => {
 const f = $("bkFileInput").files && $("bkFileInput").files[0];
 if (!f) return;
-if (f.size > 6000000) { bkDisarm(); bkMsg("ファイルが大きすぎます（上限約6MB）。バックアップファイルか確認してください。", false); $("bkFileInput").value = ""; return; }
+const seq = ++bkFileSeq;
+bkDisarm(); /* 新しいファイルで貼り付け欄が置き換わるため、旧内容への復元武装は先に解く */
+if (f.size > 6000000) { bkMsg("ファイルが大きすぎます（上限約6MB）。バックアップファイルか確認してください。", false); $("bkFileInput").value = ""; return; }
 const rd = new FileReader();
-rd.onload = () => { $("bkImportText").value = String(rd.result || ""); bkDisarm(); bkMsg("ファイルを読み込みました。「読み込む」を押すと復元します。", true);};
-rd.onerror = () => bkMsg("ファイルを読めませんでした。", false);
+rd.onload = () => { if (seq !== bkFileSeq) return; $("bkImportText").value = String(rd.result || ""); bkDisarm(); bkMsg("ファイルを読み込みました。「読み込む」を押すと復元します。", true);};
+rd.onerror = rd.onabort = () => { if (seq !== bkFileSeq) return; bkDisarm(); bkMsg("ファイルを読めませんでした。", false);};
 rd.readAsText(f);
 $("bkFileInput").value = "";
 });
@@ -3990,6 +4009,9 @@ let bkExternal = false;
 for (const k of [TEAM_KEY, META_KEY]) {
 const curRaw = storeRaw(k);
 if (curRaw !== undefined && k in storeBase && curRaw !== storeBase[k]) {
+/* 壊れた外部値は取り込む対象ではないので復元を中止せず、基準だけ合わせて
+   復元内容で上書きする(正当な外部更新のときだけ取り込んで中止する) */
+if (!externalRawValid(k, curRaw)) { storeBase[k] = curRaw; continue; }
 handleExternalStore(k, curRaw);
 bkExternal = true;
 }
@@ -5204,7 +5226,7 @@ if (relEv) tmpC.hist.push({ year: evC.year, text: relText(relEv), tier: relEv.ap
 if (rvEv) tmpC.hist.push({ year: evC.year, text: rivalText(rvEv), tier: rvEv.appliedDisp < 0? 0: 1, rel: true });
 tmpC.yearIdx++; tmpC.pendingAdvance = true; tmpC.abildisp = null; tmpC.lastDelta = o.effTotal;
 const okCommit = saveLife("slot");
-if (!okCommit && storeWasExternal()) { U.busy = false; spinBtn.classList.remove("spinning"); $("rail").classList.remove("spinning"); Sound.stopCrowd(); return; }
+if (!okCommit && storeWasExternal()) { U.busy = false; spinBtn.classList.remove("spinning"); $("rail").classList.remove("spinning"); Sound.stopCrowd(); if (L === tmpC && myEpoch === lifeEpoch) { L = curL0; spinBtn.disabled = false; } return; }
 committed = tmpC;
 L = curL0;
 } catch (e) { console.error(e); committed = null; if (L !== curL0 && myEpoch === lifeEpoch) L = curL0; }
@@ -5438,6 +5460,8 @@ Sound.stopCrowd();
 spinBtn.classList.remove("spinning");
 $("rail").classList.remove("spinning");
 U.busy = false;
+/* 例外で待機画面へ戻った場合も、回転中扱いのまま残ったRUSHバッジを消す */
+try { updateRushUI(); } catch (e) {}
 }
 if (!spinFailed) {
 try { advance(); } catch (e) { console.error(e); clearOverlays(); try { continueSlotYear(); } catch (e2) { console.error(e2); spinBtn.disabled = false; } }
@@ -6153,11 +6177,13 @@ return true;
 let proFocusRestore = null; /* 選択操作をした利用者のフォーカスを次パネルへ引き継ぐ */
 function restoreProFocus(panel) {
 if (!proFocusRestore) return;
+const focusIdx = proFocusRestore.idx;
+proFocusRestore = null; /* 選択直後の次パネルへ1回だけ引き継ぎ、次人生まで残さない */
 const ae = document.activeElement;
 if (ae && ae !== document.body && ae.isConnected && !(ae.closest && ae.closest("[hidden]"))) return;
 let t = null;
-if (panel === "bm") { const bs = $("bmBtns").querySelectorAll("button"); t = bs[Math.min(proFocusRestore.idx, bs.length - 1)]; }
-else if (panel === "offer") t = $(proFocusRestore.idx === 1? "offerDecline": "offerAccept");
+if (panel === "bm") { const bs = $("bmBtns").querySelectorAll("button"); t = bs[Math.min(focusIdx, bs.length - 1)]; }
+else if (panel === "offer") t = $(focusIdx === 1? "offerDecline": "offerAccept");
 else if (panel === "pro") t = $("proBtn");
 if (t && !t.disabled) { try { t.focus({ preventScroll: true }); } catch (e) { t.focus(); } }
 }
@@ -7451,7 +7477,36 @@ if (raw == null) return true; /* 削除は正当な外部更新 */
 let p;
 try { p = JSON.parse(raw); } catch (e) { return false; }
 if (!p || typeof p !== "object" || Array.isArray(p)) return false;
-if (key === TEAM_KEY) return !!((p.pool && typeof p.pool === "object" && !Array.isArray(p.pool)) || ["GK", "DF", "MF", "FW"].some(k => Array.isArray(p[k])));
+if (key === TEAM_KEY) {
+/* saveTeam は常に4ライン分の配列を書く。pool:{} や一部ライン欠落・壊れた選手項目を
+   正当な更新として取り込むとマイチームが空になるため、必須形まで検証する */
+const entryOk = e => !!(e && typeof e === "object" && typeof e.name === "string" && e.name && typeof e.ov === "number" && isFinite(e.ov));
+const poolOk = pool => !!(pool && typeof pool === "object" && !Array.isArray(pool)
+&& ["GK", "DF", "MF", "FW"].every(k => Array.isArray(pool[k]) && pool[k].length <= POOL_CAPS[k] && pool[k].every(entryOk)));
+if (p.formation != null && !FORMATIONS[p.formation]) return false;
+if (p.pool != null) {
+if (!poolOk(p.pool)) return false;
+const sumScale = p.ovScale === "sum";
+if (p.pendingSwap != null && !sanitizePendingSwap(p.pendingSwap, sumScale)) return false;
+if (p.pendingSwapQueue != null && (!Array.isArray(p.pendingSwapQueue) || p.pendingSwapQueue.some(x => !sanitizePendingSwap(x, sumScale)))) return false;
+return true;
+}
+return poolOk(p); /* 旧形式(ライン別に直接保持)も4ライン揃った形だけ通す */
+}
+if (key === META_KEY) {
+/* saveMeta は lifeCount・bestRank・nameHist を常に書く。欠けた部分データ({}等)を
+   取り込むと自己ベスト等が消えるため、必須項目の形まで検証する */
+if (typeof p.lifeCount !== "number" || !isFinite(p.lifeCount) || p.lifeCount < 0 || p.lifeCount > 999999) return false;
+if (!("bestRank" in p) || !(p.bestRank === null || (typeof p.bestRank === "number" && isFinite(p.bestRank) && p.bestRank >= 1 && p.bestRank <= COHORT))) return false;
+if (!Array.isArray(p.nameHist) || p.nameHist.some(m => typeof m !== "string")) return false;
+if (p.lastPref != null && (typeof p.lastPref !== "string" || (p.lastPref !== "" && !PREF_MAP[p.lastPref]))) return false;
+if (p.lineages != null && !Array.isArray(p.lineages)) return false;
+if (p.lineageGone != null && !Array.isArray(p.lineageGone)) return false;
+return true;
+}
+if (key === "sls_sound_v1") return (typeof p.v === "number" && isFinite(p.v) || typeof p.m === "boolean")
+&& (p.v == null || (typeof p.v === "number" && isFinite(p.v))) && (p.m == null || typeof p.m === "boolean");
+if (key === LINEAGE_GONE_KEY) return Array.isArray(p.gone);
 if (key === LIFE_KEY) return !!normalizeLife(p);
 return true;
 }
@@ -7753,6 +7808,8 @@ trapSheetKeys("historySheet", "historyClose");
 trapSheetKeys("cardSheet", "cardSheetClose");
 /* アップデート履歴: 新しい順。更新時は先頭に1件足す(ver.24/26/29は未公開・短命のため載せない) */
 const UPDATE_HISTORY = [
+{ ver: "ver.49", date: "2026/12/25", text: "不具合修正（壊れたデータの取り込み防止・復元と表示まわり）" },
+{ ver: "ver.48", date: "2026/12/25", text: "不具合修正（別の画面の壊れたデータで止まる問題・「動きを減らす」設定の反映）" },
 { ver: "ver.47", date: "2026/12/25", text: "不具合修正（確認の期限切れ・フォーカス・表示まわり）" },
 { ver: "ver.46", date: "2026/12/25", text: "別のタブで音を戻したときに観客音も再開するよう修正" },
 { ver: "ver.45", date: "2026/12/25", text: "SEを新しく作り直し" },
