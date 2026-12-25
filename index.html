@@ -1180,7 +1180,7 @@ const IMG_PRELOAD = Object.values(IMG).map(u => { const i = new Image(); i.src =
       </div>
       <button class="btn-again tt-start" id="ttStart" type="button"><b>はじめる</b><small id="ttLife">1回目の人生</small></button>
       <!-- バージョン: パッケージ刷新時に CACHE_NAME (sls-pwa-vNN) と同期して書き換える -->
-      <button type="button" class="tt-ver" id="ttVer" data-version="51" aria-haspopup="dialog" aria-label="ver.51 アップデート履歴を開く">ver.51</button>
+      <button type="button" class="tt-ver" id="ttVer" data-version="52" aria-haspopup="dialog" aria-label="ver.52 アップデート履歴を開く">ver.52</button>
       <p style="margin:0 auto;text-align:center;font-size:11px;opacity:.75">アクセス解析（GoatCounter・Cookieなし）を使用しています</p>
     </section>
 
@@ -7836,6 +7836,7 @@ trapSheetKeys("historySheet", "historyClose");
 trapSheetKeys("cardSheet", "cardSheetClose");
 /* アップデート履歴: 新しい順。更新時は先頭に1件足す(ver.24/26/29は未公開・短命のため載せない) */
 const UPDATE_HISTORY = [
+{ ver: "ver.52", date: "2026/12/25", text: "不具合修正（ランキング登録中の表示）" },
 { ver: "ver.51", date: "2026/12/25", text: "不具合修正（選手カードと配置ラインの不一致防止・ランキング登録の待ち時間上限）" },
 { ver: "ver.50", date: "2026/12/25", text: "不具合修正（壊れたデータの取り込み防止・フォーカスとバックアップ読込まわり）" },
 { ver: "ver.49", date: "2026/12/25", text: "不具合修正（壊れたデータの取り込み防止・復元と表示まわり）" },
@@ -8895,7 +8896,13 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
         }
         registerPromise = navigator.locks.request("sls-rank-identity",
           lockCtrl ? { signal: lockCtrl.signal } : {},
-          function () { lockGranted = true; clearLockTimers(); return runStart(); }
+          function () {
+            lockGranted = true; clearLockTimers();
+            /* ロック待ち案内を出していたら、登録通信に入る前に「登録中…」へ戻す
+               （案内が通信中も残って、まだ別タブ待ちに見えるのを防ぐ） */
+            if (lockWaitShown) { lockWaitShown=false; setMsg(msg, "登録中…", "info"); }
+            return runStart();
+          }
         ).then(function (r) {
           clearLockTimers();
           return r;
