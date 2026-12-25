@@ -1180,7 +1180,7 @@ const IMG_PRELOAD = Object.values(IMG).map(u => { const i = new Image(); i.src =
       </div>
       <button class="btn-again tt-start" id="ttStart" type="button"><b>はじめる</b><small id="ttLife">1回目の人生</small></button>
       <!-- バージョン: パッケージ刷新時に CACHE_NAME (sls-pwa-vNN) と同期して書き換える -->
-      <button type="button" class="tt-ver" id="ttVer" data-version="53" aria-haspopup="dialog" aria-label="ver.53 アップデート履歴を開く">ver.53</button>
+      <button type="button" class="tt-ver" id="ttVer" data-version="54" aria-haspopup="dialog" aria-label="ver.54 アップデート履歴を開く">ver.54</button>
       <p style="margin:0 auto;text-align:center;font-size:11px;opacity:.75">アクセス解析（GoatCounter・Cookieなし）を使用しています</p>
     </section>
 
@@ -6617,8 +6617,8 @@ return GK? "プロの守護神": "プロサッカー選手";
 }
 if (L.champ) return GK? "選手権の守護神": "選手権の英雄";
 if (L.senshuken) return "国立の舞台に立った男";
-if ((L.stage === "college" || L.path === "college") && L.captainCollege) return "大学サッカーの主将";
-if ((L.stage === "college" || L.path === "college") && L.aceCollege) return "大学サッカーのエース";
+if (L.captainCollege) return "大学サッカーの主将"; /* 卒業でpathがcorp/JFLに変わっても称号は残す(主将/エースは大学在学中だけ立つ) */
+if (L.aceCollege) return "大学サッカーのエース";
 if (L.jflReached) return GK? "JFLの守護神": "JFLの男"; /* JFLはプロではないが、到達自体が勲章 */
 const hsStarNow = L.hsStar == null? (roleOf() === "star" || roleOf() === "captain"): !!L.hsStar;
 if (L.envHS === "elite" && hsStarNow) return GK? "強豪の守護神": "強豪の10番";
@@ -7842,6 +7842,7 @@ trapSheetKeys("historySheet", "historyClose");
 trapSheetKeys("cardSheet", "cardSheetClose");
 /* アップデート履歴: 新しい順。更新時は先頭に1件足す(ver.24/26/29は未公開・短命のため載せない) */
 const UPDATE_HISTORY = [
+{ ver: "ver.54", date: "2026/12/25", text: "大学の主将・エースの称号が、社会人へ進んだ後も結果カードに付くよう修正" },
 { ver: "ver.53", date: "2026/12/25", text: "不具合修正（ランキング集計と候補復元の検証）" },
 { ver: "ver.52", date: "2026/12/25", text: "不具合修正（ランキング登録中の表示）" },
 { ver: "ver.51", date: "2026/12/25", text: "不具合修正（選手カードと配置ラインの不一致防止・ランキング登録の待ち時間上限）" },
