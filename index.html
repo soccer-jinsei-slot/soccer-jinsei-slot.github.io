@@ -1180,7 +1180,7 @@ const IMG_PRELOAD = Object.values(IMG).map(u => { const i = new Image(); i.src =
       </div>
       <button class="btn-again tt-start" id="ttStart" type="button"><b>はじめる</b><small id="ttLife">1回目の人生</small></button>
       <!-- バージョン: パッケージ刷新時に CACHE_NAME (sls-pwa-vNN) と同期して書き換える -->
-      <button type="button" class="tt-ver" id="ttVer" data-version="50" aria-haspopup="dialog" aria-label="ver.50 アップデート履歴を開く">ver.50</button>
+      <button type="button" class="tt-ver" id="ttVer" data-version="51" aria-haspopup="dialog" aria-label="ver.51 アップデート履歴を開く">ver.51</button>
       <p style="margin:0 auto;text-align:center;font-size:11px;opacity:.75">アクセス解析（GoatCounter・Cookieなし）を使用しています</p>
     </section>
 
@@ -2684,6 +2684,12 @@ const LINE_OF_TYPE = { GK: "GK", CB: "DF", SB: "DF", DMF: "MF", SH: "MF", OMF: "
 const POOL_CAPS = { GK: 2, DF: 6, MF: 6, FW: 4 };
 const LINE_OF_POS = { "ゴールキーパー": "GK", "センターバック": "DF", "サイドバック": "DF", "ボランチ": "MF", "サイドハーフ": "MF", "トップ下": "MF", "ウイング": "FW", "センターフォワード": "FW"};
 const lineOfPos = pos => LINE_OF_POS[pos] || "MF";
+/* 配置ラインと選手の素性が一致するか。pos が既知ならそのライン、カードがあれば
+   card.role(gk=GKライン / fielder=それ以外)も一致必須。pos無しの旧データは
+   カード無しなら許容するが、カードの役割がラインと食い違うものは弾く
+   (例: GKプールに fielder カードが入るとカード総合のままGKとして保持される) */
+const entryLineOk = (e, k) => !(typeof e.pos === "string" && LINE_OF_POS[e.pos] && LINE_OF_POS[e.pos] !== k)
+&& !(e.card && typeof e.card === "object" && (e.card.role === "gk" || e.card.role === "fielder") && (e.card.role === "gk") !== (k === "GK"));
 const TEAM_KEY = "sls_team_v1", META_KEY = "sls_meta_v1";
 /* 登録選手の最終カード・スナップショット(表示値の固定保存。再計算には依存しない)。
    登録時に結果カードへ出す値をそのまま写し取り、検証を通ったものだけを保持する。
@@ -2740,8 +2746,8 @@ if (!x || typeof x !== "object") return null;
 if (["GK", "DF", "MF", "FW"].indexOf(x.line) < 0) return null;
 const e = x.entry;
 if (!e || typeof e.name !== "string" || !e.name || typeof e.ov !== "number" || !isFinite(e.ov)) return null;
-/* ポジションとラインが食い違う候補は受け付けない(旧データのポジション無しだけ許容) */
-if (typeof e.pos === "string" && LINE_OF_POS[e.pos] && LINE_OF_POS[e.pos] !== x.line) return null;
+/* ポジション・カード役割とラインが食い違う候補は受け付けない(旧データのポジション無しだけ許容) */
+if (!entryLineOk(e, x.line)) return null;
 return { line: x.line, idx: clamp(Math.round(typeof x.idx === "number" && isFinite(x.idx)? x.idx: 0), 0, 99), entry: poolEntry(e, sumScale !== false) };
 }
 function loadTeamData() {
@@ -2758,14 +2764,14 @@ const p = JSON.parse(raw);
 const sumScale = !!(p && p.ovScale === "sum");
 if (p && p.pool && typeof p.pool === "object") {
 if (p.formation && FORMATIONS[p.formation]) form = p.formation;
-["GK", "DF", "MF", "FW"].forEach(k => { if (Array.isArray(p.pool[k])) pool[k] = p.pool[k].filter(e => e && typeof e.name === "string" && e.name && typeof e.ov === "number" && isFinite(e.ov) && !(typeof e.pos === "string" && LINE_OF_POS[e.pos] && LINE_OF_POS[e.pos] !== k)).slice(0, POOL_CAPS[k]).map(e => poolEntry(e, sumScale));});
+["GK", "DF", "MF", "FW"].forEach(k => { if (Array.isArray(p.pool[k])) pool[k] = p.pool[k].filter(e => e && typeof e.name === "string" && e.name && typeof e.ov === "number" && isFinite(e.ov) && entryLineOk(e, k)).slice(0, POOL_CAPS[k]).map(e => poolEntry(e, sumScale));});
 if (!sumScale) migrated = true;
 pend = sanitizePendingSwap(p.pendingSwap, sumScale);
 if (Array.isArray(p.pendingSwapQueue)) pendQ = p.pendingSwapQueue.map(x => sanitizePendingSwap(x, sumScale)).filter(Boolean).slice(0, 64);
 } else if (p && typeof p === "object") {
 /* 旧形式 sls_team_v1(登録済み11人をライン別に直接保持)からの移行: そのままプールとして引き継ぐ */
 if (p.formation && FORMATIONS[p.formation]) form = p.formation;
-["GK", "DF", "MF", "FW"].forEach(k => { if (Array.isArray(p[k])) pool[k] = p[k].filter(e => e && typeof e.name === "string" && e.name && typeof e.ov === "number" && isFinite(e.ov) && !(typeof e.pos === "string" && LINE_OF_POS[e.pos] && LINE_OF_POS[e.pos] !== k)).slice(0, POOL_CAPS[k]).map(e => poolEntry(e, sumScale));});
+["GK", "DF", "MF", "FW"].forEach(k => { if (Array.isArray(p[k])) pool[k] = p[k].filter(e => e && typeof e.name === "string" && e.name && typeof e.ov === "number" && isFinite(e.ov) && entryLineOk(e, k)).slice(0, POOL_CAPS[k]).map(e => poolEntry(e, sumScale));});
 migrated = true;
 }
 }
@@ -3889,7 +3895,7 @@ const picked = [];
 for (const e of p.team.pool[k]) {
 if (picked.length >= POOL_CAPS[k]) break;
 if (e && typeof e.name === "string" && e.name && typeof e.ov === "number" && isFinite(e.ov)
-&& !(typeof e.pos === "string" && LINE_OF_POS[e.pos] && LINE_OF_POS[e.pos] !== k)) picked.push(e);
+&& entryLineOk(e, k)) picked.push(e);
 }
 pool[k] = picked.map(e => poolEntry(e, bkSumScale));
 }
@@ -3926,7 +3932,7 @@ for (const x of p.team.pendingSwapQueue) {
 const okShape = x && typeof x === "object" && ["GK", "DF", "MF", "FW"].indexOf(x.line) >= 0
 && x.entry && typeof x.entry.name === "string" && x.entry.name
 && typeof x.entry.ov === "number" && isFinite(x.entry.ov)
-&& !(typeof x.entry.pos === "string" && LINE_OF_POS[x.entry.pos] && LINE_OF_POS[x.entry.pos] !== x.line);
+&& entryLineOk(x.entry, x.line);
 if (!okShape) continue;
 bkPendQValid++;
 if (bkPendQ.length < 64) { const sx = sanitizePendingSwap(x, bkSumScale); if (sx) bkPendQ.push(sx); }
@@ -7497,7 +7503,7 @@ if (key === TEAM_KEY) {
 /* ポジションとラインが食い違う選手(例: GKプールにFW)がいる外部値は壊れた値として弾く。
    ポジション無しの旧データだけ許容する(入れ替え候補・バックアップと同じ判定) */
 const entryOk = (e, k) => !!(e && typeof e === "object" && typeof e.name === "string" && e.name && typeof e.ov === "number" && isFinite(e.ov)
-&& !(typeof e.pos === "string" && LINE_OF_POS[e.pos] && LINE_OF_POS[e.pos] !== k));
+&& entryLineOk(e, k));
 const poolOk = pool => !!(pool && typeof pool === "object" && !Array.isArray(pool)
 && ["GK", "DF", "MF", "FW"].every(k => Array.isArray(pool[k]) && pool[k].length <= POOL_CAPS[k] && pool[k].every(e => entryOk(e, k))));
 if (p.formation != null && !FORMATIONS[p.formation]) return false;
@@ -7830,6 +7836,7 @@ trapSheetKeys("historySheet", "historyClose");
 trapSheetKeys("cardSheet", "cardSheetClose");
 /* アップデート履歴: 新しい順。更新時は先頭に1件足す(ver.24/26/29は未公開・短命のため載せない) */
 const UPDATE_HISTORY = [
+{ ver: "ver.51", date: "2026/12/25", text: "不具合修正（選手カードと配置ラインの不一致防止・ランキング登録の待ち時間上限）" },
 { ver: "ver.50", date: "2026/12/25", text: "不具合修正（壊れたデータの取り込み防止・フォーカスとバックアップ読込まわり）" },
 { ver: "ver.49", date: "2026/12/25", text: "不具合修正（壊れたデータの取り込み防止・復元と表示まわり）" },
 { ver: "ver.48", date: "2026/12/25", text: "不具合修正（別の画面の壊れたデータで止まる問題・「動きを減らす」設定の反映）" },
@@ -8862,9 +8869,45 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
       catch (e) { return Promise.reject(e); }
     };
     var registerPromise;
+    var lockWaitShown = false;
     try {
       if (navigator.locks && navigator.locks.request) {
-        registerPromise = navigator.locks.request("sls-rank-identity", runStart);
+        /* 凍結したタブがロックを持ったままでも無期限に待たない（野球版と同様に45秒上限）。
+           通常の登録（通信タイムアウト12秒）より長く待ってから諦め、案内を出す */
+        var lockCtrl = null;
+        try { if ("AbortController" in window) lockCtrl = new AbortController(); } catch (e) { lockCtrl = null; }
+        var lockGranted = false, lockWaitTimer = null, lockAbortTimer = null;
+        var clearLockTimers = function () {
+          if (lockWaitTimer) clearTimeout(lockWaitTimer);
+          if (lockAbortTimer) clearTimeout(lockAbortTimer);
+          lockWaitTimer = lockAbortTimer = null;
+        };
+        if (lockCtrl) {
+          lockWaitTimer = setTimeout(function () {
+            if (!lockGranted) {
+              lockWaitShown = true;
+              setMsg(msg, "別のタブでランキング処理が続いています。終わるまで待っています…（そのタブを閉じると進みます）", "info");
+            }
+          }, 3000);
+          lockAbortTimer = setTimeout(function () {
+            if (!lockGranted) { try { lockCtrl.abort(); } catch (e) {} }
+          }, 45000);
+        }
+        registerPromise = navigator.locks.request("sls-rank-identity",
+          lockCtrl ? { signal: lockCtrl.signal } : {},
+          function () { lockGranted = true; clearLockTimers(); return runStart(); }
+        ).then(function (r) {
+          clearLockTimers();
+          return r;
+        }, function (e) {
+          clearLockTimers();
+          if (lockCtrl && lockCtrl.signal.aborted && !lockGranted) {
+            var lockErr = new Error("identity lock timeout");
+            lockErr.slsLockTimeout = true;
+            throw lockErr;
+          }
+          throw e;
+        });
       } else {
         registerPromise = runStart();
       }
@@ -8883,7 +8926,9 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
       if (registerHadFocus && (!document.activeElement || document.activeElement === document.body)) {
         try { btn.focus({ preventScroll: true }); } catch (e) { btn.focus(); }
       }
-      if (msg.textContent === "登録中…") {
+      if (err && err.slsLockTimeout) {
+        setMsg(msg, "<span class='slsr-err'>別のタブでランキング処理が止まっているため、今回は登録できませんでした。そのタブを閉じるか再読み込みしてから、もう一度登録してください。</span>", "error");
+      } else if (msg.textContent === "登録中…" || lockWaitShown) {
         setMsg(msg, "<span class='slsr-err'>登録に失敗しました：" + esc(jpError(err)) + "もう一度お試しください。</span>", "error");
       }
     });
