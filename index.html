@@ -1180,7 +1180,7 @@ const IMG_PRELOAD = Object.values(IMG).map(u => { const i = new Image(); i.src =
       </div>
       <button class="btn-again tt-start" id="ttStart" type="button"><b>はじめる</b><small id="ttLife">1回目の人生</small></button>
       <!-- バージョン: パッケージ刷新時に CACHE_NAME (sls-pwa-vNN) と同期して書き換える -->
-      <button type="button" class="tt-ver" id="ttVer" data-version="54" aria-haspopup="dialog" aria-label="ver.54 アップデート履歴を開く">ver.54</button>
+      <button type="button" class="tt-ver" id="ttVer" data-version="55" aria-haspopup="dialog" aria-label="ver.55 アップデート履歴を開く">ver.55</button>
       <p style="margin:0 auto;text-align:center;font-size:11px;opacity:.75">アクセス解析（GoatCounter・Cookieなし）を使用しています</p>
     </section>
 
@@ -3875,21 +3875,21 @@ if (s.charAt(0) === "{") { try { return JSON.parse(s);} catch (e) { return null;
 try { return JSON.parse(decodeURIComponent(escape(atob(s.replace(/\s+/g, "")))));}
 catch (e) { return null;}
 }
-/* loadTeamData と同じ検証観点(名前は文字列/総合は数値、プール上限、フォーメーションは既知の5種)。
-   不正なデータは null を返し、現在のデータには一切触れない */
+/* loadTeamData と同じ検証観点(名前は文字列/総合は数値、プール上限、フォーメーションは既知の5種)に加え、
+   app識別子と team/meta の必須項目を確認する。空に近いJSONや別形式の文字列で現在のデータを
+   消さないため、不正なデータは null を返し、現在のデータには一切触れない */
 function bkValidate(p) {
-if (!p || typeof p !== "object") return null;
+if (!p || typeof p !== "object" || Array.isArray(p) || p.app !== "soccer-life-slot") return null;
 if (p.ver != null && p.ver !== 1 && p.ver !== BK_VER) return null;
 /* 平均スケール時代(ver1 / ovScale印なし)のバックアップは、選手の ov を6倍して合計スケールへ変換する */
 const bkSumScale = p.ver === BK_VER || p.ovScale === "sum";
-if (!p.team || typeof p.team !== "object" || !p.meta || typeof p.meta !== "object") return null;
-let form = "4-4-2";
-if (p.team.formation != null) { if (!FORMATIONS[p.team.formation]) return null; form = p.team.formation;}
+if (!p.team || typeof p.team !== "object" || Array.isArray(p.team)
+|| !p.meta || typeof p.meta !== "object" || Array.isArray(p.meta)) return null;
+if (!Object.prototype.hasOwnProperty.call(FORMATIONS, p.team.formation)) return null;
+const form = p.team.formation;
+if (!p.team.pool || typeof p.team.pool !== "object" || Array.isArray(p.team.pool)) return null;
 const pool = { GK: [], DF: [], MF: [], FW: [] };
-if (p.team.pool != null) {
-if (typeof p.team.pool !== "object") return null;
 for (const k of ["GK", "DF", "MF", "FW"]) {
-if (p.team.pool[k] == null) continue;
 if (!Array.isArray(p.team.pool[k])) return null;
 /* 巨大配列でも上限分だけ拾って打ち切る(切り捨て先行)。ポジションとラインが
    食い違う選手は取り込まない(旧データのポジション無しだけ許容) */
@@ -3901,9 +3901,10 @@ if (e && typeof e.name === "string" && e.name && typeof e.ov === "number" && isF
 }
 pool[k] = picked.map(e => poolEntry(e, bkSumScale));
 }
-}
-let lc = 0, br = null;
-if (p.meta.lifeCount != null) { if (typeof p.meta.lifeCount !== "number" || !isFinite(p.meta.lifeCount) || p.meta.lifeCount < 0 || p.meta.lifeCount > 999999) return null; lc = Math.floor(p.meta.lifeCount);}
+if (typeof p.meta.lifeCount !== "number" || !isFinite(p.meta.lifeCount) || p.meta.lifeCount < 0 || p.meta.lifeCount > 999999) return null;
+const lc = Math.floor(p.meta.lifeCount);
+if (!Object.prototype.hasOwnProperty.call(p.meta, "bestRank") || p.meta.bestRank === undefined) return null;
+let br = null;
 if (p.meta.bestRank != null) { if (typeof p.meta.bestRank !== "number" || !isFinite(p.meta.bestRank) || p.meta.bestRank < 1 || p.meta.bestRank > COHORT) return null; br = Math.round(p.meta.bestRank);}
 /* 物差し統一(rankScale:"uni1")の印が無い旧バックアップの自己ベストは旧分布由来で比較できないため引き継がない */
 if (p.rankScale !== "uni1") br = null;
@@ -7842,6 +7843,7 @@ trapSheetKeys("historySheet", "historyClose");
 trapSheetKeys("cardSheet", "cardSheetClose");
 /* アップデート履歴: 新しい順。更新時は先頭に1件足す(ver.24/26/29は未公開・短命のため載せない) */
 const UPDATE_HISTORY = [
+{ ver: "ver.55", date: "2026/12/26", text: "形式の違うセーブデータを読み込んだときに、現在のマイチームと記録が消えないよう修正" },
 { ver: "ver.54", date: "2026/12/25", text: "大学の主将・エースの称号が、社会人へ進んだ後も結果カードに付くよう修正" },
 { ver: "ver.53", date: "2026/12/25", text: "不具合修正（ランキング集計と候補復元の検証）" },
 { ver: "ver.52", date: "2026/12/25", text: "不具合修正（ランキング登録中の表示）" },
