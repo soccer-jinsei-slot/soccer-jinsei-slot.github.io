@@ -336,7 +336,9 @@
   .ov-cut.enhanced p{ font-size:clamp(21px,6.8vw,29px); border:1px solid rgba(245,197,66,.7); box-shadow:0 0 28px rgba(245,197,66,.35); }
   @media (prefers-reduced-motion: reduce){
     .card-wrap.deal .card, .pro-list li.title-hit{ animation:none !important; }
-    .card-abil .abar i{ transition:none !important; }
+    .card-abil .abar i, .reel .rbar i{ transition:none !important; }
+    .pro-list li{ transition:none !important; transform:none !important; }
+    .card{ transition:none !important; }
     .reel.stopped, .reel .rgrade.rankup, .spin:not(:disabled), .spin.spinning, .phone.shake, .year-comment.on, .reel.nearmiss, .marquee.esc, .heat{ animation:none !important; }
     .reel.stopped::after{ display:none; }
     .reel.spinning .rval, .reel.spinning .rgrade{ filter:none; }
@@ -1095,7 +1097,7 @@ const IMG_PRELOAD = Object.values(IMG).map(u => { const i = new Image(); i.src =
       <div class="tt-scroll">
       <div class="tt-top">
         <p class="tt-lead">同い年の高校サッカー部員 51,000人</p>
-        <h1 class="tt-logo"><span class="w"><i class="w-s">サッカー人生<br />スロット</i><i class="w-f">サッカー人生<br />スロット</i></span></h1>
+        <h1 class="tt-logo"><span class="w"><i class="w-s" aria-hidden="true">サッカー人生<br />スロット</i><i class="w-f">サッカー人生<br />スロット</i></span></h1>
         <p class="tt-sub">確率は現実どおり。プロになれるのは約250人に1人。</p>
       </div>
       <div class="resume-box" id="resumeBox" hidden>
@@ -1144,7 +1146,7 @@ const IMG_PRELOAD = Object.values(IMG).map(u => { const i = new Image(); i.src =
         <span class="vol-label">音量</span>
         <input class="vol-slider" id="volTitle" type="range" min="0" max="100" step="1" value="100" aria-label="音量" />
         <b class="vol-pct" id="volPct">100%</b>
-        <button type="button" class="vol-mute" id="volMuteBtn">消音</button>
+        <button type="button" class="vol-mute" id="volMuteBtn" aria-pressed="false">消音</button>
       </div>
       <div class="bk" id="bkBox">
         <div class="bk-head">セーブデータ</div>
@@ -1180,7 +1182,7 @@ const IMG_PRELOAD = Object.values(IMG).map(u => { const i = new Image(); i.src =
       </div>
       <button class="btn-again tt-start" id="ttStart" type="button"><b>はじめる</b><small id="ttLife">1回目の人生</small></button>
       <!-- バージョン: パッケージ刷新時に CACHE_NAME (sls-pwa-vNN) と同期して書き換える -->
-      <button type="button" class="tt-ver" id="ttVer" data-version="55" aria-haspopup="dialog" aria-label="ver.55 アップデート履歴を開く">ver.55</button>
+      <button type="button" class="tt-ver" id="ttVer" data-version="56" aria-haspopup="dialog" aria-label="ver.56 アップデート履歴を開く">ver.56</button>
       <p style="margin:0 auto;text-align:center;font-size:11px;opacity:.75">アクセス解析（GoatCounter・Cookieなし）を使用しています</p>
     </section>
 
@@ -1195,7 +1197,7 @@ const IMG_PRELOAD = Object.values(IMG).map(u => { const i = new Image(); i.src =
           <div class="hud-right">
             <span class="role num-chip" id="numChip" data-kind="rookie" title="背番号">29番</span>
             <span class="role" id="roleChip" data-kind="rookie">見習い</span>
-            <button class="snd" id="sndBtn" type="button" aria-label="音を切り替える"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path class="snd-on" d="M16 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="snd-off" d="M16.5 9.5l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+            <button class="snd" id="sndBtn" type="button" aria-label="音を切り替える" aria-pressed="false"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path class="snd-on" d="M16 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="snd-off" d="M16.5 9.5l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
             <input class="vol-slider vol-mini" id="volSlot" type="range" min="0" max="100" step="1" value="100" aria-label="音量" />
           </div>
         </div>
@@ -1335,7 +1337,7 @@ const IMG_PRELOAD = Object.values(IMG).map(u => { const i = new Image(); i.src =
         </div>
         <p class="bm-note" id="offerNote">オファーはこの時点で確定済みで、閉じて再開しても同じクラブからの提示に戻ります。断った場合、次のJ1での金シーズン／タイトルシーズンまでは再オファーはありません。海外移籍はキャリア通算1回までです。</p>
       </div>
-      <ol class="pro-list" id="proList"></ol>
+      <ol class="pro-list" id="proList" tabindex="0" aria-label="プロ編のシーズン記録"></ol>
       <div class="pro-total" id="proTotal"></div>
       <button class="btn-again pro-btn" id="proBtn" type="button" aria-keyshortcuts="Space"><b>結果を見る</b></button>
     </section>
@@ -1368,7 +1370,7 @@ const IMG_PRELOAD = Object.values(IMG).map(u => { const i = new Image(); i.src =
                 <svg class="radar" id="radar" viewBox="0 0 200 200" aria-hidden="true"></svg>
                 <ul class="card-abil" id="cardAbil"></ul>
               </div>
-              <ol class="card-hist" id="cardHist"></ol>
+              <ol class="card-hist" id="cardHist" tabindex="0" aria-label="人生の記録"></ol>
               <div class="card-stat" id="cardStat"></div>
               <div class="card-foot">
                 <div class="card-set"><span>素質</span><span class="setpips" id="setPips"></span><b id="setNum">設定4</b></div>
@@ -1416,7 +1418,7 @@ const IMG_PRELOAD = Object.values(IMG).map(u => { const i = new Image(); i.src =
         <div class="vs-record" id="vsRecord"></div>
         <div class="vs-stamp" id="vsStamp">勝</div>
       </div>
-      <div class="ov-word" id="ovWord"><div><span class="w"><i class="w-s" id="ovWordS"></i><i class="w-f" id="ovWordF"></i></span><small id="ovWordSub"></small></div></div>
+      <div class="ov-word" id="ovWord"><div><span class="w"><i class="w-s" id="ovWordS" aria-hidden="true"></i><i class="w-f" id="ovWordF"></i></span><small id="ovWordSub"></small></div></div>
       <div class="ov-black" id="ovBlack"></div>
       <div class="ov-puchun" id="ovPuchun"></div>
     </div>
@@ -1484,7 +1486,7 @@ const IMG_PRELOAD = Object.values(IMG).map(u => { const i = new Image(); i.src =
                 <svg class="radar" id="viewRadar" viewBox="0 0 200 200" aria-hidden="true"></svg>
                 <ul class="card-abil" id="viewAbil"></ul>
               </div>
-              <ol class="card-hist" id="viewHist"></ol>
+              <ol class="card-hist" id="viewHist" tabindex="0" aria-label="登録選手の人生の記録"></ol>
               <div class="card-stat pre" id="viewStat"></div>
               <div class="card-foot" id="viewFoot">
                 <div class="card-set" id="viewSet"><span>素質</span><span class="setpips" id="viewSetPips"></span><b id="viewSetNum"></b></div>
@@ -1721,7 +1723,9 @@ c => "SV" + c, c => c + "アトレティコ", c => c + "シティ", c => "US" + 
 function genOverseasClub() { return pick(OV_CLUB_STYLE)(pick(OV_CORES)); }
 /* ---------- Jリーグのカテゴリ(リアル案・補正半分版) ----------
    入団リーグはプロ成否の判定が終わった後にだけ割り振るので、プロ到達率そのものは動かない。
-   高校経由: S>=905 で J1 / S>=856 で J2 / それ以外 J3(実測の到達者分布で 15/40/45 を狙う帯)
+   高校経由: S>=905 で J1 / S>=856 で J2 / それ以外 J3(2026-12-26実測・各15万人生:
+   強豪ルートは海外直接1.6/J1 14.3/J2 36.0/J3 48.1、公立ルートは3.2/8.2/39.4/49.2。
+   同数混合では高校直行プロの61%が強豪経由で、合わせると約2/12/37/49)
    大学経由: S>=923 で J1 / S>=901 で J2 / それ以外 J3(30/40/30 を狙う帯。帯が狭く感度が高い)
    JFL経由(大学→社会人→JFL): 帯では割らず固定抽選(J3 85% / J2 15% / J1 なし)。到達者の S が最も高いルートなので、
    帯で割ると現実の経路と逆転してしまうための措置(能力ではなく経路で決める) */
@@ -2458,10 +2462,10 @@ document.addEventListener("keydown", () => Sound.unlock(), true);
 function syncVolUI() {
 document.querySelectorAll(".vol-slider").forEach(inp => { inp.value = Math.round(Sound.vol * 100);});
 const pct = $("volPct"); if (pct) pct.textContent = Math.round(Sound.vol * 100) + "%";
-const mb = $("volMuteBtn"); if (mb) mb.textContent = (Sound.muted || Sound.vol === 0)? "音を出す": "消音";
-const sb = $("sndBtn"); if (sb) sb.classList.toggle("muted", Sound.muted || Sound.vol === 0);
+const mb = $("volMuteBtn"); if (mb) { mb.textContent = (Sound.muted || Sound.vol === 0)? "音を出す": "消音"; mb.setAttribute("aria-pressed", (Sound.muted || Sound.vol === 0)? "true": "false"); }
+const sb = $("sndBtn"); if (sb) { sb.classList.toggle("muted", Sound.muted || Sound.vol === 0); sb.setAttribute("aria-pressed", (Sound.muted || Sound.vol === 0)? "true": "false"); }
 }
-function vibrate(pat) { try { if (navigator.vibrate) navigator.vibrate(pat);} catch (e) {}}
+function vibrate(pat) { if (typeof RM !== "undefined" && RM) return; try { if (navigator.vibrate) navigator.vibrate(pat);} catch (e) {}}
 /* 「動きを減らす」設定は起動時に固定せず、プレイ中のOS切替にも追随する
    (CSSのメディアクエリは自動で追随するので、JS演出側も同じにする) */
 let RM = false;
@@ -4042,6 +4046,10 @@ bkMsg("別の画面でデータが更新されていたため、復元は行わ�
 return;
 }
 refreshLineageGone();
+/* 進行中の人生がある状態で復元すると、人生回数と家系候補の消費(開始時に減らした
+   子ども残数)がバックアップ側の古い値と食い違う。その場合は人生回数・家系候補・
+   墓標だけ現在の値を保持し、それ以外を復元して整合を取る */
+const bkLifeActive = !!loadLifeSave();
 const bkOld = { team, formation, lifeCount, bestRank, pendingSwap, pendingSwapQueue, nameHist, lastPref, lineages, lineageGone: lineageGone.slice(), gen2SelId,
 rawTeam: storeRaw(TEAM_KEY), rawMeta: storeRaw(META_KEY) };
 /* ロールバック: 自分が書いた分だけを戻す。書き換えの前後で外部更新が入っていたら
@@ -4083,6 +4091,12 @@ pendingSwap = v.pendingSwap || null; pendingSwapQueue = v.pendingSwapQueue || []
 if (v.nameHist) nameHist = v.nameHist;
 if (v.lastPref != null) { lastPref = v.lastPref; syncPrefSelect(); }
 if (v.lineages !== undefined) { lineages = v.lineages; gen2SelId = null; setLineageGone(v.lineageGone || []); refreshGen2UI(); }
+if (bkLifeActive) {
+/* 進行中の人生と食い違う分だけ現在の値を保持する(人生回数の再利用と、
+   開始時に消費した家系候補の復活を防ぐ) */
+lifeCount = bkOld.lifeCount; lineages = bkOld.lineages; gen2SelId = bkOld.gen2SelId;
+setLineageGone(bkOld.lineageGone); refreshGen2UI();
+}
 const okBkT = saveTeam();
 if (okBkT) bkWrote.team = storeBase[TEAM_KEY];
 if (!okBkT) { bkMsg(bkFailMsg(storeWasExternal()), false); return; }
@@ -4092,7 +4106,7 @@ if (!okBkM) { bkMsg(bkFailMsg(storeWasExternal()), false); return; }
 renderTeam(); renderPendingSwapUI(); syncTitleMetaUI();
 $("ttLife").textContent = lifeCount > 0? (lifeCount + 1) + "回目の人生": "1回目の人生";
 $("ttBest").textContent = bestRank? "自己ベスト " + fmt(bestRank) + "位": "";
-bkMsg("復元しました。マイチームと記録を読み込み直しました。" + (v.truncatedQueue? "（入れ替え候補が上限65件を超えていたため、" + v.truncatedQueue + "件は取り込めませんでした）": ""), true);
+bkMsg("復元しました。マイチームと記録を読み込み直しました。" + (bkLifeActive? "（進行中の人生があるため、人生回数と家系候補は現在のまま保持しました）": "") + (v.truncatedQueue? "（入れ替え候補が上限65件を超えていたため、" + v.truncatedQueue + "件は取り込めませんでした）": ""), true);
 toast("セーブデータを復元しました");
 });
 
@@ -4547,21 +4561,29 @@ function proRelHook() {
 /* アナウンサー志望の同級生が、アナウンサーになって取材で再会するアーク。
    大学で出会い×志望フラグ×プロ到達の連鎖なので頻度はごく低く、結婚の総量はほぼ動かない */
 const asp = (L.people || []).find(p => p.job === "アナウンサー志望" && p.rel !== "ex" && p.rel !== "married");
+/* 結婚判定は1回だけ: アナウンサー再会の45%を引いた人生では、下の一般判定
+   (恋人50%・新規出会い25%)を重ねて引かない。asp 自身が恋人の場合は
+   再会側では引かず、一般の恋人判定50%だけが効く(説明文の45%は
+   「恋人・結婚相手がいなければ」の場合の値) */
+let aspMarriageRolled = false;
 if (asp) {
 asp.job = "アナウンサー"; asp.events++;
 L.hist.push({ year: "プロ入り後", text: "アナウンサーになった" + asp.name + "が取材に来た。学生時代からの再会に、胸が熱くなった", tier: 1, rel: true });
-if (!relPartner() && !L.married && Math.random() < 0.45) {
+if (!relPartner() && !L.married) {
+aspMarriageRolled = true;
+if (Math.random() < 0.45) {
 asp.rel = "married"; L.married = asp.name;
 L.hist.push({ year: "プロ入り後", text: "取材での再会を機に、アナウンサーの" + asp.name + "と結婚した", tier: 1, rel: true });
 return;
 }
+}
 if (asp.rel === "friend") asp.rel = "close";
 }
 const partner = relPartner();
-if (partner && partner.rel === "lover" && Math.random() < 0.5) {
+if (!aspMarriageRolled && partner && partner.rel === "lover" && Math.random() < 0.5) {
 partner.rel = "married"; L.married = partner.name;
 L.hist.push({ year: "プロ入り後", text: "プロ入りを機に、" + relDisp(partner) + "と結婚した", tier: 1, rel: true });
-} else if (!partner && !L.married && L.people.length < 5 && Math.random() < 0.25) {
+} else if (!aspMarriageRolled && !partner && !L.married && L.people.length < 5 && Math.random() < 0.25) {
 const name = relNewName();
 const job = relProJob();
 L.people.push({ name, kind: "adult", rel: "married", events: 0, since: "pro", away: false, job });
@@ -4766,7 +4788,9 @@ r.bar.style.width = clamp(v, 0, capOf(L, r.key)) / capOf(L, r.key) * 100 + "%";
 /* 上限突破カウンタ: 確定表示(final)のときだけ更新し、回転中に当年の結果を先出ししない */
 if (final && r.capBadge) {
 const plus = capPlusOf(L, r.key), broken = capBrokenOf(L, r.key);
-r.capBadge.textContent = broken? "": plus >= CAP_PLUS_NEED? "抽選中": plus > 0? "プラス" + plus + "回": "";
+/* 抽選は「120に張り付いた状態で純伸びが正」の年にだけ行われる。120を下回っている間は
+   抽選対象ではないので、プラス回数の表示に戻して実抽選条件と一致させる */
+r.capBadge.textContent = broken? "": (plus >= CAP_PLUS_NEED && L.abils[r.key] >= CAP_BASE)? "抽選中": plus > 0? "プラス" + plus + "回": "";
 r.capBadge.classList.toggle("on", !!(!broken && plus > 0));
 if (r.capMax) r.capMax.textContent = broken? "/130": "";
 }
@@ -6002,10 +6026,12 @@ $("spinBtn").disabled = false; setMarquee("タップして1年を回す", "");
 
 /* ---------- プロ編 ---------- */
 /* リーグによる出場機会の補正(出場率だけに掛ける。成長= grow そのものには掛けないのが安全策)。
-   J1は特に1〜2年目のベンチが多く、J3は入団直後から出番が多い、という逆転を再現する */
+   J1は特に在籍1〜2年目のベンチが多く、J3は入団直後から出番が多い、という逆転を再現する。
+   y はそのリーグでの在籍年数(J1・海外とも)。昇格・移籍・帰国で途中からJ1に入った
+   選手も、J1在籍1年目は0.62から始まる(プロ年数では数えない) */
 function leagueAppFactor(league, y) {
 if (league === 0) return y === 1? 0.55: y === 2? 0.75: 0.85; /* 海外: y は海外在籍年数。J1より適応が重い */
-if (league === 1) return y === 1? 0.62: y === 2? 0.78: 0.90;
+if (league === 1) return y === 1? 0.62: y === 2? 0.78: 0.90; /* J1: y はJ1在籍年数 */
 if (league === 3) return 1.12;
 return 1.0;
 }
@@ -6078,7 +6104,7 @@ const grow = clamp(effQuality * proCurve(age) + offset, 0.03, 1);
 /* 出場試合数: リーグ38試合 + カップ戦(最大6試合)を基礎に、リーグの出場率補正だけを掛ける。
    海外の補正はキャリア年数ではなく海外在籍年数で数える */
 const baseApp = clamp(grow, 0, 1) * 38 * randf(0.8, 1) + clamp(grow, 0, 1) * randf(0, 6);
-const app = Math.round(baseApp * leagueAppFactor(league, league === 0? P.seasons.filter(s => s.league === 0).length + 1: y));
+const app = Math.round(baseApp * leagueAppFactor(league, (league === 0 || league === 1)? P.seasons.filter(s => s.league === league).length + 1: y));
 P.apps += app;
 let line = "", stat = "", titleHit = false;
 if (GK) {
@@ -6089,8 +6115,12 @@ line = y === 1? (app >= 15? "開幕から正GKの座を掴んだ": app >= 5? "�
 : grow >= 0.85? "絶対的な守護神として君臨した": grow >= 0.6? "正GKとしてシーズンを戦い抜いた": grow >= 0.35? "出番とベンチを行き来した": "出場機会に恵まれなかった";
 if (grow >= 0.9 && y >= 3 && !hasProTitle(P.titles, "ベストイレブン")) { const t = tln + "ベストイレブン"; P.titles.push(t); titleHit = true; line = tln + "屈指のGKと認められ、" + t + "に選出";}
 } else {
-const g = L.pos === "センターバック" || L.pos === "サイドバック" || L.pos === "ボランチ"
-? Math.round(app * grow * randf(0.04, 0.18)): Math.round(app * grow * randf(0.24, 0.60));
+/* 得点率はポジション別(学生時代の細分 CF0.34/WG0.27/トップ下0.21/SH0.14/ボランチ0.07 の
+   並びに寄せ、DFはSB>CB)。平均係数は CF0.62/WG0.49/トップ下0.38/SH0.26/ボランチ0.13/
+   SB0.07/CB0.05 で、7ポジション均等なら従来の二分(低0.11×3+高0.42×4)と総量がほぼ同じ。
+   乱数幅は平均の約±43%(従来の高率帯 0.24〜0.60 と同じ比率) */
+const goalRate = { "センターフォワード": 0.62, "ウイング": 0.49, "トップ下": 0.38, "サイドハーフ": 0.26, "ボランチ": 0.13, "サイドバック": 0.07, "センターバック": 0.05 }[L.pos] || 0.26;
+const g = Math.round(app * grow * randf(goalRate * 0.57, goalRate * 1.43));
 P.goals += g;
 stat = app + "試合 " + g + "得点";
 line = y === 1? (app >= 20? "1年目からレギュラーに定着した": app >= 8? "デビューを果たし、少しずつ出番を増やした": "ベンチで1年目を終えた")
@@ -6799,6 +6829,7 @@ if (p < 1) requestAnimationFrame(stepCard); else { $("cardOv").textContent = ovT
 requestAnimationFrame(stepCard);
 }
 const tilt = e => {
+if (RM) return; /* 動きを減らす設定では結果カードを傾けない */
 const rect = card.getBoundingClientRect();
 const px = ((e.clientX - rect.left) / rect.width) - 0.5, py = ((e.clientY - rect.top) / rect.height) - 0.5;
 card.style.setProperty("--ry", (px * 10) + "deg"); card.style.setProperty("--rx", (-py * 10) + "deg");
@@ -6821,9 +6852,13 @@ const corpShareLine = L.path !== "pro" && corpStatLine()? "\n" + corpStatLine():
 const txt = `${lifeCount}回目の人生\n${cardTitle()} ${L.name}(${L.pos})${L.pref? "\n" + L.pref + "出身": ""}${(GEN2_ENABLED && L.gen2)? "\n" + L.gen2.gen + "代目（父 " + L.gen2.fatherName + "）": ""}\n所属 ${affilLine()}${L.path === "pro" && L.proTeam? " → 最終所属 " + ((L.pro && L.pro.curClub) || L.proTeam): ""}${corpShareLine}${proLine}${L.married? "\n" + (_spouse && _spouse.kind === "childhood"? "幼馴染の": _spouse && _spouse.job? _spouse.job + "の": "") + L.married + "と結婚": _loverS? "\n恋人 " + (_loverS.job? _loverS.job + "の": "") + _loverS.name: ""}${rvLine}\n総合${total()} / 同学年51,000人中（推定） ${fmt(r.rank)}位\n素質 設定${L.talent}・${TYPES[L.type]}\nプロになれるのは約250人に1人。次はあなたも。\n\nサッカー人生スロット\nhttps://soccer-jinsei-slot.github.io/share.html\n#サッカー人生スロット`;
 try { await navigator.clipboard.writeText(txt); toast("結果をコピーしました");}
 catch (e) {
+const prevFocus = document.activeElement;
 const ta = document.createElement("textarea"); ta.value = txt; document.body.appendChild(ta); ta.select();
 let copied = false; try { copied = document.execCommand("copy"); } catch (e2) {} toast(copied? "結果をコピーしました": "コピーできませんでした");
 ta.remove();
+/* フォールバック用テキストエリアを外すとフォーカスが body へ落ちるため、元のボタンへ戻す */
+const backFocus = (prevFocus && prevFocus.isConnected && prevFocus !== document.body)? prevFocus: $("shareBtn");
+if (backFocus) { try { backFocus.focus({ preventScroll: true }); } catch (e3) { backFocus.focus(); } }
 }
 });
 let saveImgBusy = false;
@@ -6994,6 +7029,11 @@ const sig = lineages.map(e => [e.id, e.kids, e.gen, e.name, e.pos, e.ov, e.spous
 if (sig !== gen2RenderedSig) {
 gen2RenderedSig = sig;
 const keepScroll = track.scrollLeft;
+/* 別タブ更新などで作り直されてもフォーカスを落とさない: 作り直し前に
+   フォーカスされていた候補ボタン(data-pick/data-del)を控えて復元する */
+const aeGen2 = document.activeElement;
+const gen2FocusPick = (aeGen2 && track.contains(aeGen2) && aeGen2.dataset && aeGen2.dataset.pick)? aeGen2.dataset.pick: null;
+const gen2FocusDel = (aeGen2 && track.contains(aeGen2) && aeGen2.dataset && aeGen2.dataset.del)? aeGen2.dataset.del: null;
 track.classList.toggle("single", lineages.length === 1);
 track.innerHTML = lineages.map(e => {
 const last = e.kids <= 1;
@@ -7008,6 +7048,13 @@ return `<div class="gen2-card" data-id="${esc(e.id)}">
 </div>`;
 }).join("");
 track.scrollLeft = keepScroll;
+if ((gen2FocusPick || gen2FocusDel) && (document.activeElement === document.body || !document.activeElement || !document.activeElement.isConnected)) {
+const selGen2 = gen2FocusPick? '[data-pick="' + gen2FocusPick + '"]': '[data-del="' + gen2FocusDel + '"]';
+let tGen2 = null;
+try { tGen2 = track.querySelector(selGen2); } catch (e) {}
+if (!tGen2) tGen2 = track.querySelector(".gen2-pick");
+if (tGen2) { try { tGen2.focus({ preventScroll: true }); } catch (e) { tGen2.focus(); } }
+}
 }
 track.querySelectorAll(".gen2-card").forEach(card => {
 const on = card.dataset.id === gen2SelId;
@@ -7143,7 +7190,10 @@ lineages = startSnap.lineages; gen2SelId = startSnap.gen2SelId;
 lineages.forEach(e => { if (startSnap.kids.has(e.id)) e.kids = startSnap.kids.get(e.id); });
 };
 lifeCount++;
-const nameIn = $("ttName").value.trim();
+/* 不可視文字(ゼロ幅・制御・結合文字など)だけの手入力名は空白表示になるため、
+   見える基底文字が無ければ空欄扱い(ランダム/父の姓)に寄せる */
+const nameInRaw = $("ttName").value.trim();
+const nameIn = /[^\s\u0000-\u001F\u007F-\u009F\u00AD\u0300-\u036F\u061C\u180E\u1AB0-\u1AFF\u1DC0-\u1DFF\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u206F\u20D0-\u20FF\uFE00-\uFE0F\uFE20-\uFE2F\uFEFF\uFFF9-\uFFFB]/.test(nameInRaw)? nameInRaw: "";
 const gen2Entry = GEN2_ENABLED? gen2Selected(): null;
 const asGen2 = !!gen2Entry;
 const name = nameIn || (asGen2? genAutoName(seiOf(gen2Entry.name)): genAutoName());
@@ -7587,7 +7637,9 @@ try {
 const p = JSON.parse(raw);
 if (p && typeof p === "object" && !Array.isArray(p)) {
 if (typeof p.lifeCount === "number" && isFinite(p.lifeCount)) lifeCount = clamp(Math.floor(p.lifeCount), 0, 999999);
-bestRank = (typeof p.bestRank === "number" && isFinite(p.bestRank) && p.bestRank >= 1 && p.bestRank <= COHORT)? Math.round(p.bestRank): null;
+/* 物差し統一(rankScale:"uni1")の印が無い外部メタデータの自己ベストは旧分布由来で
+   比較できないため取り込まない(起動時・バックアップと同じ扱い) */
+bestRank = (p.rankScale === "uni1" && typeof p.bestRank === "number" && isFinite(p.bestRank) && p.bestRank >= 1 && p.bestRank <= COHORT)? Math.round(p.bestRank): null;
 if (Array.isArray(p.nameHist)) nameHist = p.nameHist.filter(m => typeof m === "string" && m).map(m => m.slice(0, 20)).slice(-NAME_HIST_MAX);
 if (typeof p.lastPref === "string" && (p.lastPref === "" || PREF_MAP[p.lastPref])) lastPref = p.lastPref;
 const lgExt = readLineagesFrom(p, lineages);
@@ -7620,6 +7672,7 @@ if (onResult) return true;
 if (L) {
 /* 別画面が人生を進めた/終えた。この画面の古い状態で上書きしないようタイトルへ戻す */
 lifeEpoch++; L = null;
+countUpToken++; /* 総合カウントアップと刻み音を止め、タイトル画面で鳴らし続けない */
 clearOverlays(); U.busy = false; U.skip = false; Sound.stopCrowd();
 try { bmBusy = false; offerBusy = false; } catch (e) {}
 try { clearProFocusRestore(); } catch (e) {}
@@ -7704,7 +7757,8 @@ const SHEET_HTML = `
 <p>立場は、その時点の総合を同学年の分布と比べた相対評価で決まります。エースは同学年の上位層に入った選手の立場で、主将は、そのエース圏の選手が最終学年(小6・中3・高3・大4)を迎えたときに就く立場で、社会人・JFLでは通算3年目以降のエース圏の選手がベテランとして主将を務めます。能力が変わらなくても学年が切り替わればエースと主将が入れ替わるのは、この仕組みのためです。</p>
 <p>基準は所属環境で変わります。強豪校・ユースや強豪大学では周りのレベルが高いぶん、エースやレギュラーの座は狭くなります。そのため進学のタイミングでは、同じ強さでも立場が下がって見えることがあります(実力が落ちたわけではありません)。また、主将を務めた実績は記録として残り、結果カードの称号「大学サッカーの主将」は、大学時代に主将を務めた記録がある場合にだけ付き、エース圏だっただけの場合は「大学サッカーのエース」になります。</p>
 <p>結果カードの称号は優先順位で1つだけ決まります。プロは日本代表→得点王→ベストイレブン→プロ選手、非プロは選手権優勝→選手権出場→大学サッカーの主将→大学サッカーのエース→JFL到達→高校のエース級(強豪の10番/公立の星など)→得意能力の順です。そのため、たとえば選手権出場と大学主将の両方に当てはまっても称号は選手権側になります。</p>
-<p>プロ編のシーズン出場は、リーグ38試合+カップ戦(最大6試合)を基礎に、リーグごとの出場機会補正が掛かります。出場率の係数はJ1が1年目0.62・2年目0.78・3年目以降0.90、J2が1.0、J3が1.12、海外が在籍1年目0.55・2年目0.75・3年目以降0.85です(J3は最大49試合ほど)。出場が増えた分、1試合あたりの得点・無失点の生成率は約2割下げ、通算成績が水増しされすぎないよう調整しています(得点王の条件も従来どおり届く水準です)。</p>
+<p>プロ編のシーズン出場は、リーグ38試合+カップ戦(最大6試合)を基礎に、リーグごとの出場機会補正が掛かります。出場率の係数はJ1が在籍1年目0.62・在籍2年目0.78・在籍3年目以降0.90、J2が1.0、J3が1.12、海外が在籍1年目0.55・2年目0.75・3年目以降0.85です(昇格・移籍・帰国で途中からJ1に入った場合も、J1在籍年数で数えます)(J3は最大49試合ほど)。出場が増えた分、1試合あたりの得点・無失点の生成率は約2割下げ、通算成績が水増しされすぎないよう調整しています(得点王の条件も従来どおり届く水準です)。</p>
+<p>プロ編の得点はポジション別に生成率が分かれます(CFが最も高く、WG、トップ下、サイドハーフ、ボランチ、サイドバック、センターバックの順に下がります)。入団時総合540の選手で、出来0.6以上の主力シーズンだけを集めた実測(2026年12月26日、各ポジション4,000キャリア)では、平均得点はCF約12.8点・WG約10.2点・トップ下約7.9点・サイドハーフ約5.5点・ボランチ約2.7点・サイドバック約1.5点・センターバック約1.1点でした。7ポジションを均等に混ぜた総得点の水準は、従来の二分方式とほぼ同じに保っています。</p>
 <p class="src">出典の考え方: 日本サッカー協会・全国高等学校体育連盟の登録者数(高校サッカー部は全学年で約15万人規模→1学年約5.1万人)、Jリーグの新規プロ契約者数の例年水準、日本プロサッカー選手会(JPFA)の公表する平均引退年齢をもとにした概数です。ゲーム内の順位は、総合値の分布から推定した目安で、表示には「（推定）」を付けます。</p>
 <h3>能力上限(120)と上限突破について</h3>
 <p>能力の上限は、以前は1能力99でした。実測(2026年12月10日)では、高校卒業時点で99に届く人生は全体の2.3%と少数派だった一方、大学・社会人まで進んだ層では5〜7割、プロ到達者ではほぼ全員が99を持っていて、上位の人生ほど上限に張り付いていました。そこで上限を120に引き上げました。</p>
@@ -7716,7 +7770,7 @@ const SHEET_HTML = `
 </table>
 <p>99時代は最終時点で強豪9.8%・公立7.3%の人生が上限に届いていたので、張り付きは半分以下になりました。プロ到達者に限ると強豪約98%・公立約7割が120を持ちます(99時代は100%・98%)。頂点の選手が上限近くまで伸びること自体は残りますが、学校時代から張り付くことはほぼなくなりました。</p>
 <p>再調整の検証として、変更後のロジックでルート別に40万人生ずつシミュレーションしました(ポジションやGK/フィールドの別は成長計算に影響しないため区別していません)。当時の実測ではプロ到達率は強豪ルート約0.41%・公立ルート約0.18%で、変更前と同水準でした(現行版の再測値は冒頭のとおりです)。選手権出場率(約71%)、プロの平均現役年数(約5.9年)・平均引退年齢(約26.6歳)も、変更前とほぼ変わりません。</p>
-<p><b>上限突破</b>は、120に張り付いた後も伸び続けた努力への見返りです。能力ごとに、120に張り付いた状態でその年の純伸びが正(プラス)だった回数を数えます(スロット画面の能力名の横に「プラス○回」と出ます)。プラス5回目以降は、プラスが出るたびに5%の抽選を行い(表示は「抽選中」)、当たるとその能力の上限が130に解放されます。ただし突破後は伸びが鈍ります。突破した年も含め、突破済みの能力は、その年の純伸び(覚醒の上乗せや、その年に合流する人間関係・ライバルの加算も含みます)がプラスの年でも伸び量によらず+1ずつだけ伸び(最大130)、マイナスの年は通常どおり減ります。大会後の壁イベントなど年次スロット外の加算はこの+1ルールの対象外で、上限130まで通常どおり乗ります。外れたら次のプラスの年に再抽選します。カウンタは能力が120を下回ってもリセットされず、能力ごとに独立しています。突破した能力は「125/130」のように上限付きで表示され、バー・レーダーチャートも130基準になります。総合の上限は通常720で、突破した能力1つにつき+10(1能力突破で730、理論上は6能力すべて突破して780)です。海外編の「限界突破」(qualityの天井)とは別の仕組みです。</p>
+<p><b>上限突破</b>は、120に張り付いた後も伸び続けた努力への見返りです。能力ごとに、120に張り付いた状態でその年の純伸びが正(プラス)だった回数を数えます(スロット画面の能力名の横に「プラス○回」と出ます)。プラス5回目以降は、120に張り付いた状態でプラスが出るたびに5%の抽選を行い(120に張り付いている間は表示が「抽選中」になり、120を下回ると「プラス○回」の表示に戻ります)、当たるとその能力の上限が130に解放されます。ただし突破後は伸びが鈍ります。突破した年も含め、突破済みの能力は、その年の純伸び(覚醒の上乗せや、その年に合流する人間関係・ライバルの加算も含みます)がプラスの年でも伸び量によらず+1ずつだけ伸び(最大130)、マイナスの年は通常どおり減ります。大会後の壁イベントなど年次スロット外の加算はこの+1ルールの対象外で、上限130まで通常どおり乗ります。外れたら次のプラスの年に再抽選します。カウンタは能力が120を下回ってもリセットされず、能力ごとに独立しています。突破した能力は「125/130」のように上限付きで表示され、バー・レーダーチャートも130基準になります。総合の上限は通常720で、突破した能力1つにつき+10(1能力突破で730、理論上は6能力すべて突破して780)です。海外編の「限界突破」(qualityの天井)とは別の仕組みです。</p>
 <p>上限突破は物差しの再調整なしで入れています。突破後の伸びを+1ずつに調整した実測(2026年12月23日、各100万人生)では、突破に到達する人生は強豪約0.46%・公立約0.18%、プロ到達率は強豪約0.40%(約252人に1人)・公立約0.20%(約498人に1人)で、導入前(2026年12月15日再測の強豪約0.39%・約254人に1人)とほぼ同水準です。「約250人に1人」の文言はそのまま維持しています。突破はほぼ★能力で起き、時期は大学後半〜社会人期が中心です。</p>
 <h3>総合700超えの実測</h3>
 <p>総合の上限は通常720(120×6、上限突破した能力1つにつき+10で最大780)で、700超えは「6能力の上限からの欠けが合計19点以内」という世界です。この「最終総合が701以上になる人生」の割合を、実コードを複製したシミュレーションでルート別に300万人生ずつ(計600万人生)実測しました(2026年12月10日、上限突破の導入前)。強豪ルートはスカウトの提示があれば強豪・ユースを選ぶ進み方、公立ルートは常に地元公立を選ぶ進み方です。</p>
@@ -7745,13 +7799,15 @@ const SHEET_HTML = `
 <p>プロ入りが決まった後、その内側で入団リーグ(J1/J2/J3)を割り振ります。プロになれるかどうか自体は従来どおりスカウト評価で決まり、入団リーグは成功した人生の中だけで決めるため、プロ到達率(当時2026年12月10日の実測で強豪ルート約0.41%・公立ルート約0.19%。現行版の再測値は冒頭のとおり)は構造的に動きません。以前は高校経由で評価945以上・大学経由で960以上だけがJ1で、プロ到達者のうち高校経由で約2.3%・大学経由で約0.3%しかいませんでした(実コード抽出・330万人生の実測、2026年12月10日)。現在は到達者の評価分布に合わせて帯を引き直しています。</p>
 <table>
 <tr><th>入団経路</th><th>海外直接</th><th>J1</th><th>J2</th><th>J3</th></tr>
-<tr><td>高校経由(評価で決定)</td><td>948以上(約2%)</td><td>905以上948未満(約12.9%)</td><td>856以上(約40%)</td><td>それ未満(約45%)</td></tr>
+<tr><td>高校経由・強豪ルート(評価で決定)</td><td>948以上(約1.6%)</td><td>905以上948未満(約14%)</td><td>856以上(約36%)</td><td>それ未満(約48%)</td></tr>
+<tr><td>高校経由・公立ルート(評価で決定)</td><td>948以上(約3.2%)</td><td>905以上948未満(約8%)</td><td>856以上(約39%)</td><td>それ未満(約49%)</td></tr>
 <tr><td>大学経由(評価で決定)</td><td>なし</td><td>923以上(約30%)</td><td>901以上(約40%)</td><td>それ未満(約30%)</td></tr>
 <tr><td>JFL経由(固定抽選)</td><td>なし</td><td>なし</td><td>15%</td><td>85%</td></tr>
 </table>
+<p>高校経由の割合はルートで変わります(強豪経由は評価の物差しが厳しい分、プロ到達者の評価が高めに出ます)。上の高校経由の2行は、2026年12月26日に実コードで強豪常時受諾・公立常時選択を各15万人生回した実測です。両ルートを同数ずつ回した場合、高校直行プロの内訳は強豪経由約61%・公立経由約39%で、合わせた入団リーグ割合は海外直接約2%・J1約12%・J2約37%・J3約49%になります。</p>
 <p>JFL経由だけ帯で割らないのは、到達者の評価が3経路で最も高いためです。帯で割ると大半がJ1/J2に入って現実の経路と逆転するので、能力ではなく経路で決めています。大学経由の帯は幅が狭く、閾値を5動かすと配分が数ポイント動く感度の高さがあります。</p>
 <p>クラブの昇降格で自分のリーグは毎年動きます。移動は隣接だけ(J1↔J2、J2↔J3)で、J1からJ3への直接降格のような遷移は起きません。結果カードと共有文には「J3→J2→J1」のようなリーグ経歴が残ります。個人の移籍については下の「移籍」の節を見てください。</p>
-<p>リーグ差の数値補正は次の3か所です(入団リーグの割り振りや移籍・昇降格の仕組みは別にあります)。(1)出場機会: J1は特に1〜2年目の出場が少なく(出場率にだけ補正を掛け、その年の出来そのものは変えません)、J3は入団直後から出番が多めです。当時の試算ではシーズン平均の出場はJ1約20.8試合・J3約24.8試合でした。(2)タイトル: 得点王とベストイレブンは所属リーグ名付きになり(J2得点王など)、日本代表はJ1所属シーズンと海外シーズンに限ります(当時の試算では代表率は全体で約18.9%→約5.7%に締まりました)。得点王とベストイレブンは、生涯で最初に獲得したリーグ名のものだけが記録され、別リーグで再び条件を満たしても新たなタイトルとしては表示されません。再達成は、移籍や海外オファーの「タイトル獲得」条件にも数えません(初回記録時だけが条件になります。日本代表も初選出時だけです)。(3)契約更新: 引退判定にリーグ補正を掛けます。補正は半分版(J1 -1.5ポイント / J3 +2ポイント)で、フル補正(J1 -3 / J3 +4)では全体の平均現役が試算で約-0.32年とゲート(±0.3年)を割ったため採用しませんでした。半分版の試算では全体の平均現役は約-0.19年でゲート内、それでもリーグ別の平均現役はJ1約6.2年・J3約5.3年と差が残ります。</p>
+<p>リーグ差の数値補正は次の3か所です(入団リーグの割り振りや移籍・昇降格の仕組みは別にあります)。(1)出場機会: J1は特に在籍1〜2年目の出場が少なく(出場率にだけ補正を掛け、その年の出来そのものは変えません。昇格・移籍・帰国で途中からJ1に入った選手もJ1在籍年数で数えます)、J3は入団直後から出番が多めです。当時の試算ではシーズン平均の出場はJ1約20.8試合・J3約24.8試合でした。(2)タイトル: 得点王とベストイレブンは所属リーグ名付きになり(J2得点王など)、日本代表はJ1所属シーズンと海外シーズンに限ります(当時の試算では代表率は全体で約18.9%→約5.7%に締まりました)。得点王とベストイレブンは、生涯で最初に獲得したリーグ名のものだけが記録され、別リーグで再び条件を満たしても新たなタイトルとしては表示されません。再達成は、移籍や海外オファーの「タイトル獲得」条件にも数えません(初回記録時だけが条件になります。日本代表も初選出時だけです)。(3)契約更新: 引退判定にリーグ補正を掛けます。補正は半分版(J1 -1.5ポイント / J3 +2ポイント)で、フル補正(J1 -3 / J3 +4)では全体の平均現役が試算で約-0.32年とゲート(±0.3年)を割ったため採用しませんでした。半分版の試算では全体の平均現役は約-0.19年でゲート内、それでもリーグ別の平均現役はJ1約6.2年・J3約5.3年と差が残ります。</p>
 <p>プロ契約が終わった後は、最終シーズンのリーグに応じてJFLへ降下することがあります(J1・海外 8% / J2 20% / J3 35%、期間は1〜3年。海外在籍中に契約が終わった場合も帰国ではなくこの判定になります)。これはプロ入り前のJFL到達とは別の「プロの後の着地点」で、プロ通算(試合・得点・現役年数)には含めず、「プロ契約終了後はJFLで○年・最終引退○歳」と分けて表示します。当時の試算ではプロ到達者の約25.3%がこのJFL降下を経験し、最終引退年齢を平均で約+0.5年押し上げました。なお、この機能より前のプロ途中セーブは、従来の区分(J1/J2)から入団リーグを復元して続きが遊べます。</p>
 <h3>社会人→JFLの2段階化と、引退までの長期人生</h3>
 <p><b>JFLはプロではありません。</b>プロ到達はJリーグ(J1/J2/J3)と海外だけです。JFLはアマチュアの頂点(4部相当・16チーム)で、到達自体が勲章として結果カード・共有文に「JFL到達」と明記されます。演出もプロ入りのプチュンとは分け、一段下の格にしています。</p>
@@ -7786,7 +7842,7 @@ const SHEET_HTML = `
 <p>線引きとして、小学生のうちは出会いと友情だけ(転校のお別れはあります)、中学生までは再登場と応援までで交際には発展せず、彼女への発展は高校以降、結婚の抽選は大学3年以降・社会人・プロ入り後だけにしています。転校していった幼馴染とは、中学・高校の節目で再会することもあります。</p>
 <p>数値効果はメンタルにだけ、出来事の瞬間に±1〜3が付きます(出会いの年だけ、変化なしの0になることがあります)。応援や支えのプラスと、失恋や「練習に身が入らない」のマイナスが打ち消し合う対称設計で、期待値はほぼゼロです。人生を通しての累積は±6で頭打ちにし、効果が実際に効いた場合は、その年のコメントと履歴に「(メンタル+N)」と出します。累積上限や能力上限で実効0になった場合は表示されませんが、累積枠自体は消費します(能力上限で伸びなかった分も含みます)。ライバルから学ぶ技術の生涯上限も同様に、能力上限で伸びなかった分まで消費します。他の5能力や、大会・覚醒・RUSHの確率には触れていません。</p>
 <p>出会いの頻度は出身地でも変わります。2020年国勢調査の都道府県人口をもとに、人口の多い土地(おおむね370万人以上)は出会いの頻度を上げ、人口の少ない土地(おおむね110万人以下)は出会い自体は減る代わりに幼馴染が残りやすく(再登場と発展の確率が上がる)しました。実測(各6万人生)では、東京都出身は1人生あたりの出会いが約0.92回・幼馴染が彼女以上に発展した人生は約7.6%だったのに対し、鳥取県出身は出会い約0.70回・幼馴染との発展は約12.5%と、「都会は出会いが多いが入れ替わりも多い/田舎は出会いが少ないが一途」という対比になっています。</p>
-<p>大人になってからの出会いには、場面ごとの職業・所属が付きます。大学では学部やサークル(アナウンサー志望もいます)、社会人の職場では同僚・他部署・取引先といった所属、合コンでは看護師・保育士・教師・公務員・CA・美容師など幅広い職業、プロ入り後の出会いではアナウンサー・スポーツキャスター・リポーターを重めに、トレーナー・栄養士・スポーツ記者・通訳・チームスタッフなどサッカーに近い職業が中心です。職業は出会い文のほか、交際後の応援・栄養管理・取材といった年の出来事の文面、別れた相手の記録、結婚の行と結果カード・共有文の「(職業)の○○と結婚」という表記に使われます。大学で出会ったアナウンサー志望の同級生が、プロ入り後にアナウンサーとして取材で再会し、条件を満たせば結婚することもあります(詳細は下の例外)。職業は原則として表示専用で、メンタル効果の大きさには影響しません。例外は1つだけ、大学で出会ったアナウンサー志望の相手です。プロ入り後にアナウンサーとして取材で再会し、恋人・結婚相手がいなければ45%で結婚まで進みます。それ以外の職業による当たり外れはありません。</p>
+<p>大人になってからの出会いには、場面ごとの職業・所属が付きます。大学では学部やサークル(アナウンサー志望もいます)、社会人の職場では同僚・他部署・取引先といった所属、合コンでは看護師・保育士・教師・公務員・CA・美容師など幅広い職業、プロ入り後の出会いではアナウンサー・スポーツキャスター・リポーターを重めに、トレーナー・栄養士・スポーツ記者・通訳・チームスタッフなどサッカーに近い職業が中心です。職業は出会い文のほか、交際後の応援・栄養管理・取材といった年の出来事の文面、別れた相手の記録、結婚の行と結果カード・共有文の「(職業)の○○と結婚」という表記に使われます。大学で出会ったアナウンサー志望の同級生が、プロ入り後にアナウンサーとして取材で再会し、条件を満たせば結婚することもあります(詳細は下の例外)。職業は原則として表示専用で、メンタル効果の大きさには影響しません。例外は1つだけ、大学で出会ったアナウンサー志望の相手です。プロ入り後にアナウンサーとして取材で再会し、恋人・結婚相手がいなければ45%で結婚まで進みます(この45%を引いた人生では、プロ入り時の一般の結婚判定は重ねて行いません。その相手自身が恋人の場合は、一般の恋人判定50%だけが効きます)。それ以外の職業による当たり外れはありません。</p>
 <p>数値効果を入れたことで全体のバランスが動いていないか、実コードを複製したシミュレーションで、ルート別に効果あり・なし各80万人生を実測しました(2026年12月10日)。プロ到達率は強豪ルート約0.41%→約0.42%、公立ルート約0.19%→約0.19%、選手権出場率は約70.9%→約71.1%で、いずれも入れる前と同水準でした。人間関係イベントは1人生に平均約2.4回起き、彼女ができた人生は約18%、結婚まで行った人生は約3.5%でした(高校→社会人の長期編では結婚まで進む人生が増えるため、現在の全体の結婚率はこの実測より上がる見込みです)。メンタルへの累積効果の平均は約+0.4(上限±6)で、判定の裾を動かすほどの偏りにはなっていません。</p>
 <h3>ライバル</h3>
 <p>人生の始まりに、ライバルの割り振りが決まります。同格のライバル 50% / 圧倒的に強い「壁」 22.5% / ライバルなし 27.5% で、活動するのは学校時代だけです。ライバルとの関わりは結果カードのメタ行と共有文にも残ります。</p>
@@ -7814,7 +7870,7 @@ const SHEET_HTML = `
 <p>人生の途中でも、画面左上の「タイトル」ボタンから保存してタイトルに戻れます(タイトルの「つづきから」で、確定済みの結果・選択肢・進路発表は同じ内容から再開できます。演出の途中や、選びかけの選択肢そのものは再開されません。破棄ではありません)。回転中・大会中・演出中・結果カード表示中は戻れません(大会と結果カードではボタン自体が出ません)。つづきがある状態で「はじめる」を押すと、途中の人生が消える前に確認が出るので、間違って上書きすることはありません。保存に失敗している間(警告表示中)は、確定した結果や選択が画面を閉じたときに残らず、引き直しになることがあります。</p>
 <h3>マイチームとバックアップ</h3>
 <p>人生が終わると、その選手はポジションのライン別プール(GK2人・DF6人・MF6人・FW4人、合計18人まで)に登録されます。スタメン11人はフォーメーションに合わせてライン内の総合順に自動選出され、配置は適正ポジションが優先されます(配置でスタメンの顔ぶれやチーム力=スタメン総合合計は変わりません)。プールが満杯で最弱の登録選手より総合が上のときは入れ替え候補になり、人生終了直後の結果画面でそのまま判断することも、判断を保留してタイトル画面で後から判断することもできます(候補は保留中の1件と待ち64件の最大65件まで保持)。最弱以下のときは登録されません。推定順位はスタメン11人が揃ったときだけ、チーム力から推定して表示します。</p>
-<p>バックアップはマイチームと記録を1つの文字列に書き出すもので、進行中の人生と音量設定は含まれません。旧形式(平均スケール時代)のバックアップも読み込めますが、その場合は総合を合計スケールへ換算し、物差し統一前の自己ベストは引き継ぎません。名前の履歴・前回の出身地・家系候補の項目がない旧バックアップでは、それらは現在の値を維持します。旧形式の単体「家系」だけのバックアップは、家系候補1件として読み込まれます(子どもの残数は抽選)。</p>`;
+<p>バックアップはマイチームと記録を1つの文字列に書き出すもので、進行中の人生と音量設定は含まれません。進行中の人生がある状態で復元した場合は、人生回数と家系候補だけ現在の値を保持し、それ以外を復元します(開始時に消費した候補が復活したり、人生回数が巻き戻ったりしないためです)。旧形式(平均スケール時代)のバックアップも読み込めますが、その場合は総合を合計スケールへ換算し、物差し統一前の自己ベストは引き継ぎません。名前の履歴・前回の出身地・家系候補の項目がない旧バックアップでは、それらは現在の値を維持します。旧形式の単体「家系」だけのバックアップは、家系候補1件として読み込まれます(子どもの残数は抽選)。</p>`;
 $("sheetBody").innerHTML = SHEET_HTML;
 document.querySelectorAll("[data-sheet]").forEach(b => b.addEventListener("click", () => { Sound.ensure(); Sound.click("select"); openModalSheet("sheet", b, "sheetClose"); }));
 function trapSheetKeys(sheetId, closeId) {
@@ -7843,6 +7899,7 @@ trapSheetKeys("historySheet", "historyClose");
 trapSheetKeys("cardSheet", "cardSheetClose");
 /* アップデート履歴: 新しい順。更新時は先頭に1件足す(ver.24/26/29は未公開・短命のため載せない) */
 const UPDATE_HISTORY = [
+{ ver: "ver.56", date: "2026/12/26", text: "不具合修正（フォーカス・表示・バックアップ復元と進行中の人生の整合、プロ編の得点率をポジション別に細分化）" },
 { ver: "ver.55", date: "2026/12/26", text: "形式の違うセーブデータを読み込んだときに、現在のマイチームと記録が消えないよう修正" },
 { ver: "ver.54", date: "2026/12/25", text: "大学の主将・エースの称号が、社会人へ進んだ後も結果カードに付くよう修正" },
 { ver: "ver.53", date: "2026/12/25", text: "不具合修正（ランキング集計と候補復元の検証）" },
@@ -7933,7 +7990,7 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
 .slsr-table col.rk{width:30px}.slsr-table col.pw{width:54px}.slsr-table col.fm{width:54px}.slsr-table col.dt{width:40px}
 .slsr-table th,.slsr-table td{padding:5px 3px;border-bottom:1px solid rgba(255,255,255,.14);text-align:left;white-space:nowrap;overflow:hidden}
 .slsr-table td.nm{text-overflow:ellipsis}
-.slsr-nmbtn{display:block;width:100%;min-height:0;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.slsr-nmbtn{display:block;width:100%;min-height:24px;margin:0;padding:3px 0;box-sizing:border-box;border:0;background:none;color:inherit;font:inherit;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
 .slsr-nmbtn.open{white-space:normal;overflow-wrap:anywhere;text-overflow:clip}
 .slsr-dt-y{display:block;font-size:10px;line-height:1.2;opacity:.75}
 .slsr-table td.pw,.slsr-table th.pw{text-align:right;font-variant-numeric:tabular-nums}
@@ -8591,7 +8648,7 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
       "<p class='slsr-big' id='slsrSummary' role='status' aria-live='polite'>読み込み中…</p>" +
       "<div id='slsrTop'></div>" +
       "<div class='slsr-row'>" +
-        "<input type='text' id='slsrName' placeholder='ランキング表示名（20文字まで）' autocomplete='off' enterkeyhint='done' maxlength='64' value='" + esc(loadSavedName()) + "'>" +
+        "<input type='text' id='slsrName' aria-label='ランキング表示名（20文字まで）' placeholder='ランキング表示名（20文字まで）' autocomplete='off' enterkeyhint='done' maxlength='64' value='" + esc(loadSavedName()) + "'>" +
         "<button type='button' class='slsr-btn' id='slsrRegister'>チームを登録／更新</button>" +
         "<button type='button' class='slsr-btn sub' id='slsrReload'>ランキング更新</button>" +
       "</div>" +
@@ -8750,7 +8807,7 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
           stale.id = "slsrStale";
           top.appendChild(stale);
         }
-        stale.textContent = "下の表は前回取得できた時点の表示です。「ランキング更新」で再試行できます。";
+        stale.textContent = "上の表は前回取得できた時点の表示です。「ランキング更新」で再試行できます。";
       } else if (top) {
         top.innerHTML = "<p class='slsr-note'>「ランキング更新」で再試行できます。</p>";
       }
@@ -9197,7 +9254,7 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
           var now = Date.now();
           if (now - lastCheck < 60000) return;
           lastCheck = now;
-          try { reg.update(); } catch (e) {}
+          try { var updP = reg.update(); if (updP && updP.catch) updP.catch(function () {}); } catch (e) {}
         }
         checkUpdate();
         checkNewerCache();

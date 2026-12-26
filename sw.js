@@ -12,7 +12,7 @@
      未知のパス（末尾スラッシュ含む）は index.html に寄せない。
    ・opaque（中身を確認できない）応答はキャッシュしない（エラー応答の固定化防止）。
    ※ ゲームを更新したら CACHE_NAME のバージョンを上げること（例: sls-pwa-v23）。 */
-var CACHE_NAME = "sls-pwa-v55";
+var CACHE_NAME = "sls-pwa-v56";
 var CORE_ASSETS = [
   "./index.html",
   "./share.html",
@@ -122,10 +122,12 @@ self.addEventListener("fetch", function (event) {
   var isHtml = sameOrigin && /\.html$/.test(new URL(key).pathname);
 
   function fetchAndCache() {
+    /* HTML再検証は正規キーで新規リクエストする。元の navigate リクエストに
+       cache オプションを付けると TypeError になり得るため書き換えない(野球版方式) */
+    var networkReq = isHtml ? new Request(key, { cache: "no-cache" }) : req;
     var opts;
-    if (isHtml) opts = { cache: "no-cache" }; /* 古いHTMLを取り込まない */
-    else if (isFontUrl(url)) opts = { mode: "cors", credentials: "omit" }; /* opaque化を避ける */
-    return fetch(req, opts).then(function (res) {
+    if (!isHtml && isFontUrl(url)) opts = { mode: "cors", credentials: "omit" }; /* opaque化を避ける */
+    return fetch(networkReq, opts).then(function (res) {
       if (res && res.ok) { /* opaque・エラー応答はキャッシュしない */
         var copy = res.clone();
         return caches.open(CACHE_NAME).then(function (cache) {
@@ -137,7 +139,8 @@ self.addEventListener("fetch", function (event) {
   }
 
   event.respondWith(
-    /* 無関係なキャッシュ（同一オリジンの別アプリ等）を返さないよう自キャッシュ限定 */
+    /* 無関係なキャッシュ（同一オリジンの別アプリ等）を返さないよう自キャッシュ限定。
+       caches.open/match が reject してもネットワークへフォールバックする(野球版方式) */
     caches.open(CACHE_NAME).then(function (cache) { return cache.match(key); }).then(function (cached) {
       if (cached) {
         if (isHtml) {
@@ -146,15 +149,19 @@ self.addEventListener("fetch", function (event) {
         }
         return cached;
       }
-      return fetchAndCache().catch(function () {
-        /* オフラインで未キャッシュ: アプリ本体へのナビゲーションだけ本体へ寄せる */
-        if (req.mode === "navigate" && sameOrigin && isAppPath(url.pathname)) {
-          return caches.open(CACHE_NAME).then(function (cache) {
-            return cache.match(new URL("./index.html", self.registration.scope).href);
-          });
-        }
-        return Response.error();
-      });
+      return fetchAndCache();
+    }).catch(function () {
+      return fetchAndCache();
+    }).catch(function () {
+      /* オフラインで未キャッシュ: アプリ本体へのナビゲーションだけ本体へ寄せる */
+      if (req.mode === "navigate" && sameOrigin && isAppPath(url.pathname)) {
+        return caches.open(CACHE_NAME).then(function (cache) {
+          return cache.match(new URL("./index.html", self.registration.scope).href);
+        }).then(function (cached) {
+          return cached || Response.error();
+        }).catch(function () { return Response.error(); });
+      }
+      return Response.error();
     })
   );
 });
