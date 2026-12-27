@@ -1182,7 +1182,7 @@ const IMG_PRELOAD = Object.values(IMG).map(u => { const i = new Image(); i.src =
       </div>
       <button class="btn-again tt-start" id="ttStart" type="button"><b>はじめる</b><small id="ttLife">1回目の人生</small></button>
       <!-- バージョン: パッケージ刷新時に CACHE_NAME (sls-pwa-vNN) と同期して書き換える -->
-      <button type="button" class="tt-ver" id="ttVer" data-version="56" aria-haspopup="dialog" aria-label="ver.56 アップデート履歴を開く">ver.56</button>
+      <button type="button" class="tt-ver" id="ttVer" data-version="57" aria-haspopup="dialog" aria-label="ver.57 アップデート履歴を開く">ver.57</button>
       <p style="margin:0 auto;text-align:center;font-size:11px;opacity:.75">アクセス解析（GoatCounter・Cookieなし）を使用しています</p>
     </section>
 
@@ -2688,11 +2688,13 @@ const LINE_OF_TYPE = { GK: "GK", CB: "DF", SB: "DF", DMF: "MF", SH: "MF", OMF: "
 const POOL_CAPS = { GK: 2, DF: 6, MF: 6, FW: 4 };
 const LINE_OF_POS = { "ゴールキーパー": "GK", "センターバック": "DF", "サイドバック": "DF", "ボランチ": "MF", "サイドハーフ": "MF", "トップ下": "MF", "ウイング": "FW", "センターフォワード": "FW"};
 const lineOfPos = pos => LINE_OF_POS[pos] || "MF";
+/* 辞書検証は継承キー(constructor等)を通さないよう自前キーだけを見る */
+const ownKey = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 /* 配置ラインと選手の素性が一致するか。pos が既知ならそのライン、カードがあれば
    card.role(gk=GKライン / fielder=それ以外)も一致必須。pos無しの旧データは
    カード無しなら許容するが、カードの役割がラインと食い違うものは弾く
    (例: GKプールに fielder カードが入るとカード総合のままGKとして保持される) */
-const entryLineOk = (e, k) => !(typeof e.pos === "string" && LINE_OF_POS[e.pos] && LINE_OF_POS[e.pos] !== k)
+const entryLineOk = (e, k) => !(typeof e.pos === "string" && ownKey(LINE_OF_POS, e.pos) && LINE_OF_POS[e.pos] !== k)
 && !(e.card && typeof e.card === "object" && (e.card.role === "gk" || e.card.role === "fielder") && (e.card.role === "gk") !== (k === "GK"));
 const TEAM_KEY = "sls_team_v1", META_KEY = "sls_meta_v1";
 /* 登録選手の最終カード・スナップショット(表示値の固定保存。再計算には依存しない)。
@@ -2731,14 +2733,14 @@ tier: ["n", "r", "sr", "ssr", "ur"].indexOf(c.tier) >= 0? c.tier: "n",
 life: clamp(Math.round(num(c.life, 0)), 0, 99999),
 talent: clamp(Math.round(num(c.talent, 1)), 1, 6),
 type: str(c.type, 20),
-pref: (typeof c.pref === "string" && PREF_MAP[c.pref])? c.pref: null,
+pref: (typeof c.pref === "string" && ownKey(PREF_MAP, c.pref))? c.pref: null,
 abils, capBroken, good: clamp(Math.round(num(c.good, 0)), 0, ABIL[role].length - 1),
 hist, stat: str(c.stat, 800), meta: str(c.meta, 300)
 };
 }
 /* プール項目の正規化: {name, pos, ov} に、検証を通ったカードがあれば card を添える */
 function poolEntry(e, sumScale) {
-const en = { name: String(e.name).slice(0, 24), pos: (typeof e.pos === "string" && LINE_OF_POS[e.pos])? e.pos: "", ov: clamp(Math.round(sumScale? e.ov: e.ov * 6), 0, 780) };
+const en = { name: String(e.name).slice(0, 24), pos: (typeof e.pos === "string" && ownKey(LINE_OF_POS, e.pos))? e.pos: "", ov: clamp(Math.round(sumScale? e.ov: e.ov * 6), 0, 780) };
 if (typeof e.cid === "string" && e.cid) en.cid = e.cid.slice(0, 40);
 const card = sanitizeCard(e.card, sumScale? 1: 6);
 if (card) { en.card = card; en.ov = card.ov; }
@@ -2767,7 +2769,7 @@ const p = JSON.parse(raw);
    変換後は saveTeam() が印付きで保存し直すため、二重変換は起きない */
 const sumScale = !!(p && p.ovScale === "sum");
 if (p && p.pool && typeof p.pool === "object") {
-if (p.formation && FORMATIONS[p.formation]) form = p.formation;
+if (p.formation && ownKey(FORMATIONS, p.formation)) form = p.formation;
 ["GK", "DF", "MF", "FW"].forEach(k => { if (Array.isArray(p.pool[k])) pool[k] = p.pool[k].filter(e => e && typeof e.name === "string" && e.name && typeof e.ov === "number" && isFinite(e.ov) && entryLineOk(e, k)).slice(0, POOL_CAPS[k]).map(e => poolEntry(e, sumScale));});
 if (!sumScale) migrated = true;
 pend = sanitizePendingSwap(p.pendingSwap, sumScale);
@@ -2776,7 +2778,7 @@ if (Array.isArray(p.pendingSwapQueue)) pendQ = p.pendingSwapQueue.map(x => sanit
 if (!pend && pendQ.length) pend = pendQ.shift();
 } else if (p && typeof p === "object") {
 /* 旧形式 sls_team_v1(登録済み11人をライン別に直接保持)からの移行: そのままプールとして引き継ぐ */
-if (p.formation && FORMATIONS[p.formation]) form = p.formation;
+if (p.formation && ownKey(FORMATIONS, p.formation)) form = p.formation;
 ["GK", "DF", "MF", "FW"].forEach(k => { if (Array.isArray(p[k])) pool[k] = p[k].filter(e => e && typeof e.name === "string" && e.name && typeof e.ov === "number" && isFinite(e.ov) && entryLineOk(e, k)).slice(0, POOL_CAPS[k]).map(e => poolEntry(e, sumScale));});
 migrated = true;
 }
@@ -3007,7 +3009,7 @@ const gen = Math.round(num(x.gen, 0)); if (gen < 1 || gen > GEN_MAX) return null
 const ov = Math.round(num(x.ov, -1)); if (ov < 0 || ov > 780) return null;
 if (!sOk(x.title, 40)) return null;
 if (!sOk(x.spouse, 20)) return null;
-return { name: x.name, role, pos: x.pos, bestKey: defs[bi][0], bestName: defs[bi][1], talent, type, gen, ov, title: x.title, spouse: x.spouse, pref: (typeof x.pref === "string" && PREF_MAP[x.pref])? x.pref: null };
+return { name: x.name, role, pos: x.pos, bestKey: defs[bi][0], bestName: defs[bi][1], talent, type, gen, ov, title: x.title, spouse: x.spouse, pref: (typeof x.pref === "string" && ownKey(PREF_MAP, x.pref))? x.pref: null };
 }
 /* 子どもの人数抽選: 結婚した夫婦が最終的に持つ子どもの数(完結出生児数、平均約1.9人)に
    寄せた分布。1人40%・2人38%・3人16%・4人6%(平均1.88人) */
@@ -3156,7 +3158,7 @@ function seiOf(full) { const t = String(full || "").trim().split(/\s+/); return 
 /* lineage 併記は旧版互換(最新1件だけが見える)。正は lineages 配列 */
 function saveMeta() { refreshLineageGone(); return storeSet(META_KEY, JSON.stringify({ lifeCount, bestRank, nameHist, rankScale: "uni1", lastPref, lineages, lineage: latestLineage(), lineageGone })); }
 (function loadMeta() { try { const raw = localStorage.getItem(META_KEY); storeBase[META_KEY] = raw; if (raw) { const p = JSON.parse(raw); if (!p || typeof p !== "object" || Array.isArray(p)) throw new Error("bad meta"); if (typeof p.lifeCount === "number" && isFinite(p.lifeCount)) lifeCount = clamp(Math.floor(p.lifeCount), 0, 999999); if (typeof p.bestRank === "number" && isFinite(p.bestRank) && p.bestRank >= 1 && p.bestRank <= COHORT) bestRank = Math.round(p.bestRank); if (Array.isArray(p.nameHist)) nameHist = p.nameHist.filter(m => typeof m === "string" && m).map(m => m.slice(0, 20)).slice(-NAME_HIST_MAX);
-if (typeof p.lastPref === "string" && (p.lastPref === "" || PREF_MAP[p.lastPref])) lastPref = p.lastPref;
+if (typeof p.lastPref === "string" && (p.lastPref === "" || ownKey(PREF_MAP, p.lastPref))) lastPref = p.lastPref;
 const lgRead = readLineagesFrom(p, []);
 if (lgRead !== undefined) lineages = lgRead;
 /* 旧単体 lineage からの移行や、残数・IDの補完(範囲外・重複・小数・長すぎるID等)は
@@ -3423,7 +3425,7 @@ lastDelta: (typeof p.lastDelta === "number" && isFinite(p.lastDelta))? clamp(Mat
 cupResult: null,
 /* 出身地: 有効な都道府県名なら引き継ぐ。旧途中セーブ(出身地なし)は null に落とし、
    表示は従来の「県」・難易度は標準のまま壊さない */
-pref: (typeof p.pref === "string" && PREF_MAP[p.pref])? p.pref: null
+pref: (typeof p.pref === "string" && ownKey(PREF_MAP, p.pref))? p.pref: null
 };
 /* 旧セーブ補正: 高校→社会人経由の入団年齢は18+3=21歳(旧版の23歳は2歳ずれ)。
    進行中の人生だけを21歳にそろえ、プロ編のシーズン年齢・引退年齢も同じ2歳分だけ戻す */
@@ -3924,7 +3926,7 @@ if (typeof m === "string" && m) nh.unshift(m.slice(0, 20));
 }
 /* 前回の出身地も任意項目: 無い旧バックアップでは null(=現在の選択を維持) */
 let lp = null;
-if (p.meta.lastPref != null) { if (typeof p.meta.lastPref !== "string" || (p.meta.lastPref !== "" && !PREF_MAP[p.meta.lastPref])) return null; lp = p.meta.lastPref;}
+if (p.meta.lastPref != null) { if (typeof p.meta.lastPref !== "string" || (p.meta.lastPref !== "" && !ownKey(PREF_MAP, p.meta.lastPref))) return null; lp = p.meta.lastPref;}
 /* 家系候補も任意項目: 項目自体が無い旧バックアップでは undefined(=現在の候補を維持)。
    lineages 配列があればそれを、旧形式の単体 lineage だけなら1件の候補として読み込む
    (子ども残数は抽選)。不正値は候補なしとして扱う(バックアップ全体は弾かない) */
@@ -6864,6 +6866,7 @@ if (backFocus) { try { backFocus.focus({ preventScroll: true }); } catch (e3) { 
 let saveImgBusy = false;
 $("saveBtn").addEventListener("click", async () => {
 if (saveImgBusy || !L) return;
+const saveBtnHadFocus = document.activeElement === $("saveBtn");
 saveImgBusy = true; $("saveBtn").disabled = true;
 Sound.click(); toast("画像を作っています…");
 /* await 中に「もう1回」で人生が切り替わっても、押した時点の人生で描く */
@@ -6919,7 +6922,12 @@ a.download = "soccer-life-" + snap.lifeNo + ".png";
 a.href = cv.toDataURL("image/png"); a.click();
 toast("画像を保存しました");
 } catch (e) { toast("画像を作れませんでした");}
-finally { saveImgBusy = false; $("saveBtn").disabled = false; }
+finally { saveImgBusy = false; $("saveBtn").disabled = false;
+/* 無効化で落ちたフォーカスを、結果画面に留まっている場合だけボタンへ戻す */
+if (saveBtnHadFocus && $("scrResult").classList.contains("is-on")
+&& (document.activeElement === document.body || !document.activeElement || !document.activeElement.isConnected)) {
+try { $("saveBtn").focus({ preventScroll: true }); } catch (e) { $("saveBtn").focus(); }
+} }
 });
 function loadImg(src) { return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src;});}
 function roundRect(x, a, b, w, h, r) { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath();}
@@ -7256,6 +7264,7 @@ toast(okRb2? "人生の記録を保存できないため、開始を取り消し
 return;
 }
 if (gen2LastChild) addLineageGone(gen2Entry); /* 使い切り済み候補が旧形式から復活しないよう墓標を残す */
+if (asGen2) syncPrefSelect(); /* 父の出身地を次の通常人生の初期値に残さない(lastPrefへ戻す) */
 startConfirmRaw = null; /* 確認済みの途中セーブは上書き済み。古い確認を再利用しない */
 show("scrSlot");
 buildReels(); paintReels(true); paintHUD(null);
@@ -7461,7 +7470,10 @@ return null;
 }
 /* Enter長押しのリピートで二段階確認を突破しない */
 document.addEventListener("keydown", ev => {
-if (ev.key === "Enter" && ev.repeat) { ev.preventDefault(); ev.stopPropagation(); }
+if (ev.key !== "Enter" || !ev.repeat) return;
+const t = ev.target;
+if (t && /^(INPUT|TEXTAREA)$/.test(t.tagName || "")) return; /* 入力欄の改行・確定は止めない */
+ev.preventDefault(); ev.stopPropagation();
 }, true);
 /* シート/ダイアログ表示中は背後を操作できないよう、フォーカスを内部に閉じ込める */
 function openModalEl() {
@@ -7563,7 +7575,7 @@ const entryOk = (e, k) => !!(e && typeof e === "object" && typeof e.name === "st
 && entryLineOk(e, k));
 const poolOk = pool => !!(pool && typeof pool === "object" && !Array.isArray(pool)
 && ["GK", "DF", "MF", "FW"].every(k => Array.isArray(pool[k]) && pool[k].length <= POOL_CAPS[k] && pool[k].every(e => entryOk(e, k))));
-if (p.formation != null && !FORMATIONS[p.formation]) return false;
+if (p.formation != null && !ownKey(FORMATIONS, p.formation)) return false;
 if (p.pool != null) {
 if (!poolOk(p.pool)) return false;
 const sumScale = p.ovScale === "sum";
@@ -7579,7 +7591,7 @@ if (key === META_KEY) {
 if (typeof p.lifeCount !== "number" || !isFinite(p.lifeCount) || p.lifeCount < 0 || p.lifeCount > 999999) return false;
 if (!("bestRank" in p) || !(p.bestRank === null || (typeof p.bestRank === "number" && isFinite(p.bestRank) && p.bestRank >= 1 && p.bestRank <= COHORT))) return false;
 if (!Array.isArray(p.nameHist) || p.nameHist.some(m => typeof m !== "string")) return false;
-if (p.lastPref != null && (typeof p.lastPref !== "string" || (p.lastPref !== "" && !PREF_MAP[p.lastPref]))) return false;
+if (p.lastPref != null && (typeof p.lastPref !== "string" || (p.lastPref !== "" && !ownKey(PREF_MAP, p.lastPref)))) return false;
 /* lineages:[{}] のような壊れた候補を含む外部値を取り込むと、検証で全候補が落ちて
    そのまま保存され家系候補が全消えで固定される。候補1件でも基本形を満たさなければ
    壊れた外部値として弾き、現在の候補を保持する(残数・IDの補完は従来どおり許容) */
@@ -7641,7 +7653,7 @@ if (typeof p.lifeCount === "number" && isFinite(p.lifeCount)) lifeCount = clamp(
    比較できないため取り込まない(起動時・バックアップと同じ扱い) */
 bestRank = (p.rankScale === "uni1" && typeof p.bestRank === "number" && isFinite(p.bestRank) && p.bestRank >= 1 && p.bestRank <= COHORT)? Math.round(p.bestRank): null;
 if (Array.isArray(p.nameHist)) nameHist = p.nameHist.filter(m => typeof m === "string" && m).map(m => m.slice(0, 20)).slice(-NAME_HIST_MAX);
-if (typeof p.lastPref === "string" && (p.lastPref === "" || PREF_MAP[p.lastPref])) lastPref = p.lastPref;
+if (typeof p.lastPref === "string" && (p.lastPref === "" || ownKey(PREF_MAP, p.lastPref))) lastPref = p.lastPref;
 const lgExt = readLineagesFrom(p, lineages);
 if (lgExt !== undefined) {
 lineages = lgExt;
@@ -7899,6 +7911,7 @@ trapSheetKeys("historySheet", "historyClose");
 trapSheetKeys("cardSheet", "cardSheetClose");
 /* アップデート履歴: 新しい順。更新時は先頭に1件足す(ver.24/26/29は未公開・短命のため載せない) */
 const UPDATE_HISTORY = [
+{ ver: "ver.57", date: "2026/12/27", text: "不具合修正（家系候補で始めた後の出身地・入力欄のEnter長押し・データ検証・画像保存後のフォーカス）" },
 { ver: "ver.56", date: "2026/12/26", text: "不具合修正（フォーカス・表示・バックアップ復元と進行中の人生の整合、プロ編の得点率をポジション別に細分化）" },
 { ver: "ver.55", date: "2026/12/26", text: "形式の違うセーブデータを読み込んだときに、現在のマイチームと記録が消えないよう修正" },
 { ver: "ver.54", date: "2026/12/25", text: "大学の主将・エースの称号が、社会人へ進んだ後も結果カードに付くよう修正" },
@@ -8136,7 +8149,7 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
       secret: x.secret,
       name: typeof x.name === "string" ? sliceCodePoints(x.name, 64) : "",
       registered_power: (typeof x.registered_power === "number" && isFinite(x.registered_power)) ? clampNum(Math.round(x.registered_power), 0, 8580) : null,
-      registered_formation: FORMATIONS[x.registered_formation] ? x.registered_formation : null,
+      registered_formation: Object.prototype.hasOwnProperty.call(FORMATIONS, x.registered_formation) ? x.registered_formation : null,
       registered_date: (typeof x.registered_date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x.registered_date)) ? x.registered_date : null
     };
   }
@@ -8292,7 +8305,7 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
   function mainMemoryTeam() {
     try {
       if (typeof team === "undefined" || !team || typeof team !== "object") return null;
-      var form = (typeof formation !== "undefined" && FORMATIONS[formation]) ? formation : "4-4-2";
+      var form = (typeof formation !== "undefined" && Object.prototype.hasOwnProperty.call(FORMATIONS, formation)) ? formation : "4-4-2";
       return { pool: team, formation: form, sumScale: true, source: "memory" };
     } catch (e) { return null; }
   }
@@ -8366,7 +8379,7 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
     if (!raw || typeof raw !== "object") return { ok: false, reason: "マイチームのデータがまだありません。まず人生を終えて選手を登録してください。", starters: 0, power: 0, formation: "4-4-2", source: "storage" };
     var pool = raw.pool;
     if (!pool || typeof pool !== "object") pool = { GK: raw.GK, DF: raw.DF, MF: raw.MF, FW: raw.FW };
-    var formationName = FORMATIONS[raw.formation] ? raw.formation : "4-4-2";
+    var formationName = Object.prototype.hasOwnProperty.call(FORMATIONS, raw.formation) ? raw.formation : "4-4-2";
     var t2 = computeFromPool(pool, formationName, raw.ovScale === "sum");
     t2.source = "storage";
     return t2;
@@ -8743,7 +8756,7 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
             typeof vr.team_power !== "number" || !Number.isInteger(vr.team_power) ||
             vr.team_power < 1 || vr.team_power > 8580 ||
             (vi > 0 && vr.team_power > rows[vi - 1].team_power) ||
-            !FORMATIONS[vr.formation] ||
+            !Object.prototype.hasOwnProperty.call(FORMATIONS, vr.formation) ||
             !validUpdatedAt(vr.updated_at)) {
           throw new Error("invalid ranking response");
         }
