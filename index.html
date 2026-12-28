@@ -1182,7 +1182,7 @@ const IMG_PRELOAD = Object.values(IMG).map(u => { const i = new Image(); i.src =
       </div>
       <button class="btn-again tt-start" id="ttStart" type="button"><b>はじめる</b><small id="ttLife">1回目の人生</small></button>
       <!-- バージョン: パッケージ刷新時に CACHE_NAME (sls-pwa-vNN) と同期して書き換える -->
-      <button type="button" class="tt-ver" id="ttVer" data-version="57" aria-haspopup="dialog" aria-label="ver.57 アップデート履歴を開く">ver.57</button>
+      <button type="button" class="tt-ver" id="ttVer" data-version="58" aria-haspopup="dialog" aria-label="ver.58 アップデート履歴を開く">ver.58</button>
       <p style="margin:0 auto;text-align:center;font-size:11px;opacity:.75">アクセス解析（GoatCounter・Cookieなし）を使用しています</p>
     </section>
 
@@ -7911,6 +7911,7 @@ trapSheetKeys("historySheet", "historyClose");
 trapSheetKeys("cardSheet", "cardSheetClose");
 /* アップデート履歴: 新しい順。更新時は先頭に1件足す(ver.24/26/29は未公開・短命のため載せない) */
 const UPDATE_HISTORY = [
+{ ver: "ver.58", date: "2026/12/28", text: "不具合修正（ランキング表の更新で表示名の全文表示とフォーカスが失われる問題）" },
 { ver: "ver.57", date: "2026/12/27", text: "不具合修正（家系候補で始めた後の出身地・入力欄のEnter長押し・データ検証・画像保存後のフォーカス）" },
 { ver: "ver.56", date: "2026/12/26", text: "不具合修正（フォーカス・表示・バックアップ復元と進行中の人生の整合、プロ編の得点率をポジション別に細分化）" },
 { ver: "ver.55", date: "2026/12/26", text: "形式の違うセーブデータを読み込んだときに、現在のマイチームと記録が消えないよう修正" },
@@ -8705,6 +8706,57 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
     updateTeam("always");
   }
 
+  /* 表の再描画（innerHTML差し替え）で表示名ボタンの全文表示（open）と
+     キーボードフォーカスが失われないよう、差し替え前に控えて差し替え後に戻す。
+     行の同定は表示名・チーム力・布陣・登録日（順位は変わり得るので除く）で、
+     同条件の行が複数ある場合は出現順で対応付ける */
+  function rankRowKey(btn) {
+    var tr = btn && btn.closest ? btn.closest("tr") : null;
+    var cells = tr ? tr.children : [];
+    return [btn ? btn.textContent : "",
+      cells[2] ? cells[2].textContent : "",
+      cells[3] ? cells[3].textContent : "",
+      cells[4] ? (cells[4].getAttribute("title") || cells[4].textContent) : ""].join("\u0001");
+  }
+  function captureRankTableState(top) {
+    if (!top || !top.querySelectorAll) return null;
+    var btns = top.querySelectorAll(".slsr-nmbtn");
+    if (!btns.length) return null;
+    var seen = {}, openKeys = [], focusKey = null;
+    for (var i = 0; i < btns.length; i++) {
+      var key = rankRowKey(btns[i]);
+      var occ = seen[key] || 0; seen[key] = occ + 1;
+      var id = key + "\u0002" + occ;
+      if (btns[i].classList.contains("open")) openKeys.push(id);
+      if (document.activeElement === btns[i]) focusKey = id;
+    }
+    if (!openKeys.length && !focusKey) return null;
+    return { openKeys: openKeys, focusKey: focusKey };
+  }
+  /* 戻り値: フォーカス対象の行が消えて戻せなかったら true（更新ボタンへ逃がす） */
+  function restoreRankTableState(top, state) {
+    if (!state) return false;
+    var btns = top && top.querySelectorAll ? top.querySelectorAll(".slsr-nmbtn") : [];
+    var seen = {}, focusBtn = null;
+    for (var i = 0; i < btns.length; i++) {
+      var key = rankRowKey(btns[i]);
+      var occ = seen[key] || 0; seen[key] = occ + 1;
+      var id = key + "\u0002" + occ;
+      if (state.openKeys.indexOf(id) >= 0) {
+        btns[i].classList.add("open");
+        btns[i].setAttribute("aria-expanded", "true");
+      }
+      if (state.focusKey === id) focusBtn = btns[i];
+    }
+    if (!state.focusKey) return false;
+    if (!focusBtn) return true;
+    /* 差し替えの間にユーザーが別の場所へ移っていたら奪わない */
+    if (!document.activeElement || document.activeElement === document.body) {
+      try { focusBtn.focus({ preventScroll: true }); } catch (e) { focusBtn.focus(); }
+    }
+    return false;
+  }
+
   var refreshInFlight = false;
   var pendingRefresh = null;
   function refresh(myPower, sig) {
@@ -8715,13 +8767,14 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
     refreshInFlight = true;
     var reloadBtn = document.getElementById("slsrReload");
     var reloadHadFocus = !!(reloadBtn && document.activeElement === reloadBtn);
+    var rankFocusLost = false; /* 表示名ボタンにフォーカスがあったのに行が消えた場合 */
     if (reloadBtn) reloadBtn.disabled = true;
     var seq = ++refreshSeq;
     function finishRefresh() {
       refreshInFlight = false;
       var b = document.getElementById("slsrReload");
       if (b) b.disabled = false;
-      if (reloadHadFocus && b && (!document.activeElement || document.activeElement === document.body)) {
+      if ((reloadHadFocus || rankFocusLost) && b && (!document.activeElement || document.activeElement === document.body)) {
         try { b.focus({ preventScroll: true }); } catch (e) { b.focus(); }
       }
       if (pendingRefresh) {
@@ -8769,7 +8822,9 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
       }
       summary.innerHTML = html;
       if (!rows.length) {
+        var emptyState = captureRankTableState(top);
         top.innerHTML = "<p class='slsr-note'>まだ登録チームがありません。最初の登録者になりましょう。</p>";
+        rankFocusLost = restoreRankTableState(top, emptyState);
         finishRefresh();
         return;
       }
@@ -8795,6 +8850,7 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
       }
       t += "</table>";
       if (anyMine) t += "<p class='slsr-note'>強調行は、表示名・チーム力・フォーメーション・登録日が自分の登録と一致する行です（同じ条件の別チームも強調される場合があります）。</p>";
+      var tableState = captureRankTableState(top);
       top.innerHTML = t;
       /* 省略されている表示名だけタップで全文表示できる旨を注記する */
       var nmBtns = top.querySelectorAll(".slsr-nmbtn"), anyTrunc = false;
@@ -8807,6 +8863,7 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
         hint.textContent = "省略されている表示名は、タップすると全文が表示されます。";
         top.appendChild(hint);
       }
+      rankFocusLost = restoreRankTableState(top, tableState);
       finishRefresh();
     }).catch(function (err) {
       if (seq !== refreshSeq) { finishRefresh(); return; }
@@ -8822,7 +8879,9 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
         }
         stale.textContent = "上の表は前回取得できた時点の表示です。「ランキング更新」で再試行できます。";
       } else if (top) {
+        var errState = captureRankTableState(top);
         top.innerHTML = "<p class='slsr-note'>「ランキング更新」で再試行できます。</p>";
+        rankFocusLost = restoreRankTableState(top, errState);
       }
       finishRefresh();
     });
