@@ -548,6 +548,7 @@
     background:rgba(10,17,40,.88); border:1px solid var(--line); border-radius:13px; padding:13px 15px;
     opacity:0; transform:translateY(8px); transition:opacity .4s, transform .4s;
   }
+  .pro-list li:not(.show){ visibility:hidden; }
   .pro-list li.show{ opacity:1; transform:none; }
   .pro-list .py{ display:flex; justify-content:space-between; align-items:baseline; }
   .pro-list .py b{ font-size:16px; font-weight:900; }
@@ -742,7 +743,7 @@
     width:max-content; max-width:calc(100vw - 24px);
     background:rgba(5,9,24,.94); border:1px solid rgba(245,197,66,.5); color:#ffeec2; font-size:13.5px; font-weight:700;
     padding:11px 18px; border-radius:18px; opacity:0; pointer-events:none; transition:opacity .25s, transform .25s;
-    white-space:pre-line; overflow-wrap:anywhere; text-align:center; line-height:1.55; max-height:38dvh; overflow:hidden;
+    white-space:pre-line; overflow-wrap:anywhere; text-align:center; line-height:1.55; max-height:calc(100dvh - 150px - var(--bottom-pad)); overflow-y:auto;
     box-shadow:0 12px 30px rgba(0,0,0,.55);
   }
   .toast.on{ opacity:1; transform:translate(-50%, 0); }
@@ -756,6 +757,10 @@
     box-shadow:0 14px 34px rgba(0,0,0,.65);
   }
   .save-warn[hidden]{ display:none; }
+  .save-warn .save-warn-toggle{ pointer-events:auto; appearance:none; cursor:pointer; font-family:inherit; margin-top:7px; padding:5px 14px; border-radius:999px; border:1px solid #ff8a70; background:rgba(0,0,0,.35); color:#ffe9e4; font-size:12px; font-weight:900; }
+  .save-warn.mini{ width:auto; max-width:calc(100% - 20px); padding:7px 12px; font-size:12.5px; }
+  .save-warn.mini small{ display:none; }
+  .save-warn.mini .save-warn-toggle{ margin-top:0; margin-left:8px; padding:2px 10px; }
   .save-warn small{ display:block; font-size:11.5px; font-weight:700; color:#ffc9bd; margin-top:2px; }
 
   /* ---------- つづきから(途中セーブ) ---------- */
@@ -789,7 +794,8 @@
   }
   .confirm-dialog[hidden]{ display:none; }
   .confirm-in{
-    width:100%; max-width:372px; border-radius:18px; padding:20px 18px 16px;
+    width:100%; max-width:372px; max-height:calc(100dvh - 40px - var(--bottom-pad)); overflow-y:auto; overscroll-behavior:contain;
+    border-radius:18px; padding:20px 18px 16px;
     background:#0a1128; border:1.5px solid rgba(245,197,66,.55);
     box-shadow:0 22px 54px rgba(0,0,0,.7); animation:confirmIn .22s cubic-bezier(.2,1,.3,1);
   }
@@ -852,7 +858,7 @@
   .bk-area textarea{
     width:100%; min-height:86px; resize:vertical; border-radius:10px; padding:9px 10px;
     background:rgba(3,6,16,.9); border:1px solid var(--line); color:var(--ink);
-    font-family:ui-monospace, Menlo, Consolas, monospace; font-size:11px; line-height:1.5; outline:none;
+    font-family:ui-monospace, Menlo, Consolas, monospace; font-size:16px; line-height:1.5; outline:none;
     overflow-wrap:anywhere; word-break:break-all;
   }
   .bk-area textarea:focus{ border-color:rgba(245,197,66,.7); }
@@ -1069,6 +1075,28 @@
     .fork-call{ min-height:190px; }
     .fcard{ min-height:88px; }
   }
+  /* 横向き級の低い画面でも分かれ道の確定ボタン・プロ編パネルが画面内に収まるよう圧縮する */
+  @media (max-height:480px){
+    .scr-fork, .scr-path, .scr-pro{ padding-top:calc(44px + env(safe-area-inset-top, 0px)); padding-bottom:8px; }
+    .fork-call{ min-height:0; margin-top:6px; }
+    .fork-copy{ padding:8px 12px; }
+    .fork-kicker{ margin-bottom:2px; }
+    .fork-title{ font-size:18px; }
+    .fork-say{ font-size:12.5px; margin-top:4px; line-height:1.5; }
+    .fork-cards{ gap:7px; margin-top:7px; }
+    .fcard{ min-height:60px; }
+    .fcard-body{ padding:6px 10px; gap:2px; }
+    .fork-foot{ margin:5px 0 4px; font-size:11.5px; }
+    .fork-btn, .path-btn, .pro-btn{ margin-top:7px; min-height:48px; }
+    .fork-btn b{ font-size:17px; }
+    .bm-panel{ padding:9px 12px; margin-top:8px; }
+    .bm-scene{ font-size:13px; line-height:1.55; }
+    .bm-note{ font-size:11px; line-height:1.5; }
+    .pro-head b{ font-size:19px; }
+    .pro-list{ margin-top:9px; gap:6px; }
+    .pro-list li{ padding:8px 12px; }
+    .pro-total{ margin-top:8px; min-height:0; }
+  }
 </style>
 </head>
 <body>
@@ -1182,7 +1210,7 @@ const IMG_PRELOAD = Object.values(IMG).map(u => { const i = new Image(); i.src =
       </div>
       <button class="btn-again tt-start" id="ttStart" type="button"><b>はじめる</b><small id="ttLife">1回目の人生</small></button>
       <!-- バージョン: パッケージ刷新時に CACHE_NAME (sls-pwa-vNN) と同期して書き換える -->
-      <button type="button" class="tt-ver" id="ttVer" data-version="58" aria-haspopup="dialog" aria-label="ver.58 アップデート履歴を開く">ver.58</button>
+      <button type="button" class="tt-ver" id="ttVer" data-version="59" aria-haspopup="dialog" aria-label="ver.59 アップデート履歴を開く">ver.59</button>
       <p style="margin:0 auto;text-align:center;font-size:11px;opacity:.75">アクセス解析（GoatCounter・Cookieなし）を使用しています</p>
     </section>
 
@@ -1207,13 +1235,13 @@ const IMG_PRELOAD = Object.values(IMG).map(u => { const i = new Image(); i.src =
       <div class="cab" id="cab">
         <div class="marquee" id="marquee"><span id="marqueeText">タップして1年を回す</span></div>
         <div class="rush-badge" id="rushBadge">成長期 RUSH 中</div>
-        <div class="heat" id="heatMeter" aria-hidden="true"><span>熱</span><span class="heat-track"><i id="heatFill"></i></span><span id="heatNum"></span></div>
+        <div class="heat" id="heatMeter"><span aria-hidden="true">熱</span><span class="heat-track" aria-hidden="true"><i id="heatFill"></i></span><span id="heatNum" role="status"></span></div>
         <div class="reels" id="reels"></div>
         <div class="payline" aria-hidden="true"></div>
         <div class="tier-banner" id="tierBanner"><b id="tierBannerText"></b></div>
       </div>
 
-      <div class="year-comment" id="yearComment"></div>
+      <div class="year-comment" id="yearComment" role="status"></div>
 
       <footer class="console">
         <div class="total">
@@ -1423,7 +1451,7 @@ const IMG_PRELOAD = Object.values(IMG).map(u => { const i = new Image(); i.src =
       <div class="ov-puchun" id="ovPuchun"></div>
     </div>
     <div class="toast" id="toast" role="status"></div>
-    <div class="save-warn" id="saveWarn" role="alert" hidden>保存できていません<small>このまま続けると、マイチームや記録、つづきのデータが残らないことがあります。保存できていない結果は、画面を閉じると引き直しになることがあります</small></div>
+    <div class="save-warn" id="saveWarn" role="alert" hidden>保存できていません<small>このまま続けると、マイチームや記録、つづきのデータが残らないことがあります。保存できていない結果は、画面を閉じると引き直しになることがあります</small><button type="button" class="save-warn-toggle" id="saveWarnToggle" aria-expanded="true">小さくする</button></div>
     <div class="confirm-dialog" id="startConfirm" role="alertdialog" aria-modal="true" aria-labelledby="startConfirmTitle" aria-describedby="startConfirmText" hidden>
       <div class="confirm-in">
         <h2 id="startConfirmTitle">新しい人生を始めますか？</h2>
@@ -1449,19 +1477,19 @@ const IMG_PRELOAD = Object.values(IMG).map(u => { const i = new Image(); i.src =
     <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="確率と出典" hidden>
       <div class="sheet-in">
         <header><h2>確率と出典</h2><button type="button" id="sheetClose">閉じる</button></header>
-        <div class="sheet-body" id="sheetBody" tabindex="0"></div>
+        <div class="sheet-body" id="sheetBody" tabindex="0" role="region" aria-label="確率と出典の本文"></div>
       </div>
     </div>
     <div class="sheet" id="historySheet" role="dialog" aria-modal="true" aria-label="アップデート履歴" hidden>
       <div class="sheet-in">
         <header><h2>アップデート履歴</h2><button type="button" id="historyClose">閉じる</button></header>
-        <div class="sheet-body" id="historyBody" tabindex="0"></div>
+        <div class="sheet-body" id="historyBody" tabindex="0" role="region" aria-label="アップデート履歴の本文"></div>
       </div>
     </div>
     <div class="sheet" id="cardSheet" role="dialog" aria-modal="true" aria-label="登録時の最終カード" hidden>
       <div class="sheet-in card-sheet-in">
         <header><h2>登録時の最終カード</h2><button type="button" id="cardSheetClose">閉じる</button></header>
-        <div class="cardview-body" tabindex="0">
+        <div class="cardview-body" tabindex="0" role="region" aria-label="登録時の最終カードの本文">
           <article class="card" id="viewCard" data-tier="n">
             <div class="card-art"></div>
             <div class="card-shade"></div>
@@ -1933,7 +1961,13 @@ endSilence() { this._sil = false; this.applyVol(); },
 _ok() { return !!(this.ctx && this.ctx.state === "running" && this._bus && !this.muted && !this._sil && this.vol > 0 && !(typeof document !== "undefined" && document.hidden)); },
 _out(gainNode, bus, verb) {
 gainNode.connect(this._bus[bus || "sfx"] || this._bus.sfx);
-if (verb > 0 && this._verbSend) { const s = this.ctx.createGain(); s.gain.value = verb; gainNode.connect(s); s.connect(this._verbSend); }
+if (verb > 0 && this._verbSend) { const s = this.ctx.createGain(); s.gain.value = verb; gainNode.connect(s); s.connect(this._verbSend); return s; }
+return null;
+},
+/* 発音終了後にノード群を切断してグラフ肥大を防ぐ */
+_cleanup(src, nodes) {
+if (!src) return;
+src.onended = () => { (nodes || []).forEach(n => { try { if (n) n.disconnect(); } catch (e) {} }); };
 },
 /* 基本ボイス: オシレーター+包絡(+任意でローパス/ピッチ推移)。矩形波は三角波+倍音に置き換えて刺さらなくする */
 voice(o) {
@@ -1946,17 +1980,20 @@ g.gain.setValueAtTime(0.0001, t0);
 g.gain.exponentialRampToValueAtTime(Math.max(vol, 0.0002), t0 + atk);
 g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
 let head = g;
-if (o.lp) { const f = ctx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = o.lp; f.Q.value = 0.6; f.connect(g); head = f; }
+const nodes = [g];
+if (o.lp) { const f = ctx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = o.lp; f.Q.value = 0.6; f.connect(g); head = f; nodes.push(f); }
 const mk = (type, freq, vScale) => {
 const osc = ctx.createOscillator(); osc.type = type;
 osc.frequency.setValueAtTime(freq, t0);
 if (o.f2) osc.frequency.exponentialRampToValueAtTime(Math.max(o.f2 * (freq / o.f), 20), t0 + dur);
 const og = ctx.createGain(); og.gain.value = vScale;
 osc.connect(og); og.connect(head); osc.start(t0); osc.stop(t0 + dur + 0.05);
+nodes.push(osc, og);
+this._cleanup(osc, nodes);
 };
 if (o.type === "square") { mk("triangle", o.f, 1); mk("sine", o.f * 2, 0.32); }
 else mk(o.type || "triangle", o.f, 1);
-this._out(g, o.bus, o.verb == null ? 0.22 : o.verb);
+nodes.push(this._out(g, o.bus, o.verb == null ? 0.22 : o.verb));
 } catch (e) {}
 },
 tone(f, _t, dur, type, vol, when, opts) { this.voice(Object.assign({ f, dur, type, vol, when }, opts || {})); },
@@ -1966,6 +2003,7 @@ if (!this._ok()) return;
 try {
 const ctx = this.ctx, t0 = ctx.currentTime + (when || 0), o = opts || {};
 const g = ctx.createGain(); g.gain.value = 1;
+const nodes = [g];
 parts.forEach(pt => {
 const d = dur * (pt[2] || 1);
 const osc = ctx.createOscillator(); osc.type = "sine"; osc.frequency.value = f * pt[0];
@@ -1974,8 +2012,10 @@ og.gain.setValueAtTime(0.0001, t0);
 og.gain.exponentialRampToValueAtTime(Math.max(vol * pt[1], 0.0002), t0 + (o.attack || 0.004));
 og.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
 osc.connect(og); og.connect(g); osc.start(t0); osc.stop(t0 + d + 0.05);
+nodes.push(osc, og);
+this._cleanup(osc, nodes);
 });
-this._out(g, o.bus, o.verb == null ? 0.3 : o.verb);
+nodes.push(this._out(g, o.bus, o.verb == null ? 0.3 : o.verb));
 } catch (e) {}
 },
 marimba(f, vol, when, opts) { const o = opts || {}; this._partials(f, [[1, 1, 1], [2, 0.34, 0.55], [3.9, 0.16, 0.3]], o.dur || 0.34, vol == null ? 0.05 : vol, when, o); },
@@ -2002,7 +2042,8 @@ g.gain.exponentialRampToValueAtTime(Math.max(vol, 0.0002), t0 + atk);
 if (o.hold) g.gain.setValueAtTime(Math.max(vol, 0.0002), t0 + Math.max(atk, dur - (o.release || 0.25)));
 g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
 src.connect(flt); flt.connect(g);
-this._out(g, o.bus, o.verb == null ? 0.18 : o.verb);
+const send = this._out(g, o.bus, o.verb == null ? 0.18 : o.verb);
+this._cleanup(src, [src, flt, g, send]);
 src.start(t0, Math.random() * 1.5); src.stop(t0 + dur + 0.05);
 } catch (e) {}
 },
@@ -2091,7 +2132,8 @@ g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
 const lfo = ctx.createOscillator(); lfo.frequency.value = 29;
 const lg = ctx.createGain(); lg.gain.value = 0.009 * vs;
 lfo.connect(lg); lg.connect(g.gain);
-osc.connect(g); this._out(g, "sfx", 0.3);
+osc.connect(g); const send = this._out(g, "sfx", 0.3);
+this._cleanup(osc, [osc, lfo, lg, g, send]);
 osc.start(t0); osc.stop(t0 + d + 0.03); lfo.start(t0); lfo.stop(t0 + d + 0.03);
 } catch (e) {}
 at += d + 0.13;
@@ -2409,7 +2451,7 @@ const lfo = ctx.createOscillator(); lfo.frequency.value = prof.rate;
 const lfoGain = ctx.createGain(); lfoGain.gain.value = prof.gain * prof.swell;
 lfo.connect(lfoGain); lfoGain.connect(g.gain);
 src.start(); lfo.start();
-this._amb = { src, g, lp, bp, lfo, lfoGain };
+this._amb = { src, g, lp, bp, gLp, gBp, lfo, lfoGain };
 this._ambGrainsStart();
 } catch (e) { /* 音なし */ }
 },
@@ -2435,7 +2477,7 @@ try {
 amb.g.gain.cancelScheduledValues(this.ctx.currentTime);
 amb.g.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.09);
 amb.lfoGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.09);
-setTimeout(() => { try { amb.src.stop(); } catch (e) {} try { amb.lfo.stop(); } catch (e) {} }, 420);
+setTimeout(() => { try { amb.src.stop(); } catch (e) {} try { amb.lfo.stop(); } catch (e) {} [amb.src, amb.lp, amb.bp, amb.gLp, amb.gBp, amb.g, amb.lfo, amb.lfoGain].forEach(n => { try { if (n) n.disconnect(); } catch (e) {} }); }, 420);
 } catch (e) {}
 },
 stopCrowd() { this._ambWanted = null; this._ambStopNodes(); }
@@ -2543,10 +2585,42 @@ ev.preventDefault(); ev.stopPropagation(); ev.stopImmediatePropagation();
 guardFeedback(t);
 restoreFocusIfLost();
 }, true);
+/* 欄が非表示化されるとき、内側にあったフォーカスを次に操作すべきボタンへ移す(body落下防止) */
+function rescueFocus(container, targetId) {
+if (!container || !document.activeElement || !container.contains(document.activeElement)) return;
+const t = $(targetId);
+if (t && !t.disabled) { try { t.focus({ preventScroll: true }); } catch (e) { t.focus(); } }
+}
+/* --bottom-pad は max() 式のため getComputedStyle では数値化できない。実測用プローブで読む */
+let bottomPadProbe = null;
+function bottomPadPx() {
+try {
+if (!bottomPadProbe) {
+bottomPadProbe = document.createElement("div");
+bottomPadProbe.setAttribute("aria-hidden", "true");
+bottomPadProbe.style.cssText = "position:fixed;left:0;bottom:0;width:0;height:0;padding-bottom:var(--bottom-pad);visibility:hidden;pointer-events:none;";
+document.body.appendChild(bottomPadProbe);
+}
+return parseFloat(getComputedStyle(bottomPadProbe).paddingBottom) || 0;
+} catch (e) { return 0; }
+}
 function show(id) {
-if (id !== currentScreen) { armTapGuard(340); currentScreen = id; clearOverlays(); if (typeof disarmAllArmed === "function") disarmAllArmed(); }
+const screenChanged = id !== currentScreen;
+if (screenChanged) { armTapGuard(340); currentScreen = id; clearOverlays(); if (typeof disarmAllArmed === "function") disarmAllArmed(); }
 if (id !== "scrCup" && id !== "scrPro") Sound.stopCrowd();
 SCREENS.forEach(k => $(k).classList.toggle("is-on", k === id));
+/* 遷移でフォーカスが body へ落ちたら、遷移先の主ボタンへ移す(入力中・モーダル中は奪わない) */
+if (screenChanged) {
+const ae = document.activeElement;
+const lost = !ae || ae === document.body || (ae.closest && ae.closest(".scr") && !ae.closest(".scr").classList.contains("is-on"));
+const modalOpen = ["sheet", "historySheet", "cardSheet", "startConfirm", "gen2DelConfirm"].some(k => { const m = $(k); return m && !m.hidden; });
+if (lost && !modalOpen) {
+const mainBtn = { scrTitle: "ttStart", scrSlot: "spinBtn", scrCup: "cupBtn", scrFork: "forkBtn", scrPath: "pathBtn", scrPro: "proBtn", scrResult: "againBtn" }[id];
+const t = mainBtn? $(mainBtn): null;
+if (t && !t.disabled) { try { t.focus({ preventScroll: true }); } catch (e) { t.focus(); } }
+else { const scr = $(id); if (scr) { scr.setAttribute("tabindex", "-1"); try { scr.focus({ preventScroll: true }); } catch (e) {} } }
+}
+}
 window.scrollTo(0, 0); const s = document.querySelector(".res-scroll"); if (s) s.scrollTop = 0;
 /* 結果画面の入れ替え誘導は画面切替のたびに付け直す(結果画面以外では消す)。
    初期化前(pendingSwap 未初期化)に呼ばれても落ちないよう握る */
@@ -2625,8 +2699,18 @@ function noteSaveFail(key) {
 /* 音量設定だけの保存失敗で重い警告は出さない(次回起動時に音量が戻るだけ) */
 if (key === "sls_sound_v1") return;
 saveFailKeys.add(key || "__general__");
-const el = $("saveWarn"); if (el) el.hidden = false;
+const el = $("saveWarn");
+if (el) { el.hidden = false; el.classList.remove("mini"); const tg = $("saveWarnToggle"); if (tg) { tg.textContent = "小さくする"; tg.setAttribute("aria-expanded", "true"); } }
 }
+(function wireSaveWarnToggle() {
+const tg = $("saveWarnToggle"), el = $("saveWarn");
+if (!tg || !el) return;
+tg.addEventListener("click", () => {
+const mini = el.classList.toggle("mini");
+tg.textContent = mini? "詳しく見る": "小さくする";
+tg.setAttribute("aria-expanded", mini? "false": "true");
+});
+})();
 function noteSaveOk(key) {
 if (key === "sls_sound_v1") return;
 if (key) saveFailKeys.delete(key);
@@ -2794,6 +2878,7 @@ let pendingSwapQueue = _teamLoaded.pendingSwapQueue || [];
 /* 結果画面で表示中の人生の選手ID("life"+人生回数)。入れ替え欄の候補が
    この選手でないときは「前回」の前置きを付け、今回の選手と誤読させない */
 let resultEntryCid = null;
+let resultLifeCount = null; /* 結果表示中の人生回数(finishLife時点で固定。共有文・保存画像用) */
 /* 入れ替え判断が保留中で、今回の選手が最弱の登録選手より上のときだけ、
    「もう1回」は二段階タップ確認になる(チームリセットと同じ流儀)。
    確認状態は数秒で自動解除され、入れ替え可否を選んでも解除される */
@@ -2860,7 +2945,7 @@ const r = box.getBoundingClientRect();
 const btnEl = $("swapYes");
 const btnTop = btnEl? btnEl.getBoundingClientRect().top: r.bottom;
 let bottomPad = 0;
-try { bottomPad = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--bottom-pad")) || 0; } catch (e) {}
+bottomPad = bottomPadPx();
 const hintZoneBottom = window.innerHeight - 12 - bottomPad;
 showHint = r.top > 0 && btnTop >= hintZoneBottom;
 }
@@ -2909,11 +2994,11 @@ if (box) {
    表示中かどうかに関わらず開いておく。登録処理は結果画面へ遷移する前に走るため、
    表示中だけ開く形だと結果画面では欄が出ず、タイトルに戻るまで判断できなかった */
 if (pendingSwap) { $("swapText").textContent = pendingSwapText(true); box.classList.add("on"); }
-else { box.classList.remove("on"); box.classList.remove("attn"); }
+else { rescueFocus(box, "againBtn"); box.classList.remove("on"); box.classList.remove("attn"); }
 }
 if (tbox) {
 if (pendingSwap) { $("titleSwapText").textContent = "前回の入れ替え判断が残っています。" + pendingSwapText(); tbox.classList.add("on"); }
-else tbox.classList.remove("on");
+else { rescueFocus(tbox, "ttStart"); tbox.classList.remove("on"); }
 }
 updateSwapHint();
 }
@@ -3180,10 +3265,16 @@ function meiOf(full) { const t = String(full || "").trim().split(/\s+/); return 
 function genAutoName(seiOverride) {
 const teamUsed = new Set();
 ["GK", "DF", "MF", "FW"].forEach(k => team[k].forEach(e => { const m = meiOf(e.name); if (m) teamUsed.add(m);}));
+/* 入れ替え未判断候補と家系候補の父の名も除外する(二代目が父と同名・マイチーム内重複になるのを防ぐ) */
+try {
+if (pendingSwap && pendingSwap.entry) { const m = meiOf(pendingSwap.entry.name); if (m) teamUsed.add(m); }
+(pendingSwapQueue || []).forEach(c => { const m = c && c.entry? meiOf(c.entry.name): ""; if (m) teamUsed.add(m); });
+(lineages || []).forEach(e => { const m = meiOf(e.name); if (m) teamUsed.add(m); });
+} catch (e) {}
 let cands = MEI.filter(m => !teamUsed.has(m) && nameHist.indexOf(m) < 0);
 /* 候補が万一尽きたら、履歴側の除外を古い順に解禁して必ず生成できるようにする(チーム側の除外は解禁しない) */
 for (let i = 0; cands.length === 0 && i < nameHist.length; i++) { const m = nameHist[i]; if (!teamUsed.has(m) && MEI.indexOf(m) >= 0) cands.push(m);}
-const mei = cands.length? pick(cands): pick(MEI);
+const mei = cands.length? pick(cands): (MEI.filter(m => !teamUsed.has(m)).length? pick(MEI.filter(m => !teamUsed.has(m))): pick(MEI));
 nameHist = nameHist.filter(m => m !== mei); nameHist.push(mei);
 if (nameHist.length > NAME_HIST_MAX) nameHist = nameHist.slice(-NAME_HIST_MAX);
 /* 二代目は姓だけ父から引き継ぐ(名の重複回避ルールはそのまま効かせる) */
@@ -3530,7 +3621,7 @@ return (when? when + " ・ ": "") + s.name + (s.pendingAdvance? "": "（総合" 
 function refreshResumeUI() {
 const box = $("resumeBox"); if (!box) return;
 const saved = loadLifeSave();
-if (!saved) { box.hidden = true; return;}
+if (!saved) { rescueFocus(box, "ttStart"); box.hidden = true; return;}
 $("resumeLabel").textContent = resumeLabelOf(saved);
 box.hidden = false;
 }
@@ -3576,7 +3667,7 @@ $("resumeDrop").addEventListener("click", () => {
 Sound.ensure(); Sound.click("deny");
 const btn = $("resumeDrop");
 if (!resumeArmed || armExpired("resumeDrop")) {
-resumeArmed = true; markArmed("resumeDrop", 3500); btn.classList.add("armed"); btn.textContent = "本当に破棄する？ もう一度タップ";
+resumeArmed = true; markArmed("resumeDrop", 3500); btn.classList.add("armed"); btn.textContent = "本当に破棄する？ もう一度タップ"; toast("本当に破棄しますか？ もう一度タップで実行します");
 clearTimeout(resumeTimer); resumeTimer = setTimeout(() => { resumeArmed = false; btn.classList.remove("armed"); btn.textContent = "破棄する";}, 3500);
 return;
 }
@@ -3859,7 +3950,7 @@ $("teamReset").addEventListener("click", () => {
 Sound.ensure(); Sound.click("deny");
 const btn = $("teamReset");
 if (!resetArmed || armExpired("teamReset")) {
-resetArmed = true; markArmed("teamReset", 3500); btn.classList.add("armed"); btn.textContent = "本当にリセットする？ もう一度タップで実行";
+resetArmed = true; markArmed("teamReset", 3500); btn.classList.add("armed"); btn.textContent = "本当にリセットする？ もう一度タップで実行"; toast("本当にリセットしますか？ もう一度タップで実行します");
 clearTimeout(resetTimer); resetTimer = setTimeout(() => { resetArmed = false; btn.classList.remove("armed"); btn.textContent = "チームをリセット";}, 3500);
 return;
 }
@@ -4927,6 +5018,7 @@ const el = $("heatMeter"); if (!el || !L) return;
 const h = heatOf();
 el.classList.toggle("on", h >= 2);
 if (h >= 2) { el.dataset.lv = Math.min(5, h); $("heatNum").textContent = "直近" + h + "年連続 好調"; $("heatFill").style.width = Math.min(100, Math.round(h / 6 * 100)) + "%";}
+else $("heatNum").textContent = "";
 }
 /* 総合のカウントアップ */
 let countUpToken = 0;
@@ -5405,7 +5497,9 @@ if (o.rushStart) { updateRushUI(); toast("成長期RUSH突入!"); Sound.rushCue(
 if (o.tier >= 6 && !U.skip) await puchun(720);
 Sound.stopCrowd();
 const after = total();
-const afterDisp = after - deferMental;
+/* 上限突破分(120超)は演出まで総合・HUD・バナーからも引いて先バレを防ぐ */
+const capExcess = capRevealPending? o.capBrokenNow.reduce((a, k) => a + Math.max(0, L.abils[k] - CAP_BASE), 0): 0;
+const afterDisp = after - deferMental - capExcess;
 /* 順位・立場・背番号は総合のカウントアップ完了に合わせて1回だけ更新する(表示中の総合と常に対応させる)。
    値は「いま終えた学年」の物差しでここで確定させ、学年が進んでから再計算しない */
 paintHUD(afterDisp - before, true);
@@ -5456,6 +5550,9 @@ const gc = g < 0? "#ff8d7a": gainColor(g);
 r.delta.style.color = gc;
 r.delta.style.textShadow = g >= 10? `0 0 9px ${gc}, 0 0 3px ${gc}`: g >= 7? `0 0 6px ${gc}`: ""; });
 toast("上限突破！ " + capNames + "の上限が130になりました");
+/* 演出後に総合・HUDへ突破分を反映して再表示する(メンタル伏せ分は従来どおり後段で反映) */
+paintHUD(after - deferMental - before, true);
+await countUpTotal(afterDisp, after - deferMental);
 }
 setMarquee(o.tier === 0? "伸び悩んだ1年…": o.tier >= 5? "スカウトの目に留まる大活躍!": "1年が過ぎた", "");
 /* 年間出場試合数を集計し、年のコメントに添える(プロ判定には使わない) */
@@ -6115,7 +6212,7 @@ P.cs += clean;
 stat = app + "試合 / クリーンシート " + clean;
 line = y === 1? (app >= 15? "開幕から正GKの座を掴んだ": app >= 5? "カップ戦でデビュー。少しずつ出番を得た": "ベンチで1年目を終えた")
 : grow >= 0.85? "絶対的な守護神として君臨した": grow >= 0.6? "正GKとしてシーズンを戦い抜いた": grow >= 0.35? "出番とベンチを行き来した": "出場機会に恵まれなかった";
-if (grow >= 0.9 && y >= 3 && !hasProTitle(P.titles, "ベストイレブン")) { const t = tln + "ベストイレブン"; P.titles.push(t); titleHit = true; line = tln + "屈指のGKと認められ、" + t + "に選出";}
+if (grow >= 0.9 && y >= 3) { const t = tln + "ベストイレブン"; if (!hasProTitle(P.titles, "ベストイレブン")) P.titles.push(t); titleHit = true; line = tln + "屈指のGKと認められ、" + t + "に選出";}
 } else {
 /* 得点率はポジション別(学生時代の細分 CF0.34/WG0.27/トップ下0.21/SH0.14/ボランチ0.07 の
    並びに寄せ、DFはSB>CB)。平均係数は CF0.62/WG0.49/トップ下0.38/SH0.26/ボランチ0.13/
@@ -6127,12 +6224,12 @@ P.goals += g;
 stat = app + "試合 " + g + "得点";
 line = y === 1? (app >= 20? "1年目からレギュラーに定着した": app >= 8? "デビューを果たし、少しずつ出番を増やした": "ベンチで1年目を終えた")
 : grow >= 0.85? "チームの中心として圧巻の活躍を見せた": grow >= 0.6? "主力としてシーズンを戦い抜いた": grow >= 0.35? "出番とベンチを行き来した": "出場機会に恵まれなかった";
-if ((L.pos === "センターフォワード" || L.pos === "ウイング") && g >= 18 && !hasProTitle(P.titles, "得点王")) { const t = tln + "得点王"; P.titles.push(t); titleHit = true; line = "シーズン" + g + "得点で" + t + "に輝いた";}
-else if (grow >= 0.9 && y >= 3 && !hasProTitle(P.titles, "ベストイレブン")) { const t = tln + "ベストイレブン"; P.titles.push(t); titleHit = true; line = tln + "を代表する選手として" + t + "に選出";}
+if ((L.pos === "センターフォワード" || L.pos === "ウイング") && g >= 18) { const t = tln + "得点王"; if (!hasProTitle(P.titles, "得点王")) P.titles.push(t); titleHit = true; line = "シーズン" + g + "得点で" + t + "に輝いた";}
+else if (grow >= 0.9 && y >= 3) { const t = tln + "ベストイレブン"; if (!hasProTitle(P.titles, "ベストイレブン")) P.titles.push(t); titleHit = true; line = tln + "を代表する選手として" + t + "に選出";}
 }
 /* 日本代表は J1 所属シーズンだけに条件付ける(試算では全体の代表率 18.9%→5.7% に締まる)。
    海外シーズンにも J1 と同一条件をそのまま適用する(前提実測どおり) */
-if ((league === 1 || league === 0) && grow >= 0.92 && y >= 4 && !P.titles.includes("日本代表")) { P.titles.push("日本代表"); titleHit = true; line += "。日本代表にも初選出された";}
+if ((league === 1 || league === 0) && grow >= 0.92 && y >= 4) { const firstNat = !P.titles.includes("日本代表"); if (firstNat) P.titles.push("日本代表"); titleHit = true; line += firstNat? "。日本代表にも初選出された": "。日本代表にも選出された";}
 const season = { y, age: entryAge + y - 1, stat, line, gold: grow >= 0.85, title: titleHit, league, move: null, club: P.curClub, transfer: null, transferTo: null, transferLeague: null, breakthrough: false };
 P.seasons.push(season);
 P.years = P.seasons.length;
@@ -6495,21 +6592,24 @@ const trHtml = s.transfer === "up" || s.transfer === "down"? `<span class="pro-m
 : s.transfer === "overseas"? `<span class="pro-move ov">海外移籍：${esc(s.transferTo || "")}（海外）へ</span>`
 : s.transfer === "return"? `<span class="pro-move ret">帰国：${esc(s.transferTo || "")}（${leagueName(validSeasonLeague(s.transferLeague, 1))}）へ</span>`: "";
 const btHtml = s.breakthrough? `<span class="pro-move bt">限界突破 ― 海外の舞台で自分の天井を破った（翌シーズンから出来の天井が一段上がる）</span>`: "";
+li.setAttribute("aria-hidden", "true"); li.inert = true;
 li.innerHTML = `<div class="py"><b>プロ${s.y}年目（${s.age}歳）<span class="lg-badge lg${lg}">${leagueName(lg)}</span><span class="pro-club">${esc(club)}</span></b><span>${esc(s.stat)}</span></div><p>${esc(s.line)}</p>${moveHtml}${trHtml}${btHtml}`;
 return li;
 }
 /* JFL期間はプロのシーズン一覧には混ぜず、プロ契約終了後の別枠として末尾に1行だけ出す */
 function buildJflLi() {
 const li = document.createElement("li");
+li.setAttribute("aria-hidden", "true"); li.inert = true;
 const jflY2 = jflYearsOf(L.pro);
 li.innerHTML = `<div class="py"><b>プロ契約終了後<span class="lg-badge lgjfl">JFL</span></b><span>${jflY2}年</span></div><p>プロ契約は終わったが、JFLのクラブで${jflY2}年プレーを続けた（働きながらのセミプロ生活）。プロ通算には含めない。</p>`;
 return li;
 }
+function revealProLi(li) { if (!li) return; li.classList.add("show"); li.removeAttribute("aria-hidden"); li.inert = false; }
 function appendSeasonLi(s, animate) {
 const li = buildSeasonLi(s);
 $("proList").appendChild(li);
-if (animate) { setTimeout(() => li.classList.add("show"), 30); li.scrollIntoView({ block: "nearest" }); Sound.seasonCue(s); }
-else li.classList.add("show");
+if (animate) { setTimeout(() => revealProLi(li), 30); li.scrollIntoView({ block: "nearest" }); Sound.seasonCue(s); }
+else revealProLi(li);
 return li;
 }
 /* 節目強化: タイトル獲得シーズンだけ金フラッシュ+小バーストで祝う(文章表示だけにしない) */
@@ -6608,13 +6708,13 @@ finally { pn.style.visibility = ""; pn.removeAttribute("aria-hidden"); }
 else pn.hidden = true;
 if (!wasDone) {
 /* 進行中キャリア: 確定済みシーズンは即時表示し、保留中のオファーか先行抽選済みの大一番から続ける */
-Array.prototype.forEach.call(list.children, li => li.classList.add("show"));
+Array.prototype.forEach.call(list.children, li => revealProLi(li));
 if (P.offer) renderOffer(); else renderBigMatch();
 return;
 }
 /* 完成キャリア(旧セーブ含む)は従来どおり1年ずつ開示する */
 const items = list.children;
-for (let i = 0; i < items.length; i++) { await sleep(U.skip? 80: 520); if (!L || !$("scrPro").classList.contains("is-on")) return; items[i].classList.add("show"); items[i].scrollIntoView({ block: "nearest" }); Sound.seasonCue(P.seasons[i]);
+for (let i = 0; i < items.length; i++) { await sleep(U.skip? 80: 520); if (!L || !$("scrPro").classList.contains("is-on")) return; revealProLi(items[i]); items[i].scrollIntoView({ block: "nearest" }); Sound.seasonCue(P.seasons[i]);
 /* 節目強化: タイトル獲得シーズンだけ金フラッシュ+小バーストで祝う(文章表示だけにしない) */
 const s = P.seasons[i];
 const isTitle = !!(s && (s.title || /得点王|ベストイレブン|日本代表/.test(s.line || "")));
@@ -6710,6 +6810,7 @@ const r = finalRankOf(ov);
 if (bestRank === null || r.rank < bestRank) bestRank = r.rank;
 const card = $("card");
 card.dataset.tier = cardTier();
+resultLifeCount = lifeCount;
 $("cardLife").textContent = lifeCount + "回目の人生";
 $("cardTitle").textContent = cardTitle();
 $("cardName").textContent = L.name;
@@ -6851,7 +6952,7 @@ const _rvS = RIVAL_ENABLED? L.rival: null;
 const rvLine = _rvS? (_rvS.kind === "peer"? `\n生涯のライバル ${_rvS.name}${_rvS.wins + _rvS.losses? "（通算" + _rvS.wins + "勝" + _rvS.losses + "敗）": "（対決なし）"}`: `\n壁 ${_rvS.name} ― ${_rvS.beaten? (_rvS.metStage || "") + "で撃破": "生涯未撃破"}`): "";
 const proLine = (L.path === "pro" && L.pro)? (() => { const pth = leaguePathText(L.pro); const cp = clubPathText(L.pro, L.proTeam); const jy = jflYearsOf(L.pro); const pre = corpStatLine(); return `\nプロ経歴 ${L.proTeam}（${(L.pro.directOverseas || L.proDirectOverseas)? "海外へ直接入団": leagueName(entryLeagueOf(L)) + "入団"}）${pre? " ・ " + pre: ""}${cp? " クラブ経歴 " + cp: ""}${pth && pth.indexOf("→") >= 0? " リーグ経歴 " + pth: ""} ・ プロ${L.pro.years}年${jy? " ・ プロ契約終了後JFL" + jy + "年": ""}${L.pro.titles.length? " ・ " + L.pro.titles.join(" / "): ""}`; })(): "";
 const corpShareLine = L.path !== "pro" && corpStatLine()? "\n" + corpStatLine(): "";
-const txt = `${lifeCount}回目の人生\n${cardTitle()} ${L.name}(${L.pos})${L.pref? "\n" + L.pref + "出身": ""}${(GEN2_ENABLED && L.gen2)? "\n" + L.gen2.gen + "代目（父 " + L.gen2.fatherName + "）": ""}\n所属 ${affilLine()}${L.path === "pro" && L.proTeam? " → 最終所属 " + ((L.pro && L.pro.curClub) || L.proTeam): ""}${corpShareLine}${proLine}${L.married? "\n" + (_spouse && _spouse.kind === "childhood"? "幼馴染の": _spouse && _spouse.job? _spouse.job + "の": "") + L.married + "と結婚": _loverS? "\n恋人 " + (_loverS.job? _loverS.job + "の": "") + _loverS.name: ""}${rvLine}\n総合${total()} / 同学年51,000人中（推定） ${fmt(r.rank)}位\n素質 設定${L.talent}・${TYPES[L.type]}\nプロになれるのは約250人に1人。次はあなたも。\n\nサッカー人生スロット\nhttps://soccer-jinsei-slot.github.io/share.html\n#サッカー人生スロット`;
+const txt = `${resultLifeCount == null? lifeCount: resultLifeCount}回目の人生\n${cardTitle()} ${L.name}(${L.pos})${L.pref? "\n" + L.pref + "出身": ""}${(GEN2_ENABLED && L.gen2)? "\n" + L.gen2.gen + "代目（父 " + L.gen2.fatherName + "）": ""}\n所属 ${affilLine()}${L.path === "pro" && L.proTeam? " → 最終所属 " + ((L.pro && L.pro.curClub) || L.proTeam): ""}${corpShareLine}${proLine}${L.married? "\n" + (_spouse && _spouse.kind === "childhood"? "幼馴染の": _spouse && _spouse.job? _spouse.job + "の": "") + L.married + "と結婚": _loverS? "\n恋人 " + (_loverS.job? _loverS.job + "の": "") + _loverS.name: ""}${rvLine}\n総合${total()} / 同学年51,000人中（推定） ${fmt(r.rank)}位\n素質 設定${L.talent}・${TYPES[L.type]}\nプロになれるのは約250人に1人。次はあなたも。\n\nサッカー人生スロット\nhttps://soccer-jinsei-slot.github.io/share.html\n#サッカー人生スロット`;
 try { await navigator.clipboard.writeText(txt); toast("結果をコピーしました");}
 catch (e) {
 const prevFocus = document.activeElement;
@@ -6870,7 +6971,7 @@ const saveBtnHadFocus = document.activeElement === $("saveBtn");
 saveImgBusy = true; $("saveBtn").disabled = true;
 Sound.click(); toast("画像を作っています…");
 /* await 中に「もう1回」で人生が切り替わっても、押した時点の人生で描く */
-const snap = { lifeNo: lifeCount, name: L.name, pos: L.pos, talent: L.talent, type: L.type,
+const snap = { lifeNo: resultLifeCount == null? lifeCount: resultLifeCount, name: L.name, pos: L.pos, talent: L.talent, type: L.type,
 title: cardTitle(), tier: cardTier(), ov: total(), rank: finalRankOf(total()).rank,
 hist: L.hist.map(h => ({ year: h.year, text: h.text })),
 abils: abilList().map(([k, name]) => [k, name, L.abils[k], capOf(L, k), capBrokenOf(L, k)]) };
@@ -7007,7 +7108,7 @@ o0.value = ""; o0.textContent = "ランダム";
 sel.appendChild(o0);
 PREFS.forEach(p => { const o = document.createElement("option"); o.value = p[0]; o.textContent = p[0]; sel.appendChild(o); });
 sel.value = lastPref || "";
-sel.addEventListener("change", () => { Sound.ensure(); Sound.click("select"); lastPref = sel.value; const okP = saveMeta(); if (!okP && storeWasExternal()) { syncPrefSelect(); toast("別の画面で記録が更新されたため、最新の内容を取り込みました"); return; } updatePrefNote(); });
+sel.addEventListener("change", () => { Sound.ensure(); Sound.click("select"); if (gen2PrefHoldId && !(gen2Selected() && sel.value === gen2Selected().pref)) gen2PrefHoldId = null; lastPref = sel.value; const okP = saveMeta(); if (!okP && storeWasExternal()) { syncPrefSelect(); toast("別の画面で記録が更新されたため、最新の内容を取り込みました"); return; } updatePrefNote(); });
 updatePrefNote();
 }
 function syncPrefSelect() { const sel = $("ttPref"); if (sel) { sel.value = lastPref || ""; updatePrefNote(); } }
@@ -7015,17 +7116,18 @@ function syncPrefSelect() { const sel = $("ttPref"); if (sel) { sel.value = last
    カード選択=従来の二代目トグルON相当、再タップ解除=通常の人生。
    スペースキーでは選択決定しない(全体のスペース処理が既定動作を止めている。Enterは可) */
 let gen2SelId = null;
+let gen2PrefHoldId = null; /* 選択中候補の父出身地を初期値として保持している候補ID(手動変更で解除) */
 let gen2DelTargetId = null, gen2DelSnap = null;
 let gen2RenderedSig = null;
 function gen2Selected() { return gen2SelId? lineages.find(e => e.id === gen2SelId) || null: null; }
 function refreshGen2UI() {
 const box = $("gen2Box"); if (!box) return;
-if (!GEN2_ENABLED || !lineages.length) { box.hidden = true; gen2SelId = null; gen2RenderedSig = null;
+if (!GEN2_ENABLED || !lineages.length) { rescueFocus(box, "ttStart"); box.hidden = true; gen2SelId = null; gen2PrefHoldId = null; gen2RenderedSig = null;
 const nm0 = $("ttName"); if (nm0) nm0.placeholder = "空欄でランダム"; return; }
 box.hidden = false;
 /* 選択中の候補が消えていたら(削除・押し出し・別タブ更新)選択を解除し、出身地も戻す */
 if (gen2SelId && !gen2Selected()) {
-gen2SelId = null;
+gen2SelId = null; gen2PrefHoldId = null;
 const sel0 = $("ttPref"); if (sel0) { sel0.value = lastPref || ""; updatePrefNote(); }
 }
 $("gen2Sub").textContent = "保留中" + lineages.length + "件（上限" + LINEAGE_MAX + "件）" + (lineages.length > 1? "・横スライドで選ぶ": "");
@@ -7098,6 +7200,7 @@ Sound.ensure(); Sound.click("select");
 const entry = lineages.find(e => e.id === id);
 if (!entry) { refreshGen2UI(); return; }
 gen2SelId = gen2SelId === id? null: id;
+gen2PrefHoldId = (gen2SelId && entry.pref)? id: null;
 const sel = $("ttPref");
 if (sel) {
 sel.value = (gen2SelId && entry.pref)? entry.pref: (lastPref || "");
@@ -7163,7 +7266,7 @@ addLineageGone(entry); /* 旧形式の取り込みで削除済み候補が復活
 const idx = lineages.findIndex(e => e.id === id);
 lineages = lineages.filter(e => e.id !== id);
 if (gen2SelId === id) {
-gen2SelId = null;
+gen2SelId = null; gen2PrefHoldId = null;
 const sel = $("ttPref"); if (sel) { sel.value = lastPref || ""; updatePrefNote(); }
 }
 const okDel = saveMeta();
@@ -7351,6 +7454,7 @@ Sound.click("deny");
 $("againBtn").classList.add("armed");
 $("againMain").textContent = "本当に入れ替えなくて良いですか？";
 $("againSub").textContent = `最弱の${w.name}（総合${w.ov}）より、${pendingSwapStaleForResult()? "前回の": ""}入れ替え候補の${pendingSwap.entry.name}（総合${pendingSwap.entry.ov}・+${pendingSwap.entry.ov - w.ov}）が上です。入れ替えずに進むなら、もう一度タップしてください`;
+toast("入れ替えずに進みますか？ もう一度タップで進みます");
 const box = $("swapBox"); box.classList.add("attn");
 const r = box.getBoundingClientRect();
 if (r.top < 0 || r.bottom > window.innerHeight) { try { box.scrollIntoView({ behavior: RM? "auto": "smooth", block: "start" });} catch (e) {}}
@@ -7393,7 +7497,7 @@ let titleArmed = false, titleTimer = 0;
 function disarmTitleBack() {
 clearTimeout(titleTimer); titleArmed = false;
 const btn = $("titleBackBtn");
-if (btn) { btn.classList.remove("armed"); btn.textContent = "タイトル";}
+if (btn) { btn.classList.remove("armed"); btn.textContent = "タイトル"; btn.setAttribute("aria-label", "保存してタイトルに戻る"); }
 }
 function refreshTitleBtn() {
 const btn = $("titleBackBtn"); if (!btn) return;
@@ -7411,6 +7515,8 @@ const btn = $("titleBackBtn");
 if (!titleArmed || armExpired("titleBack")) {
 titleArmed = true; markArmed("titleBack", 4000); btn.classList.add("armed");
 btn.textContent = "保存してタイトルに戻る？ つづきから再開できます。もう一度タップで確定";
+btn.setAttribute("aria-label", "保存してタイトルに戻る。つづきから再開できます。もう一度タップで確定");
+toast("保存してタイトルに戻りますか？ もう一度タップで確定します");
 clearTimeout(titleTimer); titleTimer = setTimeout(disarmTitleBack, 4000);
 return;
 }
@@ -7559,6 +7665,11 @@ function syncTitleMetaUI() {
 $("ttLife").textContent = lifeCount > 0? (lifeCount + 1) + "回目の人生": "1回目の人生";
 $("ttBest").textContent = bestRank? "自己ベスト " + fmt(bestRank) + "位": "";
 syncPrefSelect(); refreshGen2UI();
+/* 別タブmeta取込で出身地が前回選択へ戻っても、選択中候補の父出身地を初期値として再適用する */
+const holdSel = gen2Selected();
+if (gen2PrefHoldId && holdSel && holdSel.id === gen2PrefHoldId && holdSel.pref) {
+const ps = $("ttPref"); if (ps) { ps.value = holdSel.pref; updatePrefNote(); }
+}
 }
 let lastBrokenExternalAt = 0;
 function externalRawValid(key, raw) {
@@ -7819,7 +7930,7 @@ const SHEET_HTML = `
 <p>高校経由の割合はルートで変わります(強豪経由は評価の物差しが厳しい分、プロ到達者の評価が高めに出ます)。上の高校経由の2行は、2026年12月26日に実コードで強豪常時受諾・公立常時選択を各15万人生回した実測です。両ルートを同数ずつ回した場合、高校直行プロの内訳は強豪経由約61%・公立経由約39%で、合わせた入団リーグ割合は海外直接約2%・J1約12%・J2約37%・J3約49%になります。</p>
 <p>JFL経由だけ帯で割らないのは、到達者の評価が3経路で最も高いためです。帯で割ると大半がJ1/J2に入って現実の経路と逆転するので、能力ではなく経路で決めています。大学経由の帯は幅が狭く、閾値を5動かすと配分が数ポイント動く感度の高さがあります。</p>
 <p>クラブの昇降格で自分のリーグは毎年動きます。移動は隣接だけ(J1↔J2、J2↔J3)で、J1からJ3への直接降格のような遷移は起きません。結果カードと共有文には「J3→J2→J1」のようなリーグ経歴が残ります。個人の移籍については下の「移籍」の節を見てください。</p>
-<p>リーグ差の数値補正は次の3か所です(入団リーグの割り振りや移籍・昇降格の仕組みは別にあります)。(1)出場機会: J1は特に在籍1〜2年目の出場が少なく(出場率にだけ補正を掛け、その年の出来そのものは変えません。昇格・移籍・帰国で途中からJ1に入った選手もJ1在籍年数で数えます)、J3は入団直後から出番が多めです。当時の試算ではシーズン平均の出場はJ1約20.8試合・J3約24.8試合でした。(2)タイトル: 得点王とベストイレブンは所属リーグ名付きになり(J2得点王など)、日本代表はJ1所属シーズンと海外シーズンに限ります(当時の試算では代表率は全体で約18.9%→約5.7%に締まりました)。得点王とベストイレブンは、生涯で最初に獲得したリーグ名のものだけが記録され、別リーグで再び条件を満たしても新たなタイトルとしては表示されません。再達成は、移籍や海外オファーの「タイトル獲得」条件にも数えません(初回記録時だけが条件になります。日本代表も初選出時だけです)。(3)契約更新: 引退判定にリーグ補正を掛けます。補正は半分版(J1 -1.5ポイント / J3 +2ポイント)で、フル補正(J1 -3 / J3 +4)では全体の平均現役が試算で約-0.32年とゲート(±0.3年)を割ったため採用しませんでした。半分版の試算では全体の平均現役は約-0.19年でゲート内、それでもリーグ別の平均現役はJ1約6.2年・J3約5.3年と差が残ります。</p>
+<p>リーグ差の数値補正は次の3か所です(入団リーグの割り振りや移籍・昇降格の仕組みは別にあります)。(1)出場機会: J1は特に在籍1〜2年目の出場が少なく(出場率にだけ補正を掛け、その年の出来そのものは変えません。昇格・移籍・帰国で途中からJ1に入った選手もJ1在籍年数で数えます)、J3は入団直後から出番が多めです。当時の試算ではシーズン平均の出場はJ1約20.8試合・J3約24.8試合でした。(2)タイトル: 得点王とベストイレブンは所属リーグ名付きになり(J2得点王など)、日本代表はJ1所属シーズンと海外シーズンに限ります(当時の試算では代表率は全体で約18.9%→約5.7%に締まりました)。得点王とベストイレブンは、生涯で最初に獲得したリーグ名のものだけがタイトル一覧に記録されますが、再び条件を満たしたシーズンはそのシーズンのタイトル獲得として表示され、移籍や海外オファーの「タイトル獲得」条件にも数えます(日本代表の再選出も同じです。タイトル一覧への重複追加はしません)。(3)契約更新: 引退判定にリーグ補正を掛けます。補正は半分版(J1 -1.5ポイント / J3 +2ポイント)で、フル補正(J1 -3 / J3 +4)では全体の平均現役が試算で約-0.32年とゲート(±0.3年)を割ったため採用しませんでした。半分版の試算では全体の平均現役は約-0.19年でゲート内、それでもリーグ別の平均現役はJ1約6.2年・J3約5.3年と差が残ります。</p>
 <p>プロ契約が終わった後は、最終シーズンのリーグに応じてJFLへ降下することがあります(J1・海外 8% / J2 20% / J3 35%、期間は1〜3年。海外在籍中に契約が終わった場合も帰国ではなくこの判定になります)。これはプロ入り前のJFL到達とは別の「プロの後の着地点」で、プロ通算(試合・得点・現役年数)には含めず、「プロ契約終了後はJFLで○年・最終引退○歳」と分けて表示します。当時の試算ではプロ到達者の約25.3%がこのJFL降下を経験し、最終引退年齢を平均で約+0.5年押し上げました。なお、この機能より前のプロ途中セーブは、従来の区分(J1/J2)から入団リーグを復元して続きが遊べます。</p>
 <h3>社会人→JFLの2段階化と、引退までの長期人生</h3>
 <p><b>JFLはプロではありません。</b>プロ到達はJリーグ(J1/J2/J3)と海外だけです。JFLはアマチュアの頂点(4部相当・16チーム)で、到達自体が勲章として結果カード・共有文に「JFL到達」と明記されます。演出もプロ入りのプチュンとは分け、一段下の格にしています。</p>
@@ -7911,6 +8022,7 @@ trapSheetKeys("historySheet", "historyClose");
 trapSheetKeys("cardSheet", "cardSheetClose");
 /* アップデート履歴: 新しい順。更新時は先頭に1件足す(ver.24/26/29は未公開・短命のため載せない) */
 const UPDATE_HISTORY = [
+{ ver: "ver.59", date: "2026/12/30", text: "不具合修正（表示・フォーカス・音声まわり。プロ編でタイトルを再獲得したシーズンもタイトル獲得として数えるよう変更し、移籍・海外オファーの発生率がわずかに上がります）" },
 { ver: "ver.58", date: "2026/12/28", text: "不具合修正（ランキング表の更新で表示名の全文表示とフォーカスが失われる問題）" },
 { ver: "ver.57", date: "2026/12/27", text: "不具合修正（家系候補で始めた後の出身地・入力欄のEnter長押し・データ検証・画像保存後のフォーカス）" },
 { ver: "ver.56", date: "2026/12/26", text: "不具合修正（フォーカス・表示・バックアップ復元と進行中の人生の整合、プロ編の得点率をポジション別に細分化）" },
@@ -8550,13 +8662,15 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
     }
     return "<span class='slsr-err'>登録情報をこの端末に保存できないため、登録を止めました（登録のたびに別チームになるのを防ぐためです）。プライベートモードや容量不足を解消してからお試しください。</span>";
   }
+  var lastIdentityWarnHtml = null; /* 前回描画した警告HTML(innerHTML読み戻しはクォート直列化で一致しないため変数保持) */
   function paintIdentityWarn() {
     var el = document.getElementById("slsrIdWarn");
     if (!el) return;
     var html = identityWarnHtml();
     /* 内容が同じなら作り直さない（updateTeam のたびにボタンが再生成され、
        フォーカスが外れるのを防ぐ） */
-    if (el.innerHTML === html) { el.hidden = !html; return; }
+    if (lastIdentityWarnHtml === html) { el.hidden = !html; return; }
+    lastIdentityWarnHtml = html;
     var hadFocus = !!(document.activeElement && el.contains(document.activeElement));
     el.innerHTML = html;
     el.hidden = !html;
@@ -8787,6 +8901,10 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
       catch (e) { return Promise.reject(e); }
     })().then(function (data) {
       if (seq !== refreshSeq) { finishRefresh(); return; }
+      /* 取得中にチーム力が変わっていたら、旧チーム力向け応答を現在の順位として描画しない */
+      if (pendingRefresh && pendingRefresh.sig !== sig) { finishRefresh(); return; }
+      /* 取得中にチーム力が変わっていたら、旧チーム力向け応答を現在の順位として描画しない */
+      if (pendingRefresh && pendingRefresh.sig !== sig) { finishRefresh(); return; }
       /* 200でも壊れた応答を「登録0チーム」と誤表示しない。形が違う応答はエラー扱い */
       if (!data || typeof data !== "object" ||
           typeof data.total !== "number" || !Number.isInteger(data.total) || data.total < 0 ||
@@ -8867,6 +8985,8 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
       finishRefresh();
     }).catch(function (err) {
       if (seq !== refreshSeq) { finishRefresh(); return; }
+      if (pendingRefresh && pendingRefresh.sig !== sig) { finishRefresh(); return; }
+      if (pendingRefresh && pendingRefresh.sig !== sig) { finishRefresh(); return; }
       /* lastFetchedSig は進めない。古い表が残る場合はその旨を明示する */
       summary.innerHTML = "<span class='slsr-err'>ランキングを取得できませんでした：" + esc(jpError(err)) + "</span>";
       if (top && top.innerHTML && top.querySelector && top.querySelector("table")) {
