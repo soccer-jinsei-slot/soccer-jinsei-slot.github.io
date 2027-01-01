@@ -462,7 +462,7 @@
   /* 試合結果は下から上へ積み上げる(column-reverse: 1回戦が一番下、最終戦が一番上)。
      画面自体を1画面分の高さに固定し、ラダーの行が残りの高さに合わせて伸縮するので、
      最大12試合でも結果・総括・「次へ」がスクロールなしで全部見える */
-  .scr-cup{ height:calc(100dvh - var(--bottom-pad)); min-height:0; padding:14px 18px 16px; }
+  .scr-cup{ height:calc(100dvh - var(--bottom-pad)); min-height:0; padding:calc(14px + env(safe-area-inset-top, 0px)) 18px 16px; }
   .cup-head{ text-align:center; flex:none; }
   .cup-head span{ font-size:12.5px; font-weight:900; letter-spacing:.26em; color:var(--gold-hi); }
   .cup-head h2{ margin:5px 0 3px; font-family:"Shippori Mincho",serif; font-size:30px; font-weight:800; line-height:1.2; }
@@ -515,7 +515,7 @@
   .cup-btn{ flex:none; }
   /* 短い画面でも12行が潰れすぎないよう、見出し側を先に圧縮する */
   @media (max-height:680px){
-    .scr-cup{ padding-top:10px; padding-bottom:12px; }
+    .scr-cup{ padding-top:calc(10px + env(safe-area-inset-top, 0px)); padding-bottom:12px; }
     .cup-head h2{ font-size:24px; }
     .num{ margin-top:6px; }
     .num b{ font-size:clamp(44px, 9dvh, 60px); }
@@ -592,7 +592,7 @@
   .bm-note{ margin:10px 0 0; font-size:11.5px; line-height:1.65; color:var(--ink-dim); }
 
   /* ---------- 結果カード ---------- */
-  .scr-result{ padding-left:14px; padding-right:14px; }
+  .scr-result{ padding-top:calc(18px + env(safe-area-inset-top, 0px)); padding-left:14px; padding-right:14px; }
   .res-scroll{ padding-bottom:8px; }
   .card-wrap{ perspective:1100px; }
   .card-wrap.deal .card{ animation:cardin .68s cubic-bezier(.2,1.15,.35,1); }
@@ -1028,6 +1028,7 @@
   .fcard{ flex:none; }
   .path-k{ flex:none; }
   .path-body{ min-height:0; overflow-y:auto; overscroll-behavior:contain; justify-content:safe center; }
+  .path-body:focus-visible{ outline:2px solid var(--gold); outline-offset:2px; }
   .pro-head, .pro-news, .bm-panel, .pro-total{ flex:none; }
   .pro-list{ flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding:3px 3px 4px; margin-left:-3px; margin-right:-3px; }
   .pro-list li{ flex:none; }
@@ -1174,14 +1175,14 @@ const IMG_PRELOAD = Object.values(IMG).map(u => { const i = new Image(); i.src =
         <span class="vol-label">音量</span>
         <input class="vol-slider" id="volTitle" type="range" min="0" max="100" step="1" value="100" aria-label="音量" />
         <b class="vol-pct" id="volPct">100%</b>
-        <button type="button" class="vol-mute" id="volMuteBtn" aria-pressed="false">消音</button>
+        <button type="button" class="vol-mute" id="volMuteBtn">消音</button>
       </div>
       <div class="bk" id="bkBox">
         <div class="bk-head">セーブデータ</div>
         <p class="bk-note">マイチーム（登録選手・フォーメーション・入れ替え候補）と記録（人生回数・自己ベスト・名前の履歴・前回の出身地・家系候補）を1つの文字列に書き出せます。進行中の人生（つづき）と音量設定は含まれません。別の端末や、データが消えたように見えるときの復元用に控えておけます。</p>
         <div class="bk-row">
-          <button type="button" class="btn" id="bkExportBtn">書き出し</button>
-          <button type="button" class="btn" id="bkImportBtn">読み込み</button>
+          <button type="button" class="btn" id="bkExportBtn" aria-expanded="false" aria-controls="bkExportArea">書き出し</button>
+          <button type="button" class="btn" id="bkImportBtn" aria-expanded="false" aria-controls="bkImportArea">読み込み</button>
         </div>
         <div class="bk-area" id="bkExportArea">
           <label for="bkExportText">バックアップ文字列（全文をコピーして保管してください）</label>
@@ -1210,7 +1211,7 @@ const IMG_PRELOAD = Object.values(IMG).map(u => { const i = new Image(); i.src =
       </div>
       <button class="btn-again tt-start" id="ttStart" type="button"><b>はじめる</b><small id="ttLife">1回目の人生</small></button>
       <!-- バージョン: パッケージ刷新時に CACHE_NAME (sls-pwa-vNN) と同期して書き換える -->
-      <button type="button" class="tt-ver" id="ttVer" data-version="60" aria-haspopup="dialog" aria-label="ver.60 アップデート履歴を開く">ver.60</button>
+      <button type="button" class="tt-ver" id="ttVer" data-version="61" aria-haspopup="dialog" aria-label="ver.61 アップデート履歴を開く">ver.61</button>
       <p style="margin:0 auto;text-align:center;font-size:11px;opacity:.75">アクセス解析（GoatCounter・Cookieなし）を使用しています</p>
     </section>
 
@@ -1306,9 +1307,9 @@ const IMG_PRELOAD = Object.values(IMG).map(u => { const i = new Image(); i.src =
           <span class="fcard-img" aria-hidden="true"></span>
           <span class="fcard-body">
             <span class="fcard-name" id="forkNameA">強豪私立</span>
-            <span class="fcard-row"><em>伸び</em><span class="pips pips-hot"><i></i><i></i><i></i><i></i><i></i></span></span>
+            <span class="fcard-row"><em>伸び</em><span class="pips pips-hot" role="img" aria-label="伸び 5段階中5"><i></i><i></i><i></i><i></i><i></i></span></span>
             <span class="fcard-note">金と虹が出やすい</span>
-            <span class="fcard-row"><em>スタメン</em><span class="heads"><i class="on"></i><i></i><i></i><i></i><i></i></span></span>
+            <span class="fcard-row"><em>スタメン</em><span class="heads" role="img" aria-label="スタメン入り 5人中1人"><i class="on"></i><i></i><i></i><i></i><i></i></span></span>
             <span class="fcard-note">同学年の上位約18%が目安</span>
           </span>
           <span class="fcard-stamp" aria-hidden="true">入部</span>
@@ -1317,9 +1318,9 @@ const IMG_PRELOAD = Object.values(IMG).map(u => { const i = new Image(); i.src =
           <span class="fcard-img" aria-hidden="true"></span>
           <span class="fcard-body">
             <span class="fcard-name" id="forkNameB">地元の公立</span>
-            <span class="fcard-row"><em>伸び</em><span class="pips"><i></i><i></i><i></i><i class="off"></i><i class="off"></i></span></span>
+            <span class="fcard-row"><em>伸び</em><span class="pips" role="img" aria-label="伸び 5段階中3"><i></i><i></i><i></i><i class="off"></i><i class="off"></i></span></span>
             <span class="fcard-note">伸びはふつう</span>
-            <span class="fcard-row"><em>スタメン</em><span class="heads"><i class="on"></i><i></i></span></span>
+            <span class="fcard-row"><em>スタメン</em><span class="heads" role="img" aria-label="スタメン入り 2人中1人"><i class="on"></i><i></i></span></span>
             <span class="fcard-note">同学年の上位約48%が目安</span>
           </span>
           <span class="fcard-stamp" aria-hidden="true">入部</span>
@@ -1341,7 +1342,7 @@ const IMG_PRELOAD = Object.values(IMG).map(u => { const i = new Image(); i.src =
     <!-- 進路 -->
     <section class="scr scr-path" id="scrPath">
       <p class="path-k" id="pathK">進路</p>
-      <div class="path-body" id="pathBody"></div>
+      <div class="path-body" id="pathBody" tabindex="0" role="region" aria-label="進路の内容"></div>
       <button class="btn-again path-btn" id="pathBtn" type="button" aria-keyshortcuts="Space"><b>次へ</b></button>
     </section>
 
@@ -2506,7 +2507,7 @@ document.addEventListener("keydown", () => Sound.unlock(), true);
 function syncVolUI() {
 document.querySelectorAll(".vol-slider").forEach(inp => { inp.value = Math.round(Sound.vol * 100);});
 const pct = $("volPct"); if (pct) pct.textContent = Math.round(Sound.vol * 100) + "%";
-const mb = $("volMuteBtn"); if (mb) { mb.textContent = (Sound.muted || Sound.vol === 0)? "音を出す": "消音"; mb.setAttribute("aria-pressed", (Sound.muted || Sound.vol === 0)? "true": "false"); }
+const mb = $("volMuteBtn"); if (mb) { mb.textContent = (Sound.muted || Sound.vol === 0)? "音を出す": "消音"; } /* 文言自体が状態を示すので aria-pressed は付けない(意味が逆になるため) */
 const sb = $("sndBtn"); if (sb) { sb.classList.toggle("muted", Sound.muted || Sound.vol === 0); sb.setAttribute("aria-pressed", (Sound.muted || Sound.vol === 0)? "true": "false"); }
 }
 function vibrate(pat) { if (typeof RM !== "undefined" && RM) return; try { if (navigator.vibrate) navigator.vibrate(pat);} catch (e) {}}
@@ -2665,6 +2666,45 @@ toastTimer = setTimeout(() => { el.classList.remove("on"); toastUntil = 0; }, du
 
 /* シート/ダイアログ共通: 背景スクロール固定・閉じたときのフォーカス復帰・開いた直後の連打ガード */
 const modalOpeners = {};
+/* シート/ダイアログ表示中のブラウザ「戻る」でページを離れずシートだけ閉じる。
+   開くときに履歴へ印を1件積み、「戻る」(popstate)で最前面を閉じる。
+   UI側で閉じたときは積んだ印を history.back() で回収し、その popstate は無視する。
+   回収前に別のシートが開いた場合は forward で印の位置へ戻す。履歴が使えない
+   環境(file:// の一部等)では印を積まず従来どおりにする */
+let modalHistSeq = 0;
+const modalHistStack = [];
+let modalHistOwnBack = false, modalHistOwnForward = false;
+function modalHistPush(id) {
+try {
+const seq = ++modalHistSeq;
+history.pushState({ slsModal: id, slsSeq: seq }, "");
+modalHistStack.push({ id, seq });
+} catch (e) {}
+}
+function modalHistRemove(id) {
+for (let i = modalHistStack.length - 1; i >= 0; i--) {
+if (modalHistStack[i].id === id) return modalHistStack.splice(i, 1)[0];
+}
+return null;
+}
+window.addEventListener("popstate", ev => {
+if (modalHistOwnForward) { modalHistOwnForward = false; return; }
+const top = modalHistStack[modalHistStack.length - 1];
+const st = ev.state;
+const stSeq = st && typeof st.slsSeq === "number"? st.slsSeq: 0;
+if (!top || stSeq >= top.seq) { modalHistOwnBack = false; return; } /* 進む/無関係な遷移 */
+if (modalHistOwnBack) {
+/* UIで閉じた印の回収が、次に開いたシートの印を追い越した。印の位置へ戻す */
+modalHistOwnBack = false; modalHistOwnForward = true;
+try { history.forward(); } catch (e) { modalHistOwnForward = false; }
+return;
+}
+/* 本物の「戻る」: 最前面のシート/ダイアログだけを、Escと同じ経路で閉じる */
+try { Sound.click("close"); } catch (e) {}
+if (top.id === "startConfirm" && typeof cancelStartConfirm === "function") cancelStartConfirm();
+else if (top.id === "gen2DelConfirm" && typeof cancelGen2Delete === "function") cancelGen2Delete();
+else closeModalSheet(top.id);
+});
 function syncModalLock() {
 const anyOpen = ["sheet", "historySheet", "cardSheet", "startConfirm", "gen2DelConfirm"].some(id => { const el = $(id); return el && !el.hidden; });
 document.body.classList.toggle("modal-open", anyOpen);
@@ -2672,6 +2712,7 @@ document.body.classList.toggle("modal-open", anyOpen);
 function openModalSheet(id, opener, focusId) {
 const el = $(id); if (!el) return;
 modalOpeners[id] = opener || document.activeElement;
+if (el.hidden) modalHistPush(id);
 el.hidden = false;
 /* 開くたび本文の先頭から読めるよう、前回のスクロール位置を持ち越さない */
 const scroller = el.querySelector(".sheet-body, .cardview-body");
@@ -2685,6 +2726,13 @@ function closeModalSheet(id) {
 const el = $(id); if (!el) return;
 const wasOpen = !el.hidden;
 el.hidden = true;
+const histEntry = modalHistRemove(id);
+if (wasOpen && histEntry) {
+try {
+const cur = history.state;
+if (cur && cur.slsSeq === histEntry.seq) { modalHistOwnBack = true; history.back(); }
+} catch (e) {}
+}
 if (wasOpen) armTapGuard(340); /* 閉じた直後の連打が背後のボタンに着弾しないよう */
 syncModalLock();
 const op = modalOpeners[id];
@@ -3754,7 +3802,7 @@ d.style.left = s[1] + "%"; d.style.top = s[2] + "%"; d.style.transform = `transl
 d.innerHTML = e? `<span class="sp-top"><span class="sp-ab">${s[0]}</span><span class="sov">${e.ov}</span></span><span class="sname">${esc(e.name)}</span>`: `<span class="sp-ab">${s[0]}</span>`;
 if (e) {
 d.setAttribute("role", "button"); d.setAttribute("tabindex", "0");
-d.setAttribute("aria-label", e.name + "の登録時の最終カードを見る");
+d.setAttribute("aria-label", s[0] + " " + e.name + " 総合" + e.ov + "の登録時の最終カードを見る");
 d.title = "タップで登録時の最終カードを表示";
 d.addEventListener("click", () => openCardView(e));
 d.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); openCardView(e); }});
@@ -3772,7 +3820,7 @@ bench.forEach((x, i) => {
 if (i) bb.appendChild(document.createTextNode("、"));
 const b = document.createElement("button");
 b.type = "button"; b.className = "bench-btn";
-b.setAttribute("aria-label", x.e.name + "の登録時の最終カードを見る");
+b.setAttribute("aria-label", x.line + " " + x.e.name + " 総合" + x.e.ov + "の登録時の最終カードを見る");
 b.innerHTML = `<b>${esc(x.e.name)}</b>（${x.line} 総合${x.e.ov}）`;
 b.addEventListener("click", () => openCardView(x.e));
 bb.appendChild(b);
@@ -3901,7 +3949,8 @@ openModalSheet("cardSheet", document.activeElement, "cardSheetClose");
 }
 $("cardSheetClose").addEventListener("click", () => { Sound.ensure(); Sound.click("close"); closeModalSheet("cardSheet");});
 $("cardSheet").addEventListener("click", e => { if (e.target === $("cardSheet")) { Sound.ensure(); Sound.click("close"); closeModalSheet("cardSheet"); } });
-function handleTeamRegistration() {
+function handleTeamRegistration(retryN) {
+retryN = retryN || 0;
 if (!L || L.teamHandled) return;
 L.teamHandled = true;
 const line = lineOfPos(L.pos);
@@ -3910,10 +3959,28 @@ const snap = buildCardSnapshot();
 if (snap) entry.card = snap;
 const note = $("swapNote"), box = $("swapBox");
 note.classList.remove("on"); box.classList.remove("on");
+/* 別タブが同じ人生を既に登録済みなら二重登録しない(外部更新取り込み後の再試行含む) */
+if (team[line].some(e => e.cid === entry.cid) || (pendingSwap && pendingSwap.entry.cid === entry.cid) || pendingSwapQueue.some(c => c.entry.cid === entry.cid)) {
+note.textContent = entry.name + "（総合" + entry.ov + "）はマイチームに登録済みです。";
+note.classList.add("on"); renderPendingSwapUI(); return;
+}
+/* 外部更新で登録が破棄されたら、取り込んだ最新チームに対して自動で再試行する。
+   それでも駄目なら結果画面に理由と再試行ボタンを出す(無言で消さない) */
+const retryAfterExternal = () => {
+renderTeam();
+if (retryN < 2) { L.teamHandled = false; handleTeamRegistration(retryN + 1); return; }
+L.teamHandled = false;
+note.textContent = "別の画面でマイチームが更新されていたため、" + entry.name + "（総合" + entry.ov + "）の登録が完了していません。";
+const rb = document.createElement("button");
+rb.type = "button"; rb.className = "btn"; rb.textContent = "マイチームへの登録を再試行する";
+rb.addEventListener("click", () => { Sound.ensure(); Sound.click("confirm"); handleTeamRegistration(0); });
+note.appendChild(document.createElement("br")); note.appendChild(rb);
+note.classList.add("on"); renderPendingSwapUI();
+};
 disarmAgainConfirm();
 if (team[line].length < POOL_CAPS[line]) {
 team[line].push(entry); const okReg = saveTeam(); renderTeam();
-if (!okReg && storeWasExternal()) { renderPendingSwapUI(); return; }
+if (!okReg && storeWasExternal()) { retryAfterExternal(); return; }
 note.textContent = `マイチームの${line}プールに ${entry.name}（総合${entry.ov}）を登録しました。スタメンはフォーメーション（${formation}）に合わせて自動で組み直されます。`;
 note.classList.add("on");
 renderPendingSwapUI(); /* 既存の入れ替え候補があれば結果画面に残す */
@@ -3934,7 +4001,7 @@ if (pendingSwapQueue.length >= 64) candDropped = true; /* 保存上限64件と�
 else { pendingSwapQueue.push(cand); toast("入れ替え候補が複数あります。順に判断できます"); }
 } else pendingSwap = cand;
 const okCand = saveTeam(); /* 未回答のまま閉じても候補が消えないよう保存する */
-if (!okCand && storeWasExternal()) { renderTeam(); }
+if (!okCand && storeWasExternal()) { retryAfterExternal(); return; }
 renderPendingSwapUI();
 if (candDropped) {
 note.textContent = "入れ替え候補が上限（65件）に達しているため、今回の候補（" + entry.name + "・総合" + entry.ov + "）は保持できませんでした。先に保留中の候補を判断してください。";
@@ -4051,6 +4118,7 @@ if (!bkPend && bkPendQ.length) bkPend = bkPendQ.shift();
 return { formation: form, pool, lifeCount: lc, bestRank: br, nameHist: nh, lastPref: lp, lineages: lgs, lineageGone: lgGone, pendingSwap: bkPend, pendingSwapQueue: bkPendQ, truncatedQueue: Math.max(0, bkPendQValid - bkQueueCap), exportedAt: bkExportedAt };
 }
 let bkLastExport = "";
+function syncBkAria() { $("bkExportBtn").setAttribute("aria-expanded", $("bkExportArea").classList.contains("on")? "true": "false"); $("bkImportBtn").setAttribute("aria-expanded", $("bkImportArea").classList.contains("on")? "true": "false"); }
 $("bkExportBtn").addEventListener("click", () => {
 Sound.ensure(); Sound.click();
 const now = new Date();
@@ -4060,6 +4128,7 @@ $("bkExportText").value = bkLastExport;
 $("bkWhen").textContent = "書き出し日時：" + now.toLocaleString("ja-JP");
 $("bkExportArea").classList.add("on");
 $("bkImportArea").classList.remove("on");
+syncBkAria();
 bkMsg("書き出しました。文字列をコピーするか、ファイルに保存してください。", true);
 });
 $("bkCopyBtn").addEventListener("click", async () => {
@@ -4087,6 +4156,7 @@ $("bkImportBtn").addEventListener("click", () => {
 Sound.ensure(); Sound.click();
 $("bkImportArea").classList.toggle("on");
 $("bkExportArea").classList.remove("on");
+syncBkAria();
 bkDisarm();
 });
 $("bkFilePickBtn").addEventListener("click", () => { Sound.ensure(); Sound.click(); $("bkFileInput").click();});
@@ -4123,7 +4193,7 @@ bkPending = v; bkArmed = true; markArmed("bkApply", 5000);
 const b = $("bkApplyBtn"); b.classList.add("armed"); b.textContent = "現在のデータを上書きします。もう一度タップで復元";
 clearTimeout(bkTimer); bkTimer = setTimeout(bkDisarm, 5000);
 const bkPoolN = ["GK", "DF", "MF", "FW"].reduce((a, k) => a + v.pool[k].length, 0);
-bkMsg("内容を確認しました（書き出し日時：" + (v.exportedAt? new Date(v.exportedAt).toLocaleString("ja-JP"): "不明") + "／人生回数：" + v.lifeCount + "回／マイチーム：" + v.formation + "・選手" + bkPoolN + "人（GK " + v.pool.GK.length + "・DF " + v.pool.DF.length + "・MF " + v.pool.MF.length + "・FW " + v.pool.FW.length + "）" + (v.bestRank? "／自己ベスト：" + v.bestRank + "位": "") + "）。復元すると現在のマイチームと記録が上書きされます。", true);
+bkMsg("内容を確認しました（書き出し日時：" + (v.exportedAt? new Date(v.exportedAt).toLocaleString("ja-JP"): "不明") + "／人生回数：" + v.lifeCount + "回／マイチーム：" + v.formation + "・選手" + bkPoolN + "人（GK " + v.pool.GK.length + "・DF " + v.pool.DF.length + "・MF " + v.pool.MF.length + "・FW " + v.pool.FW.length + "）" + (v.bestRank? "／自己ベスト：" + v.bestRank + "位": "") + "）。復元すると現在のマイチームと記録が上書きされます。" + (loadLifeSave()? "（進行中の人生があるため、人生回数と家系候補はバックアップの値ではなく現在のまま保持されます）": ""), true);
 return;
 }
 if (confirmTooSoon("bkApply", $("bkApplyBtn"))) return;
@@ -7122,7 +7192,7 @@ updatePrefNote();
 function syncPrefSelect() { const sel = $("ttPref"); if (sel) { sel.value = lastPref || ""; updatePrefNote(); } }
 /* ---------- 家系候補カード(タイトル画面・横スライド) ----------
    カード選択=従来の二代目トグルON相当、再タップ解除=通常の人生。
-   スペースキーでは選択決定しない(全体のスペース処理が既定動作を止めている。Enterは可) */
+   フォーカス中はスペースキーでも選択決定できる(全体のスペース処理はフォーカス中ボタンの本来の活性化を優先する。Enterも可) */
 let gen2SelId = null;
 let gen2PrefHoldId = null; /* 選択中候補の父出身地を初期値として保持している候補ID(手動変更で解除) */
 let gen2DelTargetId = null, gen2DelSnap = null;
@@ -7219,7 +7289,7 @@ refreshGen2UI();
 /* 手動削除は確認ボックス(モーダル)で確認する。「キャンセル」・背景タップ・Escでは
    候補はそのまま残り、開いた削除ボタンへフォーカスが戻る。確定は開いた直後の
    連打では効かず(450ms)、初期フォーカスは安全側の「キャンセル」。
-   スペースキーでは確定しない(全体のスペース処理がモーダル表示中は既定動作を止める) */
+   フォーカス中のボタンはスペースキーでも確定できる(初期フォーカスは安全側の「キャンセル」) */
 function gen2DelLabel(entry) {
 return (entry.gen + 1) + "代目候補（父：" + entry.name + "／" + entry.pos + "・総合" + entry.ov + "）・母：" + entry.spouse + "・子どもあと" + entry.kids + "人";
 }
@@ -7520,8 +7590,16 @@ const btn = $("titleBackBtn"); if (!btn) return;
 const st = titleBtnState();
 if (st !== "on" && titleArmed) disarmTitleBack();
 const hide = st === "hide", dis = st !== "on";
+const hadFocus = document.activeElement === btn;
 if (btn.hidden !== hide) btn.hidden = hide;
 if (btn.disabled !== dis) btn.disabled = dis;
+/* フォーカス中に隠れる/無効化されるとフォーカスが body へ落ちるため、
+   現在画面の主ボタンへ移す(show() の救済はこのボタンが画面外要素のため届かない) */
+if (hadFocus && (hide || dis)) {
+const mainBtn = { scrTitle: "ttStart", scrSlot: "spinBtn", scrCup: "cupBtn", scrFork: "forkBtn", scrPath: "pathBtn", scrPro: "proBtn", scrResult: "againBtn" }[currentScreen];
+const t = mainBtn? $(mainBtn): null;
+if (t && !t.disabled) { try { t.focus({ preventScroll: true }); } catch (e) { t.focus(); } }
+}
 }
 $("titleBackBtn").addEventListener("click", () => {
 if (titleBtnState() !== "on") return;
@@ -7562,8 +7640,8 @@ $("spinBtn").addEventListener("click", ev => { if (isTransitionDoubleTap(ev, 500
    押せる(キーボードプレイ用)。判断を伴う選択(分かれ道の確定・大一番の方向・海外オファーの
    受ける/残る・入れ替え判断・タイトルに戻る確認・チームリセット確認)と、結果カードの
    「もう1回」は対象にしない。タイトル画面でも開始しない。
-   名前入力・バックアップ欄などのスペース入力は奪わない(音量スライダーにフォーカスが
-   あるときは進行側を優先)。回転中に押したら筐体タップと同じ演出スキップ。
+   名前入力・バックアップ欄・音量スライダーなど入力欄にフォーカスがあるときは
+   スペースを奪わない(スライダー操作中に意図せずスピンしない)。回転中に押したら筐体タップと同じ演出スキップ。
    長押しのキーリピートは無視し、1回の押下で1アクションだけ進む(押したまま画面が
    切り替わっても、次の画面のボタンは押されない)。
    フォーカス中のボタン(音の切替・タイトル等)がスペースの既定動作で誤発動したり、
@@ -7578,7 +7656,7 @@ function spaceKey(ev) {
 if (!isSpaceKey(ev)) return false;
 if (ev.metaKey || ev.ctrlKey || ev.altKey) return false;
 const t = ev.target;
-if (t && (t.isContentEditable || (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || "") && t.type !== "range"))) return false;
+if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || ""))) return false;
 return true;
 }
 /* いまスペースで押せる進行ボタン。演出中・選択待ち・無効化中は null(何も起きない) */
@@ -8019,7 +8097,7 @@ const SHEET_HTML = `
 <p>相殺コストとして、継承が効いた候補の子は「父と比較される重圧」で、大会の全回戦の通過ラインが+0.02上がります(出身地の補正やライバルの壁の加算とは別の項です。隠し補正にはしていません)。</p>
 <p>この仕様は実装前に実コードを複製したペアードシミュレーションで実測しました(フィールダー各ルート40万人生×条件別、GK各10万人生、父世代の分布確認に各15万人生。2026年12月10日)。継承だけだと二代目コホート内のプロ到達率の変化は強豪+0.013ポイント・公立+0.018ポイントで設計ゲート(±0.03ポイント)の内側でしたが、選手権出場率は+2.54〜+2.78ポイントとゲート(±1ポイント)を超過しました。分解すると効果はほぼ「初期+4」が運んでいて、「★一致+成長タイプ継承」だけなら数値効果はほぼゼロ(プロ率-0.007ポイント/選手権+0.01ポイント)でした。そこで相殺の+0.02を付けると選手権出場率はベースライン比-0.32ポイントまで戻ってゲート内に入ります(+0.03は-1.73ポイントと過剰でした)。当時の結婚率約3.5%を掛けた全人生ベースへの影響は、プロ率で+0.0005ポイント程度と無視できる水準です。複数候補の保留と子どもの人数抽選は、候補で開始できる回数の配分を決めるだけで、1人生あたりの継承・重圧の数値効果は上記の実測どおり変わりません。</p>
 <h3>遊び方</h3>
-<p>名前と出身地、ポジションを決めて「はじめる」。あとは毎年「回す」を押すだけです(スペースキーでも回せます。大会や進路の「次へ」、プロ編の「結果を見る」もスペースキーで進めます。回転中やプロ編の開示・大一番の決着演出中に押すと演出をスキップします。進学先や大一番の方向、海外オファーなどの選択はスペースキーでは決まりません)。小学6年・中学3年・高校3年の終わりには大会(高校3年は選手権)があり、成績が良ければユースや強豪校からスカウトが来ます。高校卒業後は、評価次第でプロ内定・大学・社会人へ進路が分かれ、評価が低い場合はそのまま引退することもあります。大学卒業後も、プロ・社会人へ進めなければ引退となります。大学から社会人へ進むと地域リーグからJFL昇格を目指す2段階の挑戦になり、プロに届かなくてもその所属のまま引退までプレーを続けられます。高校から直接社会人へ進むとプロ判定のない代わりに、引退まで長くプレーし切る人生になります。</p>
+<p>名前と出身地、ポジションを決めて「はじめる」。あとは毎年「回す」を押すだけです(スペースキーでも回せます。大会や進路の「次へ」、プロ編の「結果を見る」もスペースキーで進めます。回転中やプロ編の開示・大一番の決着演出中に押すと演出をスキップします。進学先や大一番の方向、海外オファーなどの選択は、選択ボタンにフォーカスがあるときだけスペースキーでも決められます)。小学6年・中学3年・高校3年の終わりには大会(高校3年は選手権)があり、成績が良ければユースや強豪校からスカウトが来ます。高校卒業後は、評価次第でプロ内定・大学・社会人へ進路が分かれ、評価が低い場合はそのまま引退することもあります。大学卒業後も、プロ・社会人へ進めなければ引退となります。大学から社会人へ進むと地域リーグからJFL昇格を目指す2段階の挑戦になり、プロに届かなくてもその所属のまま引退までプレーを続けられます。高校から直接社会人へ進むとプロ判定のない代わりに、引退まで長くプレーし切る人生になります。</p>
 <p>人生の途中でも、画面左上の「タイトル」ボタンから保存してタイトルに戻れます(タイトルの「つづきから」で、確定済みの結果・選択肢・進路発表は同じ内容から再開できます。演出の途中や、選びかけの選択肢そのものは再開されません。破棄ではありません)。回転中・大会中・演出中・結果カード表示中は戻れません(大会と結果カードではボタン自体が出ません)。つづきがある状態で「はじめる」を押すと、途中の人生が消える前に確認が出るので、間違って上書きすることはありません。保存に失敗している間(警告表示中)は、確定した結果や選択が画面を閉じたときに残らず、引き直しになることがあります。</p>
 <h3>マイチームとバックアップ</h3>
 <p>人生が終わると、その選手はポジションのライン別プール(GK2人・DF6人・MF6人・FW4人、合計18人まで)に登録されます。スタメン11人はフォーメーションに合わせてライン内の総合順に自動選出され、配置は適正ポジションが優先されます(配置でスタメンの顔ぶれやチーム力=スタメン総合合計は変わりません)。プールが満杯で最弱の登録選手より総合が上のときは入れ替え候補になり、人生終了直後の結果画面でそのまま判断することも、判断を保留してタイトル画面で後から判断することもできます(候補は保留中の1件と待ち64件の最大65件まで保持)。最弱以下のときは登録されません。推定順位はスタメン11人が揃ったときだけ、チーム力から推定して表示します。</p>
@@ -8052,6 +8130,7 @@ trapSheetKeys("historySheet", "historyClose");
 trapSheetKeys("cardSheet", "cardSheetClose");
 /* アップデート履歴: 新しい順。更新時は先頭に1件足す(ver.24/26/29は未公開・短命のため載せない) */
 const UPDATE_HISTORY = [
+{ ver: "ver.61", date: "2027/01/01", text: "不具合修正（読み上げ・フォーカス・スペースキー・セーフエリア・シート表示中の戻る操作・マイチーム登録の再試行まわり）" },
 { ver: "ver.60", date: "2026/12/31", text: "不具合修正（表示・音声・キーボード操作・バックアップ確認まわり。プロ編で得点王とベストイレブンを同じシーズンに両方記録するよう変更）" },
 { ver: "ver.59", date: "2026/12/30", text: "不具合修正（表示・フォーカス・音声まわり。プロ編でタイトルを再獲得したシーズンもタイトル獲得として数えるよう変更し、移籍・海外オファーの発生率がわずかに上がります）" },
 { ver: "ver.58", date: "2026/12/28", text: "不具合修正（ランキング表の更新で表示名の全文表示とフォーカスが失われる問題）" },
@@ -8688,6 +8767,9 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
     return "";
   }
   function identityBlockedMsg(st) {
+    if (st && st.corrupted) {
+      return "<span class='slsr-err'>ランキング登録情報が壊れているため登録できません。上の「登録情報を作り直す」から作り直してください。</span>";
+    }
     if (st && st.readFailed) {
       return "<span class='slsr-err'>登録情報をこの端末から読み取れなかったため、既存の登録を上書きしないよう登録を止めました。再読み込みしてからお試しください。</span>";
     }
@@ -9018,7 +9100,10 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
       if (seq !== refreshSeq) { finishRefresh(); return; }
       if (pendingRefresh && pendingRefresh.sig !== sig) { finishRefresh(); return; }
       if (pendingRefresh && pendingRefresh.sig !== sig) { finishRefresh(); return; }
-      /* lastFetchedSig は進めない。古い表が残る場合はその旨を明示する */
+      /* 失敗した署名は未取得に戻す。成功済み署名のまま再取得に失敗した場合も、
+         focus/表示復帰の自動再試行(ifChanged)が働くようにする */
+      if (lastFetchedSig === sig) lastFetchedSig = null;
+      /* 古い表が残る場合はその旨を明示する */
       summary.innerHTML = "<span class='slsr-err'>ランキングを取得できませんでした：" + esc(jpError(err)) + "</span>";
       if (top && top.innerHTML && top.querySelector && top.querySelector("table")) {
         var stale = document.getElementById("slsrStale");
@@ -9053,7 +9138,7 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
     var st = ensureIdentityPersisted();
     paintIdentityWarn();
     if (st.corrupted || !st.id) {
-      setMsg(msg, "<span class='slsr-err'>ランキング登録情報が壊れているため登録できません。上の「登録情報を作り直す」から作り直してください。</span>", "error");
+      setMsg(msg, identityBlockedMsg(st.corrupted ? st : { readFailed: true }), "error");
       return;
     }
     if (!st.persisted) {
@@ -9126,6 +9211,14 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
       var identityReplaced = !!(storedNow && storedNow.client_id !== id.client_id);
       var identityGone = !identityReplaced && !(storedNow && storedNow.client_id === id.client_id);
       if (identityGone && !rrNow.failed && rrNow.raw == null) identityClearedExternally = true;
+      /* 消去・破損・読取失敗で次の案内が違うため分ける。自動で作られるのは消去のみで、
+         破損は「登録情報を作り直す」の明示操作、読取失敗は再読み込みが必要 */
+      var identityGoneMsg = !identityGone ? ""
+        : rrNow.failed
+        ? "<br><span class='slsr-err'>登録中にこの端末の登録情報を読み取れなくなったため、書き戻しませんでした（今回の登録はランキングに反映されています）。再読み込みしてから、もう一度登録してください。</span>"
+        : rrNow.raw == null
+        ? "<br><span class='slsr-err'>登録中にこの端末の登録情報が消去されていたため、書き戻しませんでした（今回の登録はランキングに反映されています）。次に登録すると新しいチームとして登録情報が作られます。</span>"
+        : "<br><span class='slsr-err'>登録中にこの端末の登録情報が壊れていたため、書き戻しませんでした（今回の登録はランキングに反映されています）。上の「登録情報を作り直す」から作り直すと、新しいチームとして登録できます。</span>";
       id.name = name;
       id.registered_power = team.power;
       id.registered_formation = team.formation;
@@ -9149,7 +9242,7 @@ if (bestRank) $("ttBest").textContent = "自己ベスト " + fmt(bestRank) + "�
         (identityReplaced
           ? "<br><span class='slsr-err'>登録中に別タブで登録情報が作り直されていたため、この端末の登録情報は上書きしませんでした（今回の登録はランキングに反映されています）。</span>"
           : identityGone
-          ? "<br><span class='slsr-err'>登録中にこの端末の登録情報が消去・破損していたため、書き戻しませんでした（今回の登録はランキングに反映されています）。次に登録すると新しいチームとして登録情報が作られます。</span>"
+          ? identityGoneMsg
           : (saved ? "" : "<br><span class='slsr-err'>ただし登録情報を端末に保存できなかったため、次回は同じ登録を更新できない場合があります。</span>")) +
         (teamChanged ? "<br>登録中にマイチームが変わったため、現在のチームはまだ登録されていません。再登録すると更新されます。" : ""), "success");
       paintIdentityWarn();

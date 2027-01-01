@@ -12,7 +12,11 @@
      未知のパス（末尾スラッシュ含む）は index.html に寄せない。
    ・opaque（中身を確認できない）応答はキャッシュしない（エラー応答の固定化防止）。
    ※ ゲームを更新したら CACHE_NAME のバージョンを上げること（例: sls-pwa-v23）。 */
-var CACHE_NAME = "sls-pwa-v60";
+var CACHE_NAME = "sls-pwa-v61";
+/* Google Fonts は版ごとに消える本体キャッシュとは別の固定キャッシュに置く。
+   更新(activate)で旧キャッシュを消してもフォントが失われず、
+   オフライン再読み込みでもフォールバック表示にならない */
+var FONT_CACHE = "sls-fonts-v1";
 var CORE_ASSETS = [
   "./index.html",
   "./share.html",
@@ -62,11 +66,32 @@ self.addEventListener("activate", function (event) {
     }).then(function (indexCached) {
       if (!indexCached) return undefined; /* 新版が不完全なら旧キャッシュを消さない */
       return caches.keys().then(function (keys) {
-        return Promise.all(keys.map(function (key) {
-          /* 自ゲームの旧版キャッシュだけ消す（同一オリジンの無関係なキャッシュは残す） */
-          if (key !== CACHE_NAME && /^sls-pwa-v\d+$/.test(key)) return caches.delete(key);
-          return undefined;
-        }));
+        var oldKeys = keys.filter(function (key) {
+          return key !== CACHE_NAME && /^sls-pwa-v\d+$/.test(key);
+        });
+        /* 旧キャッシュに残っているフォントを固定キャッシュへ移してから消す
+           （フォント分離前の版からの更新でも失わない） */
+        return caches.open(FONT_CACHE).then(function (fontCache) {
+          return Promise.all(oldKeys.map(function (key) {
+            return caches.open(key).then(function (oldCache) {
+              return oldCache.keys().then(function (reqs) {
+                return Promise.all(reqs.map(function (req) {
+                  var u;
+                  try { u = new URL(req.url); } catch (e) { return undefined; }
+                  if (!isFontUrl(u)) return undefined;
+                  return oldCache.match(req).then(function (res) {
+                    return res ? fontCache.put(req, res) : undefined;
+                  }).catch(function () { return undefined; });
+                }));
+              });
+            }).catch(function () { return undefined; });
+          }));
+        }).then(function () {
+          return Promise.all(oldKeys.map(function (key) {
+            /* 自ゲームの旧版キャッシュだけ消す（同一オリジンの無関係なキャッシュは残す） */
+            return caches.delete(key);
+          }));
+        });
       });
     }).then(function () {
       return self.clients.claim();
@@ -130,7 +155,7 @@ self.addEventListener("fetch", function (event) {
     return fetch(networkReq, opts).then(function (res) {
       if (res && res.ok) { /* opaque・エラー応答はキャッシュしない */
         var copy = res.clone();
-        return caches.open(CACHE_NAME).then(function (cache) {
+        return caches.open(isFontUrl(url) ? FONT_CACHE : CACHE_NAME).then(function (cache) {
           return cache.put(key, copy);
         }).then(function () { return res; }, function () { return res; });
       }
@@ -141,7 +166,7 @@ self.addEventListener("fetch", function (event) {
   event.respondWith(
     /* 無関係なキャッシュ（同一オリジンの別アプリ等）を返さないよう自キャッシュ限定。
        caches.open/match が reject してもネットワークへフォールバックする(野球版方式) */
-    caches.open(CACHE_NAME).then(function (cache) { return cache.match(key); }).then(function (cached) {
+    caches.open(isFontUrl(url) ? FONT_CACHE : CACHE_NAME).then(function (cache) { return cache.match(key); }).then(function (cached) {
       if (cached) {
         if (isHtml) {
           /* HTMLだけ裏側で再検証する。respondWith解決後も打ち切られないよう延命 */
